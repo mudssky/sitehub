@@ -1,0 +1,7 @@
+# 集成
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/integrations/llms-full.txt)
+- [集成](https://mudssky.github.io/sitehub/wiki/integrations/index.html.md)
+- [CLI 与 MCP 接入边界](https://mudssky.github.io/sitehub/wiki/integrations/cli-mcp/index.html.md) — CLI 不是第二套发布或索引实现。

@@ -1,0 +1,97 @@
+# 讲解与指南
+
+[Full Markdown](https://mudssky.github.io/sitehub/llms-full.txt)
+
+- [sitehub 开发文档](https://mudssky.github.io/sitehub/index.html.md) — sitehub 是自托管的静态文档发布与聚合入口：把多个项目的讲解站、Storybook 和 API 文档统一托管，并给人和 Agent 提供可检索、可逐页读取的内容。
+
+## design
+
+### adapters
+
+- [内容适配器](https://mudssky.github.io/sitehub/design/adapters.md) — 这一章回答：同一次发布中的 HTML、组件清单、接口规范和 Markdown，怎样变成可以读取与检索的内容？
+
+### agent
+
+- [内容生成与 Agent 入口](https://mudssky.github.io/sitehub/design/agent.md) — 这一章回答：Agent 拿到门户或站点地址后该从哪里读？
+
+### auth
+
+- [鉴权与 token scope](https://mudssky.github.io/sitehub/design/auth.md) — 这一章回答：谁能读、谁能写，CI 应拿哪种 token？
+
+### hosting
+
+- [托管与 Host 路由](https://mudssky.github.io/sitehub/design/hosting.md) — 这一章回答：同一个进程如何按 Host 区分门户与站点？
+
+### indexing
+
+- [搜索索引是怎么建出来的](https://mudssky.github.io/sitehub/design/indexing.md) — 这一章回答：内容适配器 产出的 Document，怎样经过后台处理变成能查到的记录？
+
+### local-preview
+
+- [本地预览与 dev 模式](https://mudssky.github.io/sitehub/design/local-preview.md) — 这一章回答：作者改完站点，怎样不登记站点、不签 token、不上传，就在本机看到 sitehub 托管后的样子？
+
+### model
+
+- [站点与分区模型](https://mudssky.github.io/sitehub/design/model.md) — 这一章回答：站点、release 和 section 分别代表什么？
+
+### operations
+
+- [部署形态与运维](https://mudssky.github.io/sitehub/design/operations.md) — 这一章回答：跑起 sitehub 需要哪些进程和持久化目录？
+
+### overview
+
+- [sitehub 是什么](https://mudssky.github.io/sitehub/design/overview.md) — 这一章回答：多个项目都有自己的讲解站、组件目录和 API 文档时，为什么还需要 sitehub？
+
+### pipeline
+
+- [发布流水线](https://mudssky.github.io/sitehub/design/pipeline.md) — 这一章回答：一次 publish 从上传到 Agent 能读、搜索能查经历哪些步骤？
+
+### search
+
+- [聚合搜索与索引代次](https://mudssky.github.io/sitehub/design/search.md) — 这一章回答：一个 Meilisearch 索引如何容纳所有站点，并在新版本失败或中断时完整保留旧搜索结果？
+
+## design-prototypes
+
+- [已评审原型](https://mudssky.github.io/sitehub/design-prototypes.md) — 原型是负责人评审通过的设计依据：纯 HTML、CSS 与原生 JS 的静态快照，用示例数据演示布局和交互，不连接任何 sitehub 实例。
+
+## design-system
+
+- [设计规范](https://mudssky.github.io/sitehub/design-system.md) — 正文直接渲染仓库根 DESIGN.md，不维护第二份。
+
+## guide
+
+### agents
+
+- [For Agents](https://mudssky.github.io/sitehub/guide/agents.md) — sitehub 面向 Agent 提供同源的搜索、清单与 Markdown。
+
+### cli
+
+- [CLI](https://mudssky.github.io/sitehub/guide/cli.md) — sitehub 是一个二进制：既可启动服务，也可作为远端客户端。
+
+### contributing-ci
+
+- [贡献代码与 CI](https://mudssky.github.io/sitehub/guide/contributing-ci.md) — 在仓库根目录完成依赖与工具准备后，提交前运行：
+
+### git-sync
+
+- [Git 同步](https://mudssky.github.io/sitehub/guide/git-sync.md) — Git 来源适合仓库中已经存在可发布内容的 Markdown 与 HTML 分区。
+
+### mcp
+
+- [MCP](https://mudssky.github.io/sitehub/guide/mcp.md) — sitehub 的 MCP 只提供公开内容读取。
+
+### publish
+
+- [发布一个站点](https://mudssky.github.io/sitehub/guide/publish.md) — sitehub 接收已经构建好的静态产物，不替项目执行构建。
+
+### rest
+
+- [REST API 概览](https://mudssky.github.io/sitehub/guide/rest.md) — REST API 的唯一契约来源是仓库的 api/openapi.yaml 。
+
+### search
+
+- [搜索](https://mudssky.github.io/sitehub/guide/search.md) — 聚合搜索面向所有已公开成功处理的文档，可跨讲解站、组件目录和 API 文档发现内容。
+
+## roadmap
+
+- [路线图](https://mudssky.github.io/sitehub/roadmap.md) — 本页以当前 main 的代码、规范与验收记录为准。

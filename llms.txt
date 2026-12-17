@@ -1,0 +1,10 @@
+# sitehub 开发文档
+
+sitehub 的设计讲解、使用指南、组件、API、原型与代码 Wiki
+
+## Sections
+
+- [讲解与指南](https://mudssky.github.io/sitehub/_root/llms.txt) — starlight
+- [组件目录](https://mudssky.github.io/sitehub/storybook/llms.txt) — storybook
+- [API 文档](https://mudssky.github.io/sitehub/api-docs/llms.txt) — openapi
+- [代码 Wiki](https://mudssky.github.io/sitehub/wiki/llms.txt) — markdown

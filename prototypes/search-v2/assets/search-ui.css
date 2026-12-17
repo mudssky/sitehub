@@ -1,0 +1,722 @@
+/*
+ * 门户搜索新组件（视觉稿 v2）。规则同 app.css：只读 --ui-* 与 base 派生变量（--hover、--selected、--marker、--link），
+ * 间距取 DESIGN.md 的 2 4 6 8 10 12 16 20 24 32 刻度；只有弹出层带阴影。
+ * 组件与 @sitehub/ui 规格（10-17-sitehub-ui-library/research/component-specs.md 第三节）一一对应：
+ * QueryInput → .qinput；SlashMenu / 取值补全 → .qmenu；ScopeBar → .scopebar；SyntaxHelpCard → .qhelp；
+ * SearchOptions → .searchopts；HitGroup 按页面合并 → .hitmore / .hits--nested；AgentPromptPanel → .agentprompt。
+ */
+
+/* ---------- QueryInput：标签 + 输入框 ---------- */
+
+.qinput {
+  position: relative;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: calc(var(--ui-control-touch) + 12px);
+  padding-block: 6px;
+  row-gap: 6px;
+}
+
+.qinput > .icon {
+  align-self: center;
+}
+
+.qchips {
+  display: contents;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: calc(var(--ui-control-base) - 4px);
+  padding-inline: 8px 2px;
+  font-size: var(--ui-text-meta);
+  line-height: 1;
+  color: var(--ui-fg);
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-sm);
+  white-space: nowrap;
+}
+
+.qchip__field {
+  color: var(--ui-fg-2);
+}
+
+.qchip__value code {
+  font-size: inherit;
+}
+
+.qchip[data-selected="true"] {
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 1px var(--ui-primary);
+}
+
+.qchip__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--ui-control-base) - 8px);
+  height: calc(var(--ui-control-base) - 8px);
+  padding: 0;
+  color: var(--ui-fg-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.qchip__remove:hover {
+  color: var(--ui-fg);
+  background: var(--hover);
+}
+
+.qchip__remove .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.qinput input {
+  flex: 1 1 12ch;
+  min-width: 12ch;
+  height: calc(var(--ui-control-touch) - 4px);
+}
+
+.qinput__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--ui-control-base) - 4px);
+  height: calc(var(--ui-control-base) - 4px);
+  padding-inline: 6px;
+  font: inherit;
+  font-size: var(--ui-text-meta);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+}
+
+.qinput__btn:hover {
+  color: var(--ui-fg);
+  background: var(--hover);
+}
+
+.qinput__btn[aria-expanded="true"] {
+  color: var(--ui-fg);
+  border-color: var(--ui-line);
+  background: var(--ui-canvas);
+}
+
+/* 触屏入口：窄屏才出现，打开与 / 相同的命令菜单 */
+.qinput__slash {
+  display: none;
+  font-family: var(--ui-font-mono);
+}
+
+@media (max-width: 720px) {
+  .qinput {
+    column-gap: 8px;
+  }
+
+  .qinput input {
+    flex-basis: 6ch;
+    min-width: 6ch;
+  }
+
+  /* 触屏没有键盘提示的意义 */
+  .qmenu__foot {
+    display: none;
+  }
+
+  .qinput__slash {
+    display: inline-flex;
+    min-width: var(--ui-control-touch);
+    height: var(--ui-control-touch);
+  }
+
+  .qinput__help {
+    min-width: var(--ui-control-touch);
+    height: var(--ui-control-touch);
+  }
+}
+
+/* ---------- 弹出层：命令菜单、取值补全、范围选择、语法帮助 ---------- */
+
+.qmenu,
+.qhelp,
+.popover {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-panel);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-fg) 14%, transparent);
+  font-size: var(--ui-text-body);
+  color: var(--ui-fg);
+}
+
+.qmenu[hidden],
+.qhelp[hidden],
+.popover[hidden] {
+  display: none;
+}
+
+.qmenu {
+  left: -1px;
+  width: min(420px, calc(100vw - 32px));
+  padding-block: 6px;
+}
+
+.qmenu__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 12px 4px;
+  font-size: var(--ui-text-caption);
+  color: var(--ui-fg-2);
+}
+
+.qmenu__head strong {
+  color: var(--ui-fg);
+  font-weight: 600;
+}
+
+.qmenu__head span:last-child {
+  margin-left: auto;
+}
+
+.qmenu__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.qmenu__group {
+  padding: 8px 12px 2px;
+  font-size: var(--ui-text-caption);
+  color: var(--ui-fg-2);
+}
+
+.qmenu__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-inline: 6px;
+  padding: 6px 8px;
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+}
+
+.qmenu__item:hover {
+  background: var(--hover);
+}
+
+.qmenu__item[aria-selected="true"] {
+  background: var(--selected);
+}
+
+.qmenu__label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.qmenu__label code {
+  font-weight: 400;
+}
+
+.qmenu__desc {
+  min-width: 0;
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qmenu__hint {
+  font-size: var(--ui-text-caption);
+  color: var(--ui-fg-2);
+}
+
+.qmenu__item .icon {
+  align-self: center;
+  color: var(--ui-fg-2);
+}
+
+.qmenu__item--value {
+  grid-template-columns: 16px auto 1fr auto;
+}
+
+.qmenu__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--ui-line-2);
+  font-size: var(--ui-text-caption);
+  color: var(--ui-fg-2);
+}
+
+.qmenu__foot span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qhelp {
+  right: -1px;
+  width: min(460px, calc(100vw - 32px));
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.qhelp h2 {
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+
+.qhelp table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ui-text-meta);
+}
+
+.qhelp th {
+  padding: 0 8px 6px 0;
+  font-weight: 400;
+  color: var(--ui-fg-2);
+  text-align: left;
+}
+
+.qhelp td {
+  padding: 6px 8px 6px 0;
+  border-top: 1px solid var(--ui-line-2);
+  vertical-align: baseline;
+}
+
+.qhelp td:first-child code {
+  white-space: nowrap;
+}
+
+.qhelp td:last-child {
+  color: var(--ui-fg-2);
+}
+
+.qhelp p {
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+}
+
+/* ---------- ScopeBar：持久范围 ---------- */
+
+.scopebar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 10px;
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+}
+
+.scopebar__label {
+  font-weight: 600;
+  color: var(--ui-fg);
+}
+
+.scopebar__all {
+  color: var(--ui-fg-2);
+}
+
+.scopebar__chips {
+  display: contents;
+  list-style: none;
+}
+
+.scopebar__add {
+  height: calc(var(--ui-control-base) - 4px);
+  padding-inline: 8px;
+  font-size: var(--ui-text-meta);
+}
+
+.scopebar__add .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.scopebar__remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.scopebar__remember input {
+  margin: 0;
+  accent-color: var(--ui-primary);
+}
+
+.scopebar .qmenu {
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.finder .scopebar {
+  margin-top: -2px;
+}
+
+/* 搜索页：范围条放在大搜索框上方，与首页同一位置 */
+.searchhead .scopebar {
+  margin-bottom: 8px;
+}
+
+/* ---------- SearchOptions ---------- */
+
+.searchopts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.searchopts__label {
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+}
+
+/* ---------- HitGroup：按页面合并 ---------- */
+
+.hitmore {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 6px 2px 2px;
+  font: inherit;
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+}
+
+.hitmore:hover {
+  color: var(--ui-fg);
+  background: var(--hover);
+}
+
+.hitmore .icon {
+  width: 14px;
+  height: 14px;
+  transition: transform 120ms ease;
+}
+
+.hitmore[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.hits--nested {
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--ui-line);
+}
+
+.hits--nested .hit {
+  padding-block: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hitmore .icon {
+    transition: none;
+  }
+}
+
+/* ---------- AgentPromptPanel：站点页「给 Agent 用」 ---------- */
+
+.agentprompt {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.agentprompt > p {
+  font-size: var(--ui-text-body);
+  color: var(--ui-fg-2);
+}
+
+.agentprompt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.agentprompt__actions .btn--primary[data-copied="true"] {
+  background: var(--ui-success);
+  border-color: var(--ui-success);
+}
+
+.agentprompt pre {
+  margin: 0;
+  padding: 12px;
+  max-height: 260px;
+  overflow: auto;
+  font-family: var(--ui-font-mono);
+  font-size: var(--ui-text-meta);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-line-2);
+  border-radius: var(--ui-radius-control);
+}
+
+.agentprompt__more {
+  border-top: 1px solid var(--ui-line-2);
+  padding-top: 8px;
+}
+
+.agentprompt__more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 2px;
+  font-size: var(--ui-text-meta);
+  font-weight: 600;
+  color: var(--ui-fg-2);
+  border-radius: var(--ui-radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+
+.agentprompt__more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.agentprompt__more > summary:hover {
+  color: var(--ui-fg);
+  background: var(--hover);
+}
+
+.agentprompt__more > summary .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.agentprompt__more[open] > summary .icon {
+  transform: rotate(180deg);
+}
+
+.agentprompt__more .agentbox {
+  margin-top: 8px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* ---------- 范围方案 ---------- */
+
+.popover h2 {
+  font-size: var(--ui-text-body);
+  font-weight: 600;
+}
+
+.popover p {
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+}
+
+.scopeplans {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.scopeplans__label {
+  color: var(--ui-fg-2);
+}
+
+.scopeplans__plan {
+  height: calc(var(--ui-control-base) - 4px);
+  padding-inline: 10px;
+  font: inherit;
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.scopeplans__plan:hover {
+  background: var(--hover);
+}
+
+.scopeplans__plan[aria-pressed="true"] {
+  font-weight: 600;
+  border-color: var(--ui-primary);
+  box-shadow: 0 0 0 1px var(--ui-primary);
+}
+
+.scopeplans__manage {
+  height: calc(var(--ui-control-base) - 4px);
+  padding-inline: 8px;
+  font-size: var(--ui-text-meta);
+}
+
+.scopeplans__manage .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.scopeplans__manage[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.scopeplans__panel {
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  width: min(360px, calc(100vw - 32px));
+}
+
+.planlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.planlist li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.planlist__apply {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--ui-fg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--ui-radius-control);
+  cursor: pointer;
+}
+
+.planlist__apply:hover {
+  background: var(--hover);
+}
+
+.planlist__apply[aria-pressed="true"] {
+  background: var(--selected);
+}
+
+.planlist__apply span {
+  font-size: var(--ui-text-meta);
+  color: var(--ui-fg-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.planform {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ui-line-2);
+}
+
+.planform label {
+  font-size: var(--ui-text-meta);
+  font-weight: 600;
+}
+
+.planform__row {
+  display: flex;
+  gap: 8px;
+}
+
+.planform__input {
+  flex: 1;
+  min-width: 0;
+  height: var(--ui-control-base);
+  padding-inline: 8px;
+  font: inherit;
+  color: var(--ui-fg);
+  background: var(--ui-canvas);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-control);
+}
+
+.planform__input:focus {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  .scopeplans {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .scopeplans__plan,
+  .scopeplans__manage {
+    height: var(--ui-control-touch);
+  }
+
+  .planform__input {
+    height: var(--ui-control-touch);
+    font-size: max(16px, var(--ui-text-item)); /* design-literal-ok: iOS 聚焦小于 16px 的输入框会放大页面 */
+  }
+}
+
+/* ---------- 窄屏：结果选项在筛选抽屉里 ---------- */
+
+.drawer-opts:empty {
+  display: none;
+}
+
+.drawer-opts {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--ui-line-2);
+}
+
+.drawer-opts__legend {
+  margin-bottom: 8px;
+  font-size: var(--ui-text-meta);
+  font-weight: 600;
+}
+
+.drawer-opts .searchopts {
+  flex-direction: column;
+  align-items: flex-start;
+}

@@ -1,0 +1,2589 @@
+<!-- source: sitehub release  -->
+
+# sitehub 开发文档
+
+sitehub 是自托管的静态文档发布与聚合入口：把多个项目的讲解站、Storybook 和 API 文档统一托管，并给人和 Agent 提供可检索、可逐页读取的内容。
+
+## 分区
+
+讲解与使用指南
+
+从 [sitehub 是什么](https://mudssky.github.io/design/overview/) 理解架构，或按 [发布指南](https://mudssky.github.io/guide/publish/) 走通一个站点的发布。当前分区解释设计、行为边界和日常操作。
+
+组件目录
+
+打开 [Storybook](https://mudssky.github.io/storybook/)，查看 `@sitehub/ui` 的组件、交互与故事。视觉约定从 [设计规范](https://mudssky.github.io/design-system/) 进入。
+
+API 文档
+
+打开 [API 参考](https://mudssky.github.io/api-docs/)，按 OpenAPI 契约查请求、响应和错误；先找入口可读 [REST API 概览](https://mudssky.github.io/guide/rest/)。
+
+设计原型
+
+从 [已评审原型](https://mudssky.github.io/design-prototypes/) 对照门户初版与搜索改版的设计快照。原型是设计依据，不是当前产品功能清单。
+
+代码 Wiki
+
+从代码自动生成的模块地图、调用链与「要改什么去哪里」，供人和 Agent 定位代码。打开 [代码 Wiki](https://mudssky.github.io/wiki/) 阅读、直接链接与搜索（`section:/wiki/`）；[图谱浏览](https://mudssky.github.io/openwiki/) 是 OpenWiki 原样导出的单页应用，不参与搜索。设计取舍仍以本站讲解为准。
+
+## 从你的任务开始
+
+| 你想做什么 | 阅读入口 |
+|---|---|
+| 发布讲解、组件和接口文档 | [发布一个站点](https://mudssky.github.io/guide/publish/) |
+| 找到跨站文档或组件 | [搜索](https://mudssky.github.io/guide/search/) |
+| 给 Claude、Codex 或 Cursor 配 MCP | [MCP](https://mudssky.github.io/guide/mcp/) |
+| 使用查询、发布和管理命令 | [CLI](https://mudssky.github.io/guide/cli/) |
+| 让 Agent 按需读文档 | [For Agents](https://mudssky.github.io/guide/agents/) |
+| 区分已交付功能与后续计划 | [路线图](https://mudssky.github.io/roadmap/) |
+
+## 给 Agent
+
+发现入口是门户的 `/llms.txt`，HTTP MCP 地址写作 `<门户>/mcp`；它们属于门户，而不是本站同名路径的另一种解释。本站 `/llms.txt` 是站点目录，跟随其中链接读取分区和单页 Markdown 即可。详细顺序见 [For Agents](https://mudssky.github.io/guide/agents/)，只读不需要发布凭据。
+
+sitehub 接收构建产物，不执行用户仓库的构建。本站也是发布到 sitehub 的一个普通多分区站点；门户应用则随服务二进制内嵌，两者不要混淆。
+
+## 依据
+
+- `README.md`：产品定位、Host 分流、发布和 Agent 入口。
+- `.trellis/tasks/archive/2026-10/10-17-sitehub-dev-site/design.md`、`prd.md`：本站最初四个分区与页面范围（现为六个分区，见 `sitehub.yaml`）。
+- `.trellis/spec/backend/agent-guidelines.md`、`hosting-guidelines.md`：门户与站点边界。
+- `sitehub.yaml`：本站发布分区配置。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 已评审原型
+
+原型是负责人评审通过的设计依据：纯 HTML、CSS 与原生 JS 的静态快照，用示例数据演示布局和交互，不连接任何 sitehub 实例。产品的实际行为以门户和 [路线图](https://mudssky.github.io/roadmap/) 为准；原型里有、产品里还没有的部分，以路线图标注的状态为准。
+
+## 门户 v1 已实现
+
+站点目录、搜索、站点详情和 Agent 接入四个页面的初版设计，2026-10-13 定稿、10-14 补齐全部待定项。门户应用（`web/`）按它实现并已随服务上线。
+
+设计方向：门户读起来像一份按地址排列的站点索引，搜索读起来像书后的索引。站点目录用行而不是卡片，右对齐的站点名与子域名列头连起来就是站点地址；首屏只有搜索框，没有营销区块。
+
+- [![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/index-desktop.jpg)![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/index-mobile.jpg)手机站点目录搜索框、标签筛选与分组、分区图例、最近发布。](https://mudssky.github.io/prototypes/portal-v1/index.html)
+- [![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/search-desktop.jpg)![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/search-mobile.jpg)手机搜索分面筛选、按站点分组或混排、高亮片段、键盘走完结果。](https://mudssky.github.io/prototypes/portal-v1/search.html?q=%E4%B8%BB%E9%A2%98)
+- [![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/site-desktop.jpg)![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/site-mobile.jpg)手机站点详情版本概况、分区表、发布历史与索引状态、Agent 入口。](https://mudssky.github.io/prototypes/portal-v1/site.html?site=lifeops-dev)
+- [![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/agents-desktop.jpg)![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/agents-mobile.jpg)手机Agent 接入MCP 地址、各客户端配置、工具表与 llms.txt 分层示例。](https://mudssky.github.io/prototypes/portal-v1/agents.html)
+- [![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/404-desktop.jpg)![](https://mudssky.github.io/prototypes/portal-v1/thumbnails/404-mobile.jpg)手机未知站点 404被划掉的请求地址、两种原因与名字相近的站点。](https://mudssky.github.io/prototypes/portal-v1/404.html?host=xdl)
+
+## 搜索 v2 已实现
+
+在门户 v1 的基础上加入搜索改版的新组件，2026-10-17 评审通过。组件在 `@sitehub/ui`（可在 [组件目录](https://mudssky.github.io/storybook/) 查看），已接入门户的首页、搜索页与站点页；与原型的差异见 [路线图](https://mudssky.github.io/roadmap/)。
+
+评审定下的几件事：
+
+- 项目和站点是持久范围，显示在搜索框上方的范围条，写进 URL；常用组合存成「范围方案」一键切换。类型和种类是这次加的条件，显示成框内标签。
+- 在搜索框词首输入 `/` 弹出命令菜单，不用记语法也能加条件；输入不匹配任何命令时 `/` 原样保留，接口路径照常可搜。
+- 窄屏时匹配方式、按页面合并等结果选项收进「筛选」抽屉。
+- 站点页的 Agent 区块只保留「复制给 Agent」一个主操作，其余入口收进「更多入口」。
+
+<!--THE END-->
+
+- [![](https://mudssky.github.io/prototypes/search-v2/thumbnails/index-desktop.jpg)![](https://mudssky.github.io/prototypes/search-v2/thumbnails/index-mobile.jpg)手机首页范围条点目录标签联动搜索范围，范围方案一键切换，回车把范围带到搜索页。](https://mudssky.github.io/prototypes/search-v2/index.html)
+- [![](https://mudssky.github.io/prototypes/search-v2/thumbnails/search-desktop.jpg)![](https://mudssky.github.io/prototypes/search-v2/thumbnails/search-mobile.jpg)手机搜索页斜杠命令菜单、框内标签、语法帮助卡、匹配与合并选项、项目分面。](https://mudssky.github.io/prototypes/search-v2/search.html?q=%E4%B8%BB%E9%A2%98)
+- [![](https://mudssky.github.io/prototypes/search-v2/thumbnails/site-desktop.jpg)![](https://mudssky.github.io/prototypes/search-v2/thumbnails/site-mobile.jpg)手机站点页 For Agents「复制给 Agent」主操作与可展开的提示词原文。](https://mudssky.github.io/prototypes/search-v2/site.html?site=lifeops-dev)
+
+## markdown 分区外壳 v1 已评审，待实现
+
+`markdown` 分区（如代码 wiki `/wiki/`）的人读页面，2026-10-19 评审通过。外壳风格跟随门户；正文 15px，支持 GFM 表格、任务列表与 Mermaid；断链对读者可见；页尾列出「链接到 / 被引用」并附本页关系图；分区关系图用 force-graph 渲染，地址为 `/wiki/?view=graph&focus=<页面>`。
+
+- [![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/page-desktop.jpg)![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/page-mobile.jpg)手机wiki 页面目录树、本页目录、Mermaid、宽表格、断链标记，页尾的页面关系与本页关系图。](https://mudssky.github.io/prototypes/markdown-shell-v1/index.html?p=%2Fwiki%2Fmodules%2Fcontent-pipeline%2F)
+- [![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/graph-desktop.jpg)![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/graph-mobile.jpg)手机分区关系图按类型着色的全部页面与链接，筛选、查找、悬停看相邻页，点击进入页面。](https://mudssky.github.io/prototypes/markdown-shell-v1/graph.html)
+- [![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/directory-desktop.jpg)![](https://mudssky.github.io/prototypes/markdown-shell-v1/thumbnails/directory-mobile.jpg)手机目录页没有 index 的目录只列子页面的标题、地址与摘要。](https://mudssky.github.io/prototypes/markdown-shell-v1/index.html?p=%2Fwiki%2Fmodules%2F)
+
+## 怎么用这些原型
+
+评审新设计
+
+新的视觉稿先放进对应任务的 `research/prototype/`，评审通过后复制到仓库的 `docs/prototypes/<版本>/`，随本站一起发布。每一版的 README 写有评审路线、设计决定和已知取舍。复制后在 `docs/prototypes/manifest.json` 登记页面，运行 `node scripts/capture-prototype-thumbnails.mjs <版本>` 生成缩略图并一起提交。
+
+对照实现
+
+实现时以原型的布局、交互与评审结论为准，视觉规则以 [设计规范](https://mudssky.github.io/design-system/) 为准；两者冲突时按设计规范，并在任务里记下差异。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 设计规范
+
+正文直接渲染仓库根 DESIGN.md，不维护第二份。令牌以 @ui-kit/tokens 的 defaultTokens 为唯一来源。
+
+[读取原始 design.md](https://mudssky.github.io/design.md) · [查看浅深色令牌样例](https://mudssky.github.io/storybook/?path=%2Fdocs%2F%E5%9F%BA%E7%A1%80-tokens--docs)
+
+## Overview
+
+sitehub 是自托管的开发文档平台：托管各项目的文档站，提供跨站聚合搜索与给 Agent 的读取入口。门户的视觉方向一句话： **门户读起来像一份按地址排列的站点索引，搜索读起来像书后的索引。** 不做营销页，不做卡片墙。
+
+- **唯一的辨识点**：站点目录左列是**右对齐的站点名**，所有名字结束在同一条竖线上，竖线右边的列头是站点基础域名，从左往右读就是站点地址。 子域名是 sitehub 的身份，所以把它做成版式本身。其他地方一律安静。
+- **大面积只有 canvas / surface 与 fg**：primary 只用于主按钮、当前位置和焦点；success / warning / danger 只做状态点和提示。
+- **搜索是核心交互**：首页首屏就是搜索框（标签里写可搜范围，例如「在 6 个站点、267 篇文档里搜索」）；任意页 `/` 或 `Ctrl+K`（⌘K）聚焦；结果页实时更新，键盘可以走完全程。
+- **等宽字体只给真实的标识符**：站点名、地址、revision、路径、代码。不用于小标签。
+
+工程约定：
+
+- **设计档位：标准档**（project-standards「设计档位」）。理由：门户运行时可切换主题预设与深浅色，颜色、字体、字号阶梯、圆角、控件高度都是 token（ui-kit 主题契约的 `--ui-*`）； 间距、阴影、字重、z-index 不是 token（ui-kit 契约没有），用法在「Layout」「Elevation & Depth」里约定。组件开始给第二个产品复用时再考虑升到完整档，并先在 ui-kit 补契约。
+- **唯一来源**：`@ui-kit/tokens` 的 `defaultTokens`（默认预设 `ui-kit`）。本文件 front matter 由脚本从它生成并由测试核对；部署预设（如 `duty-desk`）是另一份 `ThemeTokens`， 由服务端渲染进 `/themes.css`，只换取值不换名字。**本文件只描述默认预设**，其他预设见「Colors」末尾。
+- **token 名**：front matter 的 token 名就是 CSS 变量名去掉 `--`，例如 `ui-fg-2` → `var(--ui-fg-2)`，`ui-text-meta` → `var(--ui-text-meta)`，`ui-radius-panel` → `var(--ui-radius-panel)`；`primary` 是 lint 要求的别名，指向 `ui-primary`。
+- **组件库**：`@sitehub/ui`（`packages/ui`），样式沿用评审过的原型类名（BEM），只读 `--ui-*` 与少量派生变量。组件的「什么时候用」写在各组件的 JSDoc 里，在 Storybook 组件目录查看。
+- **给 agent 的读取顺序**：front matter 里的 `{colors.x}` 引用先解析成实际值；间距刻度、断点、控件高度在「Layout」正文里，不在 token 中，不要用默认值替代；禁止项以「Do's and Don'ts」为准。
+
+## Colors
+
+12 个契约色，深浅两套。页面不引入任何新颜色值；需要浅一级的底色时，用 `color-mix()` 从契约色派生。
+
+| token | 用途 |
+|---|---|
+| `ui-canvas` | 页面底色；标签底色 |
+| `ui-surface` | 面板、输入框、弹出层 |
+| `ui-fg` | 正文、标题、标识符 |
+| `ui-fg-2` | 次要文字：说明、计数、状态文字、元信息 |
+| `ui-fg-3` | **只用于非文字细节**：时间线空心点、分隔箭头。不做文字色（对比度不足） |
+| `ui-line` | 面板描边、控件描边 |
+| `ui-line-2` | 面板内行与行之间的细线 |
+| `ui-primary` | 主按钮底色、当前导航下划线、焦点环、选中的分段 |
+| `ui-on-primary` | primary 底上的文字 |
+| `ui-success` | 「已索引」实心点 |
+| `ui-warning` | **只做标记**：搜索高亮的荧光笔底（实际用 `--marker`，即 30% 混入底色，front matter 的 `search-mark` 只表示来源色）、「索引中」空心环。不做正文文字色 |
+| `ui-danger` | 「索引失败」菱形与失败文字、错误提示的左边框与图标 |
+
+派生色（定义在组件库 `base.css`，项目私有）：
+
+| 变量 | 算法 | 用途 |
+|---|---|---|
+| `--hover` | `ui-fg` 少量混入 `ui-surface` | 行与按钮的悬停底 |
+| `--selected` | `ui-primary` 少量混入 `ui-surface` | 键盘选中的结果行 |
+| `--marker` | `ui-warning` 30% 混入底色 | `<mark>` 荧光笔底 |
+| `--link` | `ui-primary` 向 `ui-fg` 偏 15% | 链接文字：默认预设浅色的 primary 在 canvas 上只有 4.2:1，偏移后各组合不低于 5:1 |
+
+深色（默认预设）：canvas `#0D1117`、surface `#151B23`、fg `#F0F6FC`、fg2 `#9198A1`、fg3 `#656C76`、line `#3D444D`、line2 `#2A313C`、 primary `#4493F8`、onPrimary `#0D1117`、success `#3FB950`、warning `#D29922`、danger `#F85149`。深色只换颜色，其他 token 不变。
+
+其他预设：部署配置可以增加预设（例如 `duty-desk`「值班台」：灰绿纸面、石板墨，**primary 是墨色**），由服务端校验并渲染。规则不变： 链接一律带下划线（primary 可能是非彩色，不能只靠颜色区分链接）；warning 只做标记。
+
+## Typography
+
+只用契约的 7 档字号与各自的行高（`--ui-text-<档>` 与 `--ui-text-<档>--line-height`）。
+
+| 档 | 用途 |
+|---|---|
+| `caption` 12 | 标签、徽标、键帽、列头 |
+| `meta` 13 | 元信息、计数、面包屑、状态文字、代码片段 |
+| `body` 14 | 正文、按钮、表格 |
+| `item` 15 | 列表项标题（站点标题、搜索结果标题）、大搜索框输入 |
+| `title` 18 | 区块标题 |
+| `page` 22 | 页面标题 |
+| `metric` 30 | 保留，门户当前不用 |
+
+- 字体只引用系统字体栈，不打包字体文件；中文与拉丁共用 `ui-font-text`。等宽 `ui-font-mono` 只给标识符，字号随所在档位。
+- 字重：常规 400，强调 600（标题、当前项、结论句）。存量里有 500 与 650，新代码不要再引入新的字重值。
+- 唯一例外：手机上的搜索框字号写成 `max(16px, var(--ui-text-item))`，因为 iOS 在聚焦小于 16px 的输入框时会放大页面（代码里有 `design-literal-ok` 注释）。
+
+## Layout
+
+- 内容宽度：门户与搜索页最宽 1200px；站点页与 Agent 页的正文列 760–880px；长文本行宽 60–76ch。
+- 间距刻度（不是 token，约定取值）：`2 4 6 8 10 12 16 20 24 32 40`（px）。行内元素用 4–8，面板内边距 12–16，区块之间 24–32。新代码只用这些值。
+- 控件尺寸由控件高度推出：按钮与小搜索框 `--ui-control-base`；触控目标与大搜索框 `--ui-control-touch` 加上 12px；顶栏高度 `--ui-control-base` 加上 24px。切换预设时（例如值班台控件高度 36），整套尺寸跟着变。
+- 断点：720px（手机：导航换到第二行、筛选折叠、表格堆叠、触控目标 44px），以及 960 / 1080px（侧栏收起）。页面不出现横向滚动。
+
+## Elevation & Depth
+
+- 层级靠**面板与细线**表达，不靠阴影：一个面板（surface + line 描边 + panel 圆角）里排行，行间用 line2 细线分隔。
+- **只有弹出层有阴影**：外观菜单、设置菜单、斜杠命令菜单、补全列表、语法帮助卡，统一用 `0 8px 24px` 加上 `color-mix(ui-fg 14%)`。
+- 焦点环：2px primary 描边，2px 偏移。键盘选中的结果行整行加 `--selected` 底色。
+- z-index 只用两层：弹出层 10，「跳到正文」链接 20。
+
+## Shapes
+
+- 圆角按层级取：面板 `ui-radius-panel`（8），控件 `ui-radius-control`（6），标签、徽标、键帽这类小件 `ui-radius-sm`（4）。
+- 状态点：已索引是实心圆，索引中是空心环，失败是菱形。**形状不同，并且都带文字**，不只靠颜色区分。
+- 发布历史是真实的时间序列，用竖线把节点串起来；其他列表都不编号。
+
+## Components
+
+组件、props 与用法以组件目录（Storybook，sitehub-dev 的 `/storybook/`）为准。这里只写跨组件的选择规则：
+
+| 场景 | 用 | 不用 |
+|---|---|---|
+| 提示与错误 | `Callout`（按 tone 区分） | 手写 `.callout` 结构 |
+| 列表为空 / 加载中 / 请求失败 | `EmptyState` / `LoadingState` / `QueryError` | 散写的 `<p className="meta">` |
+| 站内链接 | `UiLink`（以及接收 `href` 的组件） | 直接写 `<a>` 指向门户路由 |
+| 一个可复制的值 / 一组 | `CopyField` / `CopyList` | 自己拼按钮和剪贴板逻辑 |
+| 互斥选项 | `SegmentedControl` | 单选框组 |
+| 并列面板切换 | `Tabs` | SegmentedControl 加手动显示隐藏 |
+| 搜索范围（项目 / 站点） | `ScopeBar` 加 `QueryInput` 标签（同一份状态） | 另做一套筛选状态 |
+| 版本号 | `RevisionLabel` | 手写 `revision || id.slice(0, 8)` |
+| 表单里的文本输入 | `TextField`（标签、说明、错误关联），外框用 `FormLayout` / `FormSection` / `FormActions` | 裸 `<input>` 加手写错误段落 |
+| 破坏性操作前确认 | `ConfirmDialog`（删除站点加 `confirmText` 要求输入站点名） | `window.confirm`、自写弹层 |
+| 操作结果的即时反馈 | `useToast().push()`（外壳放一次 `ToastProvider`）；需要持续展示的错误用 `Callout` | 页面各自写临时提示条 |
+
+## Do's and Don'ts
+
+- **Do** 先问「这是标识符吗」：是就用等宽，不是就用正文字体。
+- **Do** 让状态同时有形状与文字；让链接带下划线。
+- **Do** 派生色从契约色用 `color-mix()` 算；尺寸从 `--ui-control-*` 用 `calc()` 算。
+- **Don't** 做圆角卡片网格加同款灰阴影；站点用行，不用卡片。
+- **Don't** 用全大写眉标、`A · B · C` 元信息串、按钮后缀箭头、编号标记 01/02/03。
+- **Don't** 做「大数字加小标签」的英雄区；数字只出现在搜索框标签这类真正需要的地方。
+- **Don't** 加入场动效（淡入、上滑）；只保留回应操作的状态变化，例如复制后显示「已复制」、切换主题即时生效。`prefers-reduced-motion` 时关闭过渡。
+- **Don't** 把 warning 或 fg3 用作文字颜色。
+
+## 已知问题
+
+- 值班台预设的 `typeScale.meta` 是 12.5px，与 caption 12px 只差 0.5px，不符合「字号取整数、相邻档至少差 1px」（project-standards）。调整部署预设的取值需要负责人决定。
+
+## 依据
+
+`DESIGN.md`、`packages/ui/src/Tokens.mdx`、`scripts/design-md.mjs`
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 内容适配器
+
+这一章回答：同一次发布中的 HTML、组件清单、接口规范和 Markdown，怎样变成可以读取与检索的内容？承接[发布流水线](https://mudssky.github.io/design/pipeline/)，本章打开 content 处理器内部；分区字段与 Document 字段定义仍以[站点与分区模型](https://mudssky.github.io/design/model/)为入口。
+
+## 五个适配器，不是五套流水线
+
+| type | 实际输入与正文来源 | Document 粒度 | 生成的 Markdown（相对 `pages/`） | 人读地址 |
+|---|---|---|---|---|
+| `html` | 分区内 `.html`，选择 DOM 正文 | 每页 page，加 h2/h3 heading | 原文件名加 `.md` | 原 HTML 页面；有源 id 才附标题片段 |
+| `starlight` | 构建后的 HTML，优先 Starlight 正文选择器 | 同 HTML | 同 HTML | 原 Starlight 页面及锚点 |
+| `markdown` | `.md` 源目录，解析 AST 与链接 | 每页 page，加全部级别标题 heading | canonical 目录下的 `index.html.md` | sitehub 生成的目录式 HTML 地址 |
+| `storybook` | 分区内 `manifests/components.json`，v0 组件清单 | 每组件一个 component | 分区下 `components/<id>.md` | `?path=/docs/<id>--docs` |
+| `openapi` | `spec` 指定的单个 YAML/JSON 规范 | 每 operation 一个 operation | 分区下 `operations/<id>.md` | 分区页面的 Scalar operation 锚点 |
+
+heading 只增加搜索文档，不另外生成 Markdown 页面。内部 `MarkdownURL` 绑定实际生成文件；对外短地址及三层 llms 目录见[Agent 入口](https://mudssky.github.io/design/agent/)，不要把人读 URL 和 Markdown URL 混用。
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Manifest[分区清单] --> Files[分配产物文件]
+  Files --> Dispatch[按 type 分派]
+  Dispatch --> HTML[html]
+  Dispatch --> Starlight[starlight]
+  Dispatch --> Markdown[markdown]
+  Dispatch --> Storybook[storybook]
+  Dispatch --> OpenAPI[openapi]
+  HTML --> Result[统一 Result]
+  Starlight --> Result
+  Markdown --> Result
+  Storybook --> Result
+  OpenAPI --> Result
+  Result --> Generate[生成完整候选]
+```
+
+文件归属规则见[分区路径](https://mudssky.github.io/design/model/)；OpenAPI 仅额外获准读取显式 `spec` 指向的产物内文件，不因此获得任意文件或网络读取能力。`search: false` 不跳过适配器：页面照常生成，但 Documents 被丢弃。
+
+## 输入、三类输出与预算
+
+统一签名是 `Extract(ctx, model.Input) (model.Result, error)`。输入携带本轮 site、ReleaseID、稳定 SiteURL、站点标题、Section 和已分配 Files；正文经 `Input.Read`，图片头经 `Input.ReadHeader` 读取，两者都校验文件授权并响应取消。适配器不写盘、不修改数据库状态，安装与晋升仍属于发布链。
+
+| 输出 | 用途 |
+|---|---|
+| `Documents` | 搜索输入；粒度由适配器决定 |
+| `Pages` | 完整 Agent Markdown，Path 相对 `pages/` |
+| `MarkdownSections` | 仅 Markdown 适配器提供：导航、正文安全片段、TOC、链接、反链与诊断，供生成外壳使用 |
+
+单文本文件最多 **8 MiB**，一轮产物正文读取合计 **64 MiB**；图片仅读取最多 **512 字节**头部，不以整张图片替代嗅探。Result 中 Documents 与 Pages 各最多 **100000 条**，输出累计最多 **128 MiB**，按实际 JSONL 编码、Markdown 与页面模型计费；最终生成器还对完整生成内容执行预算检查。预算不是允许解析器无限展开的许可证。
+
+格式、必需文件、身份冲突、解析或输出超限等 `InputError` 是**内容错误**，不是可以靠自动重试修好的输入。普通 I/O 故障和取消不能笼统改写成内容错误；错误分类与失败后的公开版本规则只在[流水线失败矩阵](https://mudssky.github.io/design/pipeline/)展开。
+
+## HTML 与 Starlight：找正文，再保留结构
+
+HTML 按 `main → article → body → 整棵树` 选正文，去除 nav、header、footer、aside、script、style、noscript、`aria-hidden="true"` 与 Starlight 锚点装饰。相对 href/src 基于原页面 URL 绝对化，再转为含 GFM 表格的 Markdown。标题优先正文 h1，其次去掉明确站点标题后缀的 HTML title，最后用分区标题。
+
+每页保留完整 page 正文，再为 h2/h3 建 heading：范围到下一个同级或更高级标题，层级保留最近 h2。源 id 重复是内容错误；没有 id 时生成仅用于逻辑身份的锚点，**不虚构原页面中不存在的片段 URL**。
+
+Starlight 复用同一个 HTML `ExtractPage`，不是另一个解析引擎：优先 `main` 内 `.sl-markdown-content`，标题优先 `h1#_top`，排除 `404.html`、`pagefind/` 和 `_astro/`。选择器缺失时告警并回到通用 HTML 规则，不直接拒绝发布。
+
+## Storybook：读组件清单，不执行页面
+
+适配器读取 `manifests/components.json`，要求 `v: 0` 且 components 为对象。它不读 `index.json` 来提取正文，不执行 iframe 或 stories 源码。组件 key 必须等于安全 ID，名称不能为空，ID 冲突不能覆盖；story ID 也要合法。
+
+每个组件生成一页，包含 description（缺省取 reactDocgen description）、Import、Props 表及 Stories 名称、描述和 snippet。Props 类型取 `tsType.raw` 或 name，默认值来自 `defaultValue.value`；Stories 链向各自 `?path=/story/…`。这些内容汇为一条 component Document，而不是为 Props 或每个 story 再建 heading。
+
+## OpenAPI：一个 operation，一页正文
+
+规范只支持单文件 OpenAPI 3.0.x/3.1.x，要求 info、paths 以及每个 operation 的 responses。解析前拒绝 YAML alias、重复字段与非本地引用；加载器也关闭外部引用，因此不会替你下载远程 schema。
+
+按 path、method 稳定遍历：有 operationId 用它，否则用小写 method 与规范化路径生成 ID；非法 ID、碰撞和锚点碰撞都报错。第一个 tag 用于层级分组，缺省为 default；人读锚点按 Scalar 的 tag 与 METHOD/path 构造，**不是 operationId**。每页渲染描述、参数、请求体与响应摘要，不把整个规范压成一条搜索记录。
+
+## Markdown：唯一由 sitehub 生成页面的分区
+
+其他四种适配器面向生产者页面或结构化产物提取正文；Markdown 分区直接接收源 `.md` 与资源，人读 HTML 在内容处理阶段由 md-shell 模板生成，**不是请求到来时再渲染**。
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Source[Markdown 源目录] --> Parse[解析页面与标题]
+  Parse --> Index[建立全分区索引]
+  Index --> Rewrite[解析链接与反链]
+  Rewrite --> Pages[改写 Markdown]
+  Rewrite --> Documents[搜索 Documents]
+  Rewrite --> Model[导航与安全正文模型]
+  Model --> Shell[生成外壳 HTML]
+```
+
+第一遍加载全部页面，读取 front matter 与标题，建立 canonical 地址和标题锚点；`a/b.md` 对应目录式页面，`index.md` 对应所在目录。重复标题锚点加序号，公开地址冲突则失败。第二遍在完整页面索引上解析相对链接与 `[[wiki 链接]]`，改写到 canonical 页面并登记正向链接、反链，之后才输出所有页面。
+
+每个真实 Markdown 页面都有一条 page，h1–h6 都可产生 heading，heading 正文到下一个**任意级别**标题前截止。搜索正文包含代码块与 Mermaid 源码，不包含 raw HTML。无首页的目录只用于导航和目录外壳，不产生虚构的 Page 或 Document。
+
+断链原因是 `missing`、`ambiguous`、`heading`、`outside_section`、`unsafe`、`external_image`。断链在 HTML 中成为带 reason 的安全文本标记，在改写 Markdown 中成为安全纯文本；它们**只告警，不阻止成功**，但非法输入或超预算仍是内容错误。raw HTML 不作为可执行正文输出。外部图片不抓取；CSP 的 `img-src 'self' data:` 也不允许加载它们。
+
+外壳 CSP 默认拒绝资源，仅允许门户版本化 md-shell 脚本与受限样式、字体路径，同源连接，并禁止嵌入与任意表单目的地；允许内联样式不等于允许内联脚本。Markdown 页面、改写正文和资源绑定成功来源，不混入正在激活但尚未成功的字节；首次成功处理前没有可托管的生成页面。路由细节见[托管](https://mudssky.github.io/design/hosting/)。
+
+\*\*两种 Mermaid 不要混淆：\*\*Markdown 分区后端只输出转义源码到 `pre.md-mermaid`，浏览器外壳用本地打包的 pele（`pele.js` 按需加载，固定关闭图内链接与图片）同步渲染；语法/不支持/超限错误分类说明并保留源码，加载失败保留源码。本开发讲解页的图则由构建期 pele 生成静态 SVG，并保留可展开源码。两者都用 pele，但 md-shell 是浏览器运行时渲染、dev-docs 是构建期静态 SVG；后端不做 Go 计算图布局。
+
+## 新增一种适配器
+
+1. 从真实构建产物裁剪脱敏样本，记录版本、结构和原链接规则，人工确定 golden 预期。
+2. 在 `internal/content/adapter/<type>` 实现统一 Extract，只依赖纯 model 与有界工具，通过 Input 的授权读取响应取消。
+3. 填齐 Document 身份、层级、正文和两类 URL，最后 `SetHashes`；heading 不额外生成页面。
+4. 注册分派；新增 type/kind 时同步 schema、API 枚举、清单与生成元数据校验，不另建队列或成功指针。
+5. 核对 Agent 目录筛选、分组和地址，保持共享 Reader 的读取合同。
+6. 覆盖正常、缺省、缺必需文件、错误结构、路径碰撞、取消和放大预算，再执行目标回归与统一 QA。
+
+这是扩展合同，不表示本次新增了第六种适配器。下一章[索引构建](https://mudssky.github.io/design/indexing/)从这里的 Documents 接着往下走。
+
+## 常见误解
+
+- **Starlight 是独立解析器？** 不是，它复用 HTML 提取器并加专用选择规则。
+- **Storybook 提取依靠 index.json 或运行浏览器？** 不是，正文来自组件 manifest。
+- **每个 heading 都有独立 Markdown 页？** 没有，它复用所属页面的 MarkdownURL。
+- **所有类型都只托管原 HTML？** Markdown 是明确例外，sitehub 生成其外壳。
+- **断链告警等于忽略安全检查？** 不是，不安全目标降为安全文本；格式与预算失败仍阻止候选成功。
+
+## 依据
+
+以下为当前实现的仓库相对路径与行号；地址投影与失败策略不在本页重复定义。
+
+- `internal/content/processor.go:55–158`：完整提取、分派、spec 授权及 search:false。
+- `internal/content/model/extraction.go:32–110,131–196`：Input、三类输出、内容错误和输出预算；`internal/content/read.go:17`：总读取预算。
+- `internal/content/generate.go:24–84,283–321`：候选、Version、外壳与生成文件预算。
+- `internal/content/adapter/html/extract.go:25–113,191–231,317–403`：正文、标题、heading 与清理；`internal/content/adapter/starlight/extract.go:14–43`：复用、排除与回落。
+- `internal/content/adapter/storybook/extract.go:59–174`：组件清单、粒度和渲染。
+- `internal/content/adapter/openapi/extract.go:25–117,177–229`：单文件校验、operation 和锚点。
+- `internal/renderer/gotemplate/markdown/extract.go:171–186`、`load.go:46–181`、`rewrite.go:57–80,201–254`：两遍加载与改写（后两个文件同属该 adapter 目录）。
+- `internal/renderer/gotemplate/markdown/output.go:13–129`、`search.go:26–106`、`render.go:49–83`：输出、标题范围、安全标记和 Mermaid 源码。
+- `internal/content/markdown_select.go:42–108`、`internal/hosting/shell.go:5–14`：成功来源与 CSP；`packages/go-template-ui/src/shell/mermaid.ts`：浏览器渲染（pele 同步 render）。
+- `.trellis/spec/backend/content-guidelines.md:198–209,251–280`：扩展步骤及目录、诊断合同。
+- `internal/content/adapter/openapi/render.go:15–53`、`internal/renderer/gotemplate/markdown/navigation.go:25–80`、`internal/renderer/gotemplate_generation.go:12–47`：结构化页面、目录导航及生成期外壳；`internal/content/markdown_generation.go:59–69`：六类断链原因。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 内容生成与 Agent 入口
+
+这一章回答：Agent 拿到门户或站点地址后该从哪里读？页面 Markdown 地址如何确定，处理中读到的又是哪一版内容？版本发布的完整规则见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)，这里聚焦读取契约。 承接[聚合搜索](https://mudssky.github.io/design/search/)，找到结果后还要读正文；正文如何产生见[内容适配器](https://mudssky.github.io/design/adapters/)。
+
+## 三层目录，而不是一个巨大的全文
+
+| 层次 | 地址（各自 Host） | 内容 | 对应 MCP 工具 |
+|---|---|---|---|
+| 门户 | `/llms.txt` | 站点标题、一句描述、站点与 llms 地址、MCP 用法，不列页面 | `list_sites` 提供结构化站点摘要 |
+| 站点 | `/llms.txt` | 简介、可选设计入口和分区清单链接，单分区也不展开页面；生成正文最多 8 KiB | `site_overview` |
+| 分区 | 根为 `/_root/llms.txt`，非根如 `/storybook/llms.txt` | 页面层级、组件用途或按 tag 分组的 operation | `section_overview` |
+| 页面 | 清单给出的 `.md` 地址 | 完整页面、组件或 operation Markdown | `read_page` |
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Portal[门户 llms.txt] --> Site[站点 llms.txt]
+  Site --> Section[分区 llms.txt]
+  Section --> Page[页面 Markdown]
+```
+
+根生成分区清单位于 `/_root/llms.txt`；若站点声明了 `/_root/` 分区（忽略大小写），根清单改用 `/_root/root/llms.txt`，以免占用该分区地址。MCP `section_overview` 的 `section: "/"` 读取这个独立根分区清单，不等于 `site_overview` 的站点目录。跟随实际返回的清单链接，不硬编码后备地址。
+
+HTML/Starlight 清单按目录列页面，不重复列每个 heading；Storybook 列组件用途；OpenAPI 按 tag 列 operation，并保持 H1 后第一内容行为原始规范链接。
+
+`llms-full.txt` 只在分区层拼接实际页面 Markdown，默认上限 2 MiB，超过就不生成、清单也不链接。根分区的 full 位于 `/llms-full.txt`；唯一非根分区不会因此获得一个根 full 别名。
+
+## 地址规则与碰撞
+
+下述普通 Markdown 资产优先与 `design.md` 原样资产规则适用于 HTML、Starlight、Storybook、OpenAPI 分区。Markdown 分区的源页面返回成功生成的改写正文，并参与页面与标题索引，不属于这些原样资产例外；其地址与外壳见[内容适配器](https://mudssky.github.io/design/adapters/)。
+
+| 内容 | 原站地址示例 | 对外 Markdown 地址 |
+|---|---|---|
+| 根目录页 | `/` | `/index.html.md` |
+| 目录页 | `/guide/` | `/guide.md` |
+| 旧目录页地址 | `/guide/` | `/guide/index.html.md` 继续可读 |
+| 组件 | `/storybook/?path=/docs/button--docs` | `/storybook/components/button.md` |
+| 接口 | Scalar operation 锚点 | `/api-docs/operations/<id>.md` |
+| heading | 页面内的 `#anchor` | 所属页面的 Markdown，不另生成一页 |
+
+根页 canonical 地址已经固定为 `/index.html.md`；`/.md` 只是兼容虚拟入口，仍可读取，但新清单和搜索结果不再生成它。虚拟入口 miss 直接 404，绝不读取磁盘隐藏文件 `.md`。
+
+地址不能只靠拼接猜测：若产物存在普通 `/guide.md`，它优先原样返回，生成目录页则继续用 `/guide/index.html.md`，清单与搜索会给出该旧地址。嵌套路径同样适用。以目录或搜索返回的地址为准，可以避免普通 Markdown 与生成 alias 混淆。
+
+## design.md 与 producer 文件
+
+产物根的普通 `design.md` 原样提供，不提取进搜索，也不注入来源提示。sitehub 生成的根 llms 会列出“设计”入口；如果同时存在 `/design/` 页面，它保留 `/design/index.html.md`，不和设计资产混淆。
+
+`llms: artifact` 让生产者负责目录与 full：文件字节原样返回，不注入设计入口、不补来源提示、不投影主域名。唯一非根 artifact 分区的站点根 llms 可以 alias 到其 canonical 文件，但文件缺失不会偷偷换成其他根文件。
+
+## 三入口同源
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Markdown[站点 Markdown] --> Reader[content.Reader]
+  API[页面 REST API] --> Reader
+  MCP[MCP read_page] --> Reader
+  Reader --> Success[已晋升成功正文]
+```
+
+Reader 选择已晋升的成功版本，并按站点 visibility 与读取身份过滤；成功晋升不意味着把 private 站点改为 public。同一 UUID 的 reindex 也有新的 Version，不能只看 release ID 判断内容是否已更新。
+
+| 时序 | HTML | 生成页面 / overview |
+|---|---|---|
+| A 成功 | A | A |
+| B 激活，pending/running | B | A，并提示来源 UUID / Version |
+| B 处理 failed | B | 仍为 A，并提示来源 |
+| B 成功 | B | B，旧来源提示消失 |
+
+回退时，当前产物新增/移除 design.md 或普通 `.md` 碰撞文件，generated 清单会按当前资源状态适配链接，但正文仍来自旧成功版本。producer 文件不参与这种改写。主域名投影也只作用于生成 llms/full 的同 origin 链接，不改页面 Markdown 原字节。
+
+Markdown MIME 为 `text/markdown; charset=utf-8`，llms 为 `text/plain; charset=utf-8`；Agent 资源固定 `no-cache`，生成资源 ETag 包含成功 Version 以及影响来源提示的状态。
+
+## MCP 的传输边界
+
+MCP 位于门户 Host `/mcp`，使用 Streamable HTTP、无状态 JSON 响应，没有写工具。`auth.anonymous_read` 允许时可匿名调用，关闭时需要门户读取身份；私有内容仍须本站读取权限。四个内容工具始终注册，启用搜索时追加 `search_docs` 和 `related_docs`，共六个工具，均复用现有内容或搜索服务。`list_sites` 的 tag 可为单值或非空数组，多值 OR；搜索的结构化筛选、短语等语法见[搜索章节](https://mudssky.github.io/design/search/)。
+
+Host allowlist 与跨来源保护始终生效：允许匿名读取不等于允许任意 Host 或不可信浏览器跨来源调用。工具参数错误返回安全 IsError，和 JSON-RPC 传输错误分开。
+
+## 常见误解
+
+- **误解：所有 llms 都由 sitehub 生成。** → 实际 artifact 模式保留生产者文件原字节。
+- **误解：根页应新生成 `/.md` 链接。** → 实际 canonical 是 `/index.html.md`，`/.md` 仅兼容旧链接。
+- **误解：短地址总指向生成正文。** → 普通资产优先有分区边界，不能套用于 Markdown 源页；以目录与搜索返回的地址为准。
+- **误解：MCP 重新生成一份正文。** → 实际与站点 Markdown、页面 API 共用 Reader。
+- **误解：所有 design.md 都自动进入搜索。** → 普通原样设计资产只有目录入口，不代表正文索引；Markdown 分区源页遵循前述生成与索引规则。
+
+## 依据
+
+- `.trellis/spec/backend/content-guidelines.md`：三层目录、artifact、Reader、回退与地址。
+- `.trellis/spec/backend/agent-guidelines.md`：工具合同、根页 canonical 与传输保护。
+- `.trellis/spec/backend/hosting-guidelines.md`：虚拟根入口、碰撞优先级与缓存。
+- `internal/content/model/markdown.go`、`internal/content/agent_addresses_test.go`：根 `/index.html.md` 与目录短地址。
+- `internal/agent/render/overview.go`、`internal/content/root_layering_test.go`：站点目录、8 KiB 上限与根分区命名空间。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 鉴权与 token scope
+
+这一章回答：谁能读、谁能写，CI 应拿哪种 token？token 同时提供门户操作权限与私有站点读取身份。站点默认 public；设为 private 后，所有托管 Host 和聚合读取均按本站权限控制。`auth.anonymous_read=false` 另行收紧门户公开数据，探针保持公开。 承接[Host 路由](https://mudssky.github.io/design/hosting/)，地址选中站点之后，还需要判断调用者能否读取或修改它。
+
+## 操作 × scope
+
+下表的 publish/manage 均指目标站点的 scope：`site:demo:publish`、`site:demo:manage`。持有其他站点 scope 不满足本表权限。
+
+站点名写 `*` 得到全站 scope：`site:*:publish` 可以向所有站点（包括以后登记的）发布，`site:*:manage` 同理管理所有站点的域名。它适合多个仓库共用的 CI token，新站点登记后不必重签；但仍只覆盖同一动作，不含 admin 专属的站点登记与 token 管理。
+
+| 操作 | 匿名 / 全局 read | 本站 read | 本站 publish | 本站 manage | admin |
+|---|---|---|---|---|---|
+| 公开站点托管 | 可 | 可 | 可 | 可 | 可 |
+| 公开门户、llms、页面、MCP、版本与搜索 | 默认可；收紧时需身份 | 可 | 可 | 可 | 可 |
+| 私有站点、预览Host及其聚合读取 | 不可 | 可 | 可 | 可 | 可 |
+| 上传、activate、rollback、reindex | 不可 | 不可 | 可 | 不可 | 可 |
+| release diff与预览版本元数据 | 不可 | 不可 | 可 | 不可 | 可 |
+| 域名与可见性管理 | 不可 | 不可 | 不可 | 可 | 可 |
+| 站点登记、token create/list/revoke | 不可 | 不可 | 不可 | 不可 | 可 |
+
+publish 与 manage **互不包含**，也都不能跨站。证书许可 allowed 是公开接口，但不是域名 list 管理操作。CI 发布应只拿目标站点 publish scope；确实需要域名管理时，单独授权 manage，而不是为了方便交出 admin。
+
+上表匿名列描述默认配置。收紧读取后，门户数据读取需 Bearer 或门户会话；纯 `read` scope 足够，任何有效 publish/manage/admin token 也天然可读，仍不能越权写入或读取预览版本元数据。公开站点及其预览/额外域名上的内容仍匿名可读，私有站点仅本站或通配 read/publish/manage 与 admin可读，全局read不包含私有内容；SPA 页面、静态资源、探针和证书许可检查不收紧。CLI/MCP 使用宿主已有 `SITEHUB_TOKEN` / `--token-file`，`setup` 不保存凭据。
+
+发布权限允许发起处理，但不会绕过[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)的版本与安全守卫。
+
+## 浏览器进入私有站点
+
+未登录的HTML导航跳到门户access，登录后签发60秒、一次性、绑定目标Host与原页面的票据；callback原子消费并设置站点host-only只读cookie。站点cookie使用SameSite=Lax，HTTPS为Secure与`__Host-`；门户管理cookie仍Strict。会话最长12小时、空闲2小时且不超过来源token期限，撤销或失去权限立即失效；改回公开会撤销本站全部票据和会话。`/_sitehub/auth/logout` 的 GET/HEAD 只显示表单，POST 退出站点后前往门户同源 POST 确认，同时退出门户；完成后再次进入私有页须重新登录。
+
+鉴权绑定实际读取快照，早于文件预开与ETag/304，私有响应仅允许private缓存。私有正文仍发往已配置embedding服务。Host跳转、证书许可与证书透明日志仍可暴露站点存在，建议双域名部署。
+
+未登录访客通过门户 `/access` 访问未登记或私有站点时，合法请求统一跳往登录页。登录回到原入口后，未登记站点返回 `404`，获授权的私有站点返回访问票据。公开站点直接跳往目标地址。
+
+## 凭据如何保存
+
+| 凭据 | 来源与保存 | 对外可见性 |
+|---|---|---|
+| admin token | 环境 secret 或 `*_FILE`，至少 32 字符；进程仅保留 SHA-256，不入数据库 | 不在普通输出和日志中出现 |
+| 签发 token | `shp_` + 32 字节随机数的小写无填充 base32；数据库保存 SHA-256、前 8 字符前缀及管理字段 | 明文仅创建响应一次返回 |
+| token 名称 | 创建时去首尾空白；禁止大小写不敏感的 admin/token 保留名称 | 公开 release 的 uploaded\_by 显示此名称 |
+
+签发 token 可以携带已授予 scope，但不是按前缀推导权限。前缀供 token list 等受保护管理接口识别，公开 release 不返回前缀、哈希或 secret。旧无名称身份回落为 `token`，admin 身份显示 `admin`。不要把私密信息放进 token 名称。
+
+认证使用单个 `Authorization: Bearer ...` 头；空值、重复头或混杂分隔被拒绝。未配置 admin 时，受保护操作统一 401，并不会因此开放管理接口。
+
+## 门户登录与可信反代
+
+`POST /api/v1/session` 的登录限流为突发 5 次、每分钟补 5 次。默认 `auth.trusted_proxies=[]`，只按 RemoteAddr 分桶，忽略转发头；部署在反代后而不配置时，所有客户端会共享反代的桶。
+
+分桶身份按来源前缀：IPv4（含映射地址）按单个地址，IPv6 按 `/64` 前缀——单个用户通常拥有整个 `/64`，按完整地址分桶会让人靠换地址获得成倍的突发。最多跟踪 1024 个来源桶；存满且没有已补满的桶可以回收时，新来源归入一个共享的溢出桶，与普通桶同样的速率和突发。这样满表时被削弱的只是溢出那部分流量，已有活跃来源不受影响，攻击者也不能靠逐出别人的桶来换取额外突发。被限流返回 429 与 `Retry-After: 12`。
+
+仅将直接连接 sitehub 的可信代理及链上的可信代理加入 CIDR 列表，优先精确到 `/32` 或 `/128`。以下地址属于文档保留地址段，实际部署换成代理网段：
+
+```
+
+
+[auth]
+
+trusted_proxies = ["192.0.2.10/32", "2001:db8::10/128"]
+```
+
+也可设置 `SITEHUB_AUTH__TRUSTED_PROXIES=192.0.2.10/32,2001:db8::10/128`，在 `sitehub config show` 或管理配置报告中检查值与来源。仅可信 RemoteAddr 可以使用 `X-Forwarded-For`：自右向左跳过可信代理，取首个不可信 IP；它左侧的条目由客户端控制，不采信也不校验。扫描到的可信段出现非法地址、缺失转发头或全部可信时回退 RemoteAddr，`X-Real-IP` 等其它头始终不参与。
+
+代理必须正确覆写或追加真实来源；不要把任意客户端网段或全网 CIDR 列为可信，否则攻击者可伪造 IP 绕过限流。此设置只改变登录桶，不改变认证、Origin/CSRF、审计或其它限流。HTTPS cookie 与 CSRF 保护仍按门户 origin 执行，不由 XFF 决定。
+
+## 删除站点后的权限
+
+删除站点一律移除本站精确 scope，即使同一 token 还有 admin 或全站通配。例如 `["site:docs:publish", "site:*:manage"]` 变为 `["site:*:manage"]`，`["admin", "site:docs:manage"]` 变为 `["admin"]`。scope 变化会清理该 token 的会话；剥离后为空才吊销。仅含 admin/通配且没有本站精确 scope 的 token 及其会话保持不变。以后同名登记不恢复已移除的精确 scope，保留的全站 scope 仍覆盖新站点。
+
+## 错误含义
+
+| 状况 | HTTP | 应对方向 |
+|---|---|---|
+| 缺失、无效、过期或吊销凭据 | 401 `unauthenticated` | 检查凭据来源与有效期，不把 secret 写进日志 |
+| 凭据有效但 scope 不足或跨站 | 403 `forbidden` | 检查目标站点和授权，不重复发送同一请求期待放行 |
+| 非法 scope 或保留名称 | 400 `validation_failed` | 修正管理请求；CLI 本地无效输入退出 2 |
+| 吊销未知 token | 404 `not_found` | 使用管理列表中的正确 ID |
+
+有效凭据的 last\_used\_at 更新按一分钟节流；无效、过期和吊销凭据先走只读验证，避免每次随机请求都抢写事务。更新失败仍按内部错误处理，不静默放行。
+
+## 轮换顺序
+
+先签发新 token，更新 CI 使用的 secret，再吊销旧 token。明文只返回一次，应在创建时交给合适的 secret 管理系统；不能指望稍后从 token list 找回。命令接受显式 scope，例如 `--scope site:demo:publish`，不是旧设计稿中的 `--site demo`。
+
+## 常见误解
+
+- **误解：publish token 自然能管理域名。** → 实际需要独立 manage scope。
+- **误解：持有任意站点 token 就能跨站发布。** → 实际 scope 绑定站点，跨站返回 403；只有显式签发的 `site:*:publish` 覆盖所有站点。
+- **误解：token 名称和 secret 一样私密。** → 实际名称会出现在公开发布记录。
+- **误解：token list 可以重新显示明文。** → 实际明文仅创建时返回一次，数据库没有可恢复明文。
+- **误解：关闭 admin 配置等于关闭鉴权。** → 实际受保护操作统一拒绝。
+
+## 依据
+
+- `.trellis/spec/backend/auth-guidelines.md`：scope、凭据格式、存储、公开身份和错误。
+- `.trellis/spec/backend/config-guidelines.md`：secret 来源与 admin 最小长度。
+- `.trellis/spec/backend/release-guidelines.md`：公开 uploaded\_by 的序列化边界。
+- `api/openapi.yaml`：安全方案、受保护读写与 token scope 枚举。
+- `README.md`：token 签发与轮换用法。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 托管与 Host 路由
+
+这一章回答：同一个进程如何按 Host 区分门户与站点？为什么选择主域名不需要重建内容？这里讨论路由与文件服务；生成内容的版本切换见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)。 上一章[Agent 入口](https://mudssky.github.io/design/agent/)确定读取地址，本章解释这些地址如何路由到对应站点。
+
+## Host 分流决策树
+
+| 判断顺序 | 命中 | 未命中 |
+|---|---|---|
+| 请求是否为 `/healthz`、`/readyz`、`/version`？ | 任意 Host 都可访问探针 | 继续 Host 分类 |
+| 规范化 Host 是否等于 `public_url` 主机？ | 门户、REST API、MCP | 查额外域名快照 |
+| 是否为已绑定额外域名？ | 对应站点文件服务 | 查默认子域规则 |
+| 是否为合法站点标签 + `hosting.base_domain`？ | 进入该站点托管；无站点或无 active 则 404 | 未知 Host，404 |
+
+入站 Host 忽略大小写、端口和单个尾点。额外域名登记则更严格：只接受 ASCII DNS hostname，不含端口、尾点、通配符或 IP。门户不能配置成一个合法站点的默认子域，避免把该站点遮住。
+
+## 域名模式：共用父域或分开部署
+
+| 配置 | 单域名示例 | 双域名示例 |
+|---|---|---|
+| `public_url` | `https://docs.example.com` | `https://portal.example.com` |
+| `hosting.base_domain` | `docs.example.com` | `sites.example.com` |
+| 门户 / API / MCP | `docs.example.com` | `portal.example.com` |
+| demo 默认站点 | `demo.docs.example.com` | `demo.sites.example.com` |
+| 裸 base\_domain | 同时是门户 | `sites.example.com` 返回未知 404 |
+
+未显式设置 public\_url 时默认是 `https://<base_domain>`；并不是任何部署都把 base\_domain 当门户。部署方负责 DNS、证书与反代，并保留原 Host，sitehub 不自动完成这些工作。
+
+## 只有一个 Host：按路径托管
+
+上表两列都按站点分配子域。如果地址栏的主机名必须完全相同，使用 `hosting.mode = "path"`，站点入口是门户下的 `/s/<site>/`。这种部署只适合可信的公开内容，不隔离不同站点的脚本。
+
+在路径模式下，SiteHub 返回发布包里的 HTML 和 CSS 时，会把声明的站内根相对资源地址映射到当前站点。例如 A、B 两个站点都引用 `/assets/app.js`，浏览器会分别请求 `/s/a/assets/app.js`、`/s/b/assets/app.js`，不依赖 Referer 或标签页状态。转换只影响响应，不修改发布包；JS 运行时拼出的路径不在此范围内。
+
+## 额外域名的归属
+
+绑定可来自 TOML 的 `[hosting.site_domains]` 或 API/CLI。配置来源启动时单事务同步、通过 API 只读；API 来源即时生效。每站两来源合计最多 20 个，全局唯一，不能占门户或默认命名空间。删除 config 来源返回 409 `configured_domain_read_only`，应改配置再启动同步。
+
+主域名必须从本站已绑定域名里选择，包含配置来源；空字符串恢复默认，删除当前主域绑定也会在同事务回落。其他别名仍直接提供同一内容，**不会**重定向到主域名。
+
+| 层次 | 地址来源 | 是否随 primary 改变 |
+|---|---|---|
+| 提取、JSONL、持久索引校验 | 稳定的 `Config.SiteURL` | 不变，不重建 |
+| 门户、MCP 站点摘要、搜索结果 | 公开域名 resolver | 读取时变为主域名 |
+| sitehub 生成 llms/full 的同 origin 链接 | 共享读取投影 | 只替换 origin，保留路径、查询、锚点 |
+| producer llms、普通产物、页面 Markdown | 原始字节 | 不改写 |
+
+主域名只替换 hostname，协议与端口沿用 public\_url。投影发生在验证成功之后，不放宽持久索引对原 origin 的验证，也不是全文字符串替换。
+
+## 按需证书许可不是域名管理
+
+门户公开 `GET /api/v1/hosting/allowed?domain=...` 可供反代的按需证书策略调用，但它不申请证书、不校验所有权。
+
+| domain 情况 | 响应 |
+|---|---|
+| 精确命中已绑定域名 | 空 200 |
+| 合法默认子域且站点已登记，即使尚无 release | 空 200 |
+| 未登记、门户自身、非法、缺失或重复参数 | 空 404 |
+| 每实例 100 次/秒、突发 200 的令牌桶超限 | 空 429，`Retry-After: 1` |
+| 站点查询故障 | 安全 500，不伪装成许可或不存在 |
+
+所有结果 `no-store`；不信任转发头来建立额外许可或独立额度。绑定删除成功后许可立即消失，默认站点存在性读取新鲜数据库信息。
+
+## 文件服务的边界
+
+公开站点的 GET/HEAD 匿名可读；私有站点先授权，再进入文件与缓存选择。目录只有存在 index.html 才提供，不列目录；缺尾斜线目录 301 补斜线，普通文件多尾斜线 301 去除，均保留 query。任意点开头路径段返回 404，根 `.well-known` 是限定例外，其内部其他点段仍被拒绝。CLI 可能上传点文件，但上传成功不代表可访问。
+
+默认 `no-cache`，产物 ETag 来自摘要与实际路径；不设置 Last-Modified，避免回滚后依赖时间戳。配置的 immutable 前缀可给普通成功资源一年缓存，但 Agent 资源仍 no-cache。404 优先使用站点 404.html，保持 404/no-cache，不因条件请求变成 304；无站点、无 active 或无错误页时使用门户风格错误页。
+
+下载只在短读锁内预开文件，传输不持站点锁或 SQLite 事务。v1 下载开始后，即使发布 v2 并清理 v1，已预开的 v1 文件仍可完整读取。
+
+## 私有站点
+
+站点 `visibility` 默认 public，管理端可改为 private；不接受产物声明。私有站点的默认 Host、额外域名和预览都先验证 Bearer 或绑定 Host 的只读站点会话。admin 与本站或 `*` 的 read / publish / manage 可读；全局 read 不包含私有内容。
+
+浏览器 HTML 导航跳到门户，登录后经 60 秒一次性票据返回原地址。站点 cookie 为 host-only、HttpOnly，HTTPS 使用 Secure 与 `__Host-`，SameSite=Lax；管理 cookie 保持 Strict。站点会话最长 12 小时、空闲 2 小时，来源 token 撤销或失去权限立即失效；`/_sitehub/auth/logout` 的 GET/HEAD 只显示表单，POST 退出站点后前往门户同源 POST 确认，同时退出门户；完成后再次进入私有页须重新登录。发布拒绝保留目录 `/_sitehub/auth/`。
+
+鉴权早于 ETag、Range、生成叠加层与自定义 404；私有资源仅用 private 缓存，immutable 不允许共享缓存。门户、搜索与 MCP 按身份过滤。私有正文仍参与配置的 embedding 服务；Host 跳转、证书许可和证书透明日志仍可泄露存在性。建议双域名部署。回滚旧二进制前先将私有站点改回公开；00014 迁移可逆。
+
+## 常见误解
+
+- **误解：base\_domain 永远是门户。** → 实际门户由 public\_url 主机决定，双域名时裸 base\_domain 返回 404。
+- **误解：设置主域名会跳转所有别名。** → 实际各别名继续提供正文，主域名影响公开地址投影。
+- **误解：绑定域名就完成 DNS/TLS。** → 实际这些仍由部署方负责。
+- **误解：所有 Markdown 都会换成主域名链接。** → 实际 producer、普通资产和页面 Markdown 保持原字节。
+- **误解：点文件既然上传了就能下载。** → 实际托管路径规则独立，普通点段不可访问。
+
+## 依据
+
+- `.trellis/spec/backend/hosting-guidelines.md`：分流、文件、缓存、allowed 与主域名投影。
+- `.trellis/spec/backend/domains-guidelines.md`：绑定来源、限制、事务与归属。
+- `.trellis/spec/backend/config-guidelines.md`：public\_url 与 base\_domain 的关系。
+- `.trellis/spec/backend/content-guidelines.md`、`search-guidelines.md`：只读链接投影边界。
+- `deploy/sitehub.example.toml`、`README.md`：部署与反代说明。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 搜索索引是怎么建出来的
+
+这一章回答：[内容适配器](https://mudssky.github.io/design/adapters/)产出的 Document，怎样经过后台处理变成能查到的记录？为什么上传成功或 Meili 写入成功，都不等于公开搜索已经切到新内容？本章讲写入与建索引；查询快照、分面和降级继续见[聚合搜索与索引代次](https://mudssky.github.io/design/search/)。
+
+## 先分清同步请求和后台工作
+
+| 阶段 | 执行位置 | 完成代表什么 |
+|---|---|---|
+| 上传、安全解包、完整产物组装、清单校验与 release 提交 | HTTP 请求内 | 新 release 已持久化，不代表正文或索引就绪 |
+| 激活 current、登记处理请求 | HTTP 请求内事务 | 原产物切换并请求后台处理；已有成功内容可先恢复 |
+| 适配器提取、生成 Markdown/外壳/JSONL | release 后台 worker | 只安装本轮候选，不公开候选正文 |
+| 读取候选、写入正文和完整 marker | 同一 worker 的 search 处理器 | 物理搜索代次 indexed，但仍须 Finish |
+| 候选复核与整链成功晋升 | 同一 worker 的 Finish | 成功正文身份、统计和公开指针按合同提交 |
+| 搜索设置、成功内容回填、补向量和退休 | 独立搜索协调循环 | 修复与清理，不把候选提前公开 |
+
+服务端缺省按 **content → search** 串行调用处理器；未启用搜索时不注册 search 处理器。CLI 等待处理完成是客户端行为，不会把后台工作变成上传请求内的同步索引。晋升与失败矩阵统一见[发布流水线](https://mudssky.github.io/design/pipeline/#promotion)。
+
+## 从上传到可查询
+
+查看 Mermaid 源码
+
+```mermaid
+sequenceDiagram
+  participant Client as 发布端
+  participant Release as 发布服务
+  participant Query as 查询服务
+  participant DB as SQLite
+  participant Worker as 后台 worker
+  participant Meili as Meilisearch
+  Client->>Release: 上传产物
+  Release->>DB: 提交 release 与处理请求
+  Release-->>Client: 返回上传结果
+  Worker->>DB: 认领 pending 与整数 generation
+  Worker->>Worker: 提取并安装内容候选
+  Worker->>DB: 登记物理代次与写入意图
+  Worker->>Meili: 分批提交 Document 记录
+  Meili-->>Worker: 任务成功
+  Worker->>Meili: 写完整 marker
+  Meili-->>Worker: marker 任务成功
+  Worker->>DB: 物理代次标为 indexed
+  Worker->>Worker: 复核候选
+  Worker->>DB: Finish 提交成功身份与指针
+  Query->>DB: 读取成功快照
+  Query->>Meili: 按成功 generationKey 过滤
+```
+
+最后两步表示服务端查询路径，不是浏览器直接连接 SQLite 或 Meilisearch。查询还受站点可读权限约束。
+
+1. worker 认领 pending，取得处理请求的整数 `generation`，使用对应候选目录。
+2. content 遍历本 release 的分区与文件，生成 `pages/`、`documents.jsonl`、llms、Markdown 外壳及 `manifest.json`。每次生成都有新的 UUID **Version**，同一个 release 重处理也不会复用旧 Version。
+3. search 预开本候选的 manifest 与 JSONL，验证输入后逐行转换 Record，为写入登记代次与任务意图，等待每批任务明确成功。
+4. 所有正文写完后写 `recordType=generation` 的完整 marker（含 documentCount），成功后将该物理代次标为 indexed。marker 不会出现在公开搜索结果里。
+5. worker 复核候选，Finish 决定能否晋升；过时处理请求不晋升，而是回到 pending。只有正式、已激活且仍为 current 的 release 才能推进站点公开内容指针。
+6. 查询从 SQLite 的成功快照取得 release 与成功 Version，要求对应物理代次 indexed 且身份、计数一致，再向 Meili 发带硬范围的查询。
+
+任务批次最多 **1000 条或 16 MiB**，包含实际写入控制字段的预算还会进一步分批。持久化意图、UID 等待及退休协议细节保留在[搜索章节](https://mudssky.github.io/design/search/)，这里不再复制整套写入协议。
+
+## Document 到索引记录
+
+这是字段转换，不是重新定义[Document 模型](https://mudssky.github.io/design/model/)。一条 Document 对应一条正文 Record，**没有固定长度、token 或滑动窗口切块机制**；页面与 heading 的粒度由适配器决定。
+
+| 内容输入 / 生成身份 | Meilisearch Record | 处理方式 |
+|---|---|---|
+| Document `id` | `logicalId` | 保留稳定逻辑身份 |
+| site + release + Version + logicalId | `id` | 长度编码后 SHA-256，物理主键 |
+| site + release + Version | `generationKey` | 长度编码后 SHA-256，整代过滤键 |
+| 本轮身份 | `site`, `releaseId`, `version` | 来自已验证代次 |
+| 分区、类型、kind、路径 | `section`, `sectionType`, `kind`, `path` | 对应复制 |
+| `url`, `markdown_url` | `url`, `markdownUrl` | 保留人读与 Agent 读取的区别 |
+| `title`, `content` | `title`, `content` | 保留正文与标题 |
+| 站点标题 | `siteTitle`, `hierarchy_lvl0` | lvl0 固定为站点标题 |
+| Document hierarchy 前三项 | `hierarchy_lvl1`–`hierarchy_lvl3` | 超出的层级不再增加索引字段 |
+| `summary`, `content_hash`, `anchor` | 无独立对应字段 | NewRecord 不复制；锚点仍可体现在 URL 与逻辑身份中 |
+| 正文记录类型 | `recordType=document` | 与完整 marker 区分 |
+
+搜索字段为 title、hierarchy\_lvl1–3、content；站点标题放在 lvl0 不意味着它也被配置成正文 searchable 字段。`document_template` 的字节限制也不是切块器，它约束向量输入文本，不把一个 Record 拆成多个 Record。
+
+## 单索引，不是蓝绿切索引
+
+普通服务共用默认名为 `documents` 的单个 Meilisearch 索引，不为每个站点、release 或处理请求创建独立索引。新旧物理代次可以同时存在；公开查询始终附加：
+
+```
+
+
+recordType = "document" AND generationKey IN [成功快照中的物理代次键]
+```
+
+这里必须区分两个名称相似的身份：
+
+- **处理 generation**：release 内的递增整数，用于识别最新处理请求、命名候选并拒绝过时结果。
+- **物理代次 generationKey**：site、release ID 与成功生成 Version 的哈希，用于 Meili 记录隔离；不是上面的整数，也不是 release ID。
+
+\*\*公开晋升的权威在 SQLite Finish 事务，不是 Meili swap-index。\*\*事务核对最新处理 generation，保存成功生成身份、状态与元数据，并在 release 仍是已激活 current 时推进 `sites.content_release_id`；候选目录按安装协议同步晋升且具备失败恢复。事务没有声称把 Meili 与文件系统变成跨系统 ACID：依赖先写完候选和完整索引，再提交公开身份，失败保持旧成功入口。查询快照与 lease 的详细保护见[查询侧设计](https://mudssky.github.io/design/search/)。
+
+## 向量写入：Meili 计算，sitehub 决策
+
+可选 `search.embedder` 配置使用 **Meilisearch REST embedder** 调用 OpenAI 兼容服务，sitehub 不在 Go 里计算或返回向量。配置的 model、dimensions、`document_template` 与 `max_bytes` 决定文档语义输入；默认模板使用标题、前三层文档 hierarchy 与正文，仅标题与正文均为空时用 path，历史 marker 用固定非空短语。默认 max\_bytes 为 2000，这是模板输入约束，不是把长正文变成多个 chunk。
+
+### 新代次探测和 KeywordOnly 熔断
+
+新的非空、未重放代次在首次自动嵌入批次前做一次有界探测，经 Meili 确认 provider 可用。探测失败时本代次走 `KeywordOnly`，避免先提交一批昂贵且长时间等待的自动嵌入任务。
+
+写入时每个实际批次检查安装语义身份和健康状态。一旦不能继续保证向量完整，后续批次保持关键词路径；明确的 embedding 任务失败可安全地以 KeywordOnly 重提该批。但**本地等待超时不是远端 failed**：已受理 UID 必须继续等待或恢复，不确定受理、取消与未知终态不能被当成关键词成功并盖完整 marker。重放有写入历史的同物理代次先排空旧任务，避免重复收费嵌入。
+
+普通内容 marker 禁止自动 embedding；只有全部正文向量任务成功、安装身份仍一致时才带 `embeddingFingerprint`。关键词回退仍可写完整普通 marker、完成内容晋升，但不带向量完整指纹。指纹涵盖 model、dimensions、模板和 max\_bytes，**不含 URL 或凭据**；更换 endpoint 不自动改变语义身份，背后模型语义改变则必须同步改 model 配置。
+
+### 历史回填与后台补向量是两件事
+
+搜索协调循环先初始化设置与 embedding；设置成功本身不证明历史记录已有兼容向量。历史 marker 回填只覆盖设置前捕获且期间未改写的代次，分页证明正文身份、计数及实际向量后，才补 marker 指纹，不靠一句“PATCH 成功”给所有历史数据盖章。
+
+初始化完成后，后台还会在公开成功 lease 下检查缺向量代次；站点存在新候选时优先候选，避免同时为新旧版本付费。它有界分页证明已有向量，只从受保护的成功 JSONL 取缺失向量对应的正文补齐；完成整代证明与任务后才更新同代 marker 指纹，**不切 release、Version 或关键词 indexed 状态**。缺历史任务时先只读重证，不盲目重提可能已收费的正文。不兼容或被安全锁定的代次仍可显式 reindex 恢复，不能承诺所有故障都自动补齐。
+
+查询侧如何判断向量完整、如何整体回退关键词，见[聚合搜索](https://mudssky.github.io/design/search/)及[搜索用法](https://mudssky.github.io/guide/search/)，这里不复写降级矩阵。
+
+## 什么会触发处理
+
+| 入口 | 后台行为 |
+|---|---|
+| 默认上传激活、手动 activate、rollback | 登记处理请求；已有成功目标可先恢复成功内容，再重处理 |
+| 只上传、不激活 | pending 仍会被扫描处理，但不会因此推进公开站点内容指针 |
+| 预览上传 | 处理本版本内容；search 入口跳过，不建立聚合代次或 marker |
+| 显式 release reindex | 请求重新处理；运行中请求保留 running，旧轮结束后再跑最新 generation |
+| 影响内容的站点元数据变更 | 请求重处理当前版本 |
+| 搜索后台发现缺失公开索引 | 按成功来源回填，必要时请求重新处理修复 |
+
+`index_status` 是整条处理链状态，不只是远端 Meili 的任务状态：
+
+查看 Mermaid 源码
+
+```mermaid
+stateDiagram-v2
+  [*] --> pending
+  pending --> running: worker 认领
+  running --> ready: 整链成功
+  running --> failed: 处理失败
+  running --> pending: 有更新请求
+  running --> pending: 启动恢复
+  failed --> pending: 可重试故障到期
+  failed --> pending: 显式重处理
+  ready --> pending: 新处理请求
+```
+
+状态图的“启动恢复”指上次进程遗留 running；不是运行中的任意取消立即改状态。failed 的自动重试受错误类型与 current 限制，内容错误不会自动退避重跑；具体失败分类、退避与旧成功内容保护只链接[流水线](https://mudssky.github.io/design/pipeline/)。
+
+## 增量上传，仍然全量处理
+
+增量上传在上传阶段用 base 文件快照、变更归档与删除列表组装**完整的新产物树**。随后仍遍历新 release 的全部分区，生成完整候选与物理索引代次；按变更文件增量提取、增量索引均未实现。摘要与 current 相同可返回 unchanged，不创建新 release，也就没有新处理。
+
+[本地 dev 预览](https://mudssky.github.io/design/local-preview/)的重抽策略是另一条本地流程，不能用它推断正式服务已有增量索引。
+
+## 常见误解
+
+- **上传返回成功就能查到新版？** 上传只完成同步提交，公开查询还要等整链成功。
+- **indexed 就等于公开？** 物理代次 indexed 还在等待 Finish 的公开身份提交。
+- **晋升是切换 Meili 索引？** 不是，单索引靠成功 generationKey 过滤。
+- **整数 generation 就是 generationKey？** 前者协调处理请求，后者隔离物理记录。
+- **有 heading 就是通用 chunk 系统？** 不是，粒度由适配器语义决定。
+- **向量失败必然让发布失败？** 安全关键词回退可继续；未知远端任务不能伪装为成功。
+
+## 依据
+
+- `internal/release/service.go:225–268,540–563`、`incremental.go:59–125`：上传、unchanged、激活与完整增量组装（后一个文件同属 release 目录）。
+- `internal/release/queue.go:207–278,313–391`、`internal/store/queries/processing.sql:1–46`：认领、串行调用、请求整数、状态与重试。
+- `cmd/sitehub/serve.go:209–223`：content → 可选 search 的注册顺序。
+- `internal/content/processor.go:55–158`、`internal/content/generate.go:24–84,283–321`：全量提取、候选、随机 Version 与 JSONL。
+- `internal/search/model.go:21–92`：逐条字段映射、物理身份和 marker；`internal/search/meili.go:18–20,46–55,132–141`：批次和索引设置。
+- `internal/search/processor.go:19–222`、`generation_store.go:14–119`：候选写入、探测、熔断、持久意图与 indexed（后一个文件同属 search 目录）。
+- `internal/release/content_promotion.go:14–105`、`internal/store/queries/processing.sql:28–34`：Finish 事务和公开指针约束。
+- `internal/search/service.go:141–214`、`filter.go:25–52`：成功快照、权限与 generationKey 过滤（后一个文件同属 search 目录）。
+- `internal/config/config.go:118–128,179–185`、`internal/search/meili_semantic.go:38–48`：REST embedder 配置、模板与非秘密指纹。
+- `internal/search/meili_embedding_backfill.go:10–101`、`internal/search/embedding_repair.go:33–115,154–245`、`internal/search/runtime.go:65–118`：历史证明、成功代次补向量与协调顺序。
+- `internal/search/runtime.go:248–308`、`internal/release/site_metadata.go:100–110`：重处理修复与元数据触发。
+- `internal/search/meili_embedding_backfill.go:115–213`、`internal/search/meili_embedding_repair.go:15–77`、`internal/search/meili_probe.go:19–38,71–90`：向量证明、只补空向量与纯语义探测；`internal/release/queue.go:90–176`：pending 扫描与单 worker。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 本地预览与 dev 模式
+
+这一章回答：作者改完站点，怎样不登记站点、不签 token、不上传，就在本机看到 sitehub 托管后的样子？为什么快速模式能做到毫秒级启动，又和线上保持一致？命令用法见 [CLI · 本地预览](https://mudssky.github.io/guide/cli/)。 上一章[鉴权](https://mudssky.github.io/design/auth/)讨论正式服务的权限；这里转向作者本地、不经正式发布的预览流程。
+
+## 按保真度分层
+
+| 模式 | 命令 | 做了什么 | 搜索 | 用途 |
+|---|---|---|---|---|
+| 快速 · 整站 / 部分分区 | `sitehub preview`、`--section` | 直接读 `from` 目录托管，不起服务端 | 无 | 快速看整站或某一块 |
+| dev | `sitehub dev` | 快速模式 + 监听变化、自动刷新 | 默认关闭 | 日常开发，追求最快 |
+| 完整 | `sitehub preview --mode sitehub` | 本机起一次性完整 sitehub，导入一次 | 可选接本机 Meili | 发布前验证完整效果 |
+| 远端 | `sitehub publish --preview <别名>` | 上传到真实 sitehub 的预览通道 | 不进聚合索引 | 分享与最终确认 |
+
+越往下越接近线上，也越慢。远端预览不再另做 `preview` 封装：`publish --preview` 本来就一条命令完成打包、上传、等待处理并输出地址。
+
+## 地址：`*.localhost` 与线上同构
+
+线上是「门户域名 + 站点子域」两个 origin。本地沿用同一结构：
+
+- 站点：`http://<site>.localhost:<port>/`
+- 门户：`http://localhost:<port>/`（快速模式的 `/` 跳转到站点，完整模式提供门户首页）
+
+`*.localhost` 按 RFC 6761 解析到回环地址，浏览器与 curl 都无需改 hosts。请求进来后用线上同一个 `hosting.Classify` 按 Host 分流；不认识的 Host 一律 404，缺省只监听 `127.0.0.1` 与 `::1`。
+
+保留两个 origin 的原因是 Markdown 外壳的 CSP：外壳只允许从门户 `/md-shell/` 加载脚本、`connect-src 'self'`。本地门户 origin 提供 `/md-shell/*`、`/themes.css` 与字体，外壳 HTML 和 CSP 就能与线上逐字节相同，而不必为本地放宽安全策略。
+
+## 局域网与 Tailnet 访问
+
+快速 preview 与 dev 缺省只监听回环。完整 `--mode sitehub` 始终只允许回环，不接受本节的远程访问 flag。要让另一台电脑打开快速预览，需要解决两件事：监听非回环地址（`--host`），以及让对方用得上的名字仍能区分站点与门户两个 origin。
+
+| 场景 | 参数 | 站点 | 门户 |
+|---|---|---|---|
+| 本机（缺省） | 无 | `http://<site>.localhost:<p>/` | `http://localhost:<p>/` |
+| 主机名、IP、tailnet 名 | `--host 0.0.0.0 [--public-host N]` | `http://N:<p>/` | `http://N:<p+1>/` |
+| 有通配 DNS | `--host 0.0.0.0 --base-domain D` | `http://<site>.D:<p>/` | `http://D:<p>/` |
+
+为什么主机名场景用两个端口，而不是继续用子域名或把门户放进同一 origin 的子路径：
+
+- Tailscale MagicDNS 与普通局域网主机名都没有通配子域，`<site>.mybox` 解析不出来。
+- 外壳 CSP 只取门户 URL 的 origin，脚本必须位于门户 origin 根下的 `/md-shell/`、`/themes.css`、`/themes/`、`/search`。放进站点 origin 会与站点自己的同名路径冲突，还要改线上 CSP。
+- origin 包含端口，两个端口就是两个 origin：线上托管与 CSP 代码一行不改，结构仍是「站点 origin + 门户 origin」。
+
+端口模式下站点端口不校验 Host，所以同一个预览可以同时用 IP、短主机名和 tailnet 全名打开；外壳 HTML 里的门户地址固定为 `--public-host`（缺省本机短主机名），打开页面的电脑需要能解析它。非回环监听没有鉴权，终端会提示。
+
+## 快速模式：不打包，直接读目录
+
+```
+
+
+sitehub.yaml ──► publishcfg.Load（与 publish 同一套校验）
+
+                      │
+
+                      ▼
+
+            union 文件树（只建索引，不复制）
+
+            ├─ 静态分区：按请求打开 from 里的原文件
+
+            └─ markdown 分区：启动时抽取，按请求渲染外壳
+
+                      │
+
+                      ▼
+
+            hosting.Handler（线上同一套静态托管）
+```
+
+1. **同一套打包规则**：点开头路径、符号链接、特殊文件、目录归属冲突的判断从 `publish` 的打包代码下沉到 `internal/publishcfg`，打包和本地托管共用。所以「本地能看到的文件」等于「发布后会进产物的文件」。
+2. **union 文件树**：线上把各分区的 `from` 合并成一棵产物树。本地只遍历一次目录，记下每个路径来自哪个 `from`，实现成 `fs.FS` 交给线上同一个 `hosting.Handler`。尾斜杠、`index.html`、404、缓存头因此与线上一致。打开文件时逐层核对身份，拒绝扫描后被换成链接的路径。
+3. **Markdown 分区**：静态分区原样托管即可；Markdown 分区需要服务端生成外壳（目录、TOC、反链、双链改写）。启动时用线上同一个适配器抽取该分区，请求到来时再用同一套 Go 模板渲染整页。仓库 fixture 的每个页面、目录页和 `not_found` 都有与线上生成结果逐字节对比的测试。
+4. **代次**：文件索引与抽取结果合成一个「代次」，用原子指针切换。请求开始时引用当前代次，结束才释放；旧代次在最后一个请求结束后才关闭目录句柄。
+
+快速模式刻意跳过与浏览无关的产物，因此和线上有以下差异：
+
+| 能力 | 线上 | 快速模式 |
+|---|---|---|
+| 生成的 llms.txt、非 Markdown 分区的页面 `.md` | 有 | 提示 404（来源目录里真实存在的同名文件照常返回） |
+| 搜索 | 有（启用 Meili 时） | 门户 `/search` 显示「未启用搜索」 |
+| 门户首页、MCP | 有 | 无，`/` 直接跳转站点 |
+| 静态文件 | 发布时冻结的产物 | 直接读 `from`，构建中途看到的就是磁盘当前内容 |
+
+dev-site 六个分区实测：二进制启动约 80 ms，Wiki 分区抽取约 6–30 ms。
+
+## dev：监听、去抖与刷新
+
+- **监听**：用 fsnotify 递归监听已启用的 `from` 与 `sitehub.yaml`。新建目录会补监听；监听注册失败时提示并退化为一秒轮询。
+- **去抖**：事件合并 200 ms 后统一重建。静态分区只重建文件索引；Markdown 改动只重抽所属分区，其它分区复用上一代的结果。改 `sitehub.yaml` 则整体重载。
+- **失败不切换**：重建失败（如 YAML 写坏、front matter 非法）时保留上一成功代次继续服务，终端打印原因。由于静态文件是直接读取的，被作者覆盖或删除的静态源字节无法恢复；保留的是索引、配置与 Markdown 抽取结果。
+- **刷新通道**：站点同源 `/_sitehub/dev/events` 是 SSE，事件为 `reload`、`error`、`ok`。页面里的刷新脚本收到 `reload` 就刷新，收到 `error` 时在页面顶部显示横幅。
+- **脚本注入**：Markdown 外壳从门户 `/md-shell/dev/reload.js` 加载，符合外壳 CSP。静态 HTML 在 `</body>` 前插入站点同源的 `/_sitehub/dev/reload.js`：OpenWiki 导出的页面自带 `script-src 'self'` 的 meta CSP，会拒绝跨 origin 的门户脚本。脚本在 iframe 里不建立连接，避免 Storybook 的 manager 和预览 iframe 重复刷新。
+
+sitehub 不运行各分区的构建命令。作者另开框架的构建或 watch，把产物写进 `from`，dev 负责发现变化并刷新浏览器。
+
+## 完整模式
+
+`sitehub preview --mode sitehub` 在同一个进程里起一次性的完整 sitehub：
+
+- 数据目录放系统临时目录，使用 SQLite，迁移自动执行。
+- 不经 HTTP、不需要 token，直接调用内部接口登记站点并上传，等内容处理完成再提示可访问。没有 Meili 时也等待全链 ready 与内容成功时间标记。
+- 服务端组装与多监听器生命周期复用常规 serve，配置仅由内部注入环境加载，不读用户的 SITEHUB\_\*、TOML 或 secret。
+- 整站只导入一次，改动后重启；不接受 `--section`，`dev --mode` 为未知 flag。
+- `--search` 只连本机回环地址上的 Meili，只做关键词，每次运行使用独立的临时索引 `sitehub-local-*`，不碰线上的 `documents` 索引。
+- 启动前探活 Meili；初始化 ready 后才导入，避免小站点抢在索引设置前进入搜索处理。key 只从显式 `--meili-key-file` 读取，不启用 embedder。
+- 正常退出、就绪前取消与导入失败都先等 HTTP/workers 全停，再有界删除索引、关闭 SQLite、删除临时目录；索引删除失败只告警并提示手动删除。
+- SIGKILL/断电可能留下 `sitehub-preview-*` 目录和临时索引，不自动回收其他会话。
+
+设计细节与验收标准见任务 `10-23-local-temp-sitehub`。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 站点与分区模型
+
+这一章回答：站点、release 和 section 分别代表什么？仓库里的 `sitehub.yaml` 如何变成服务端使用的 `sitehub.json`，五种 type 又决定什么？ 承接[概览](https://mudssky.github.io/design/overview/)中的项目与站点，本章先建立数据模型；适配器内部行为见[内容适配器](https://mudssky.github.io/design/adapters/)。
+
+## 三个层次
+
+| 概念 | 生命周期 | 负责的事情 |
+|---|---|---|
+| 站点 site | admin 先登记，随后可多次发布 | 名称、标题、描述、标签、域名和版本指针 |
+| release | 一次不同于当前激活产物的上传创建 | 不可变产物、清单、摘要、文件快照和处理状态 |
+| section | 声明在某个 release 的清单中 | URL 前缀、适配器类型和 llms 生成策略 |
+
+站点名是默认子域名的标签：小写字母、数字和连字符，首尾不能是连字符，最长 63 字符；连续 `--` 和 `www`、`api`、`mcp`、`admin`、`static` 等保留名不可用。上传不会自动建站，未登记站点返回 404。
+
+## 配置到适配器
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Config[sitehub.yaml] --> Assemble[CLI 组装产物]
+  Assemble --> Manifest[sitehub.json]
+  Manifest --> Assign[按分区前缀分配文件]
+  Assign --> Adapter[按 type 选择适配器]
+  Adapter --> Output[Document 与 Markdown]
+```
+
+`sitehub.yaml` 包含 `site`、`title`、`description`、`tags` 和 `sections`。每个 section 的 `from` 指向本地构建输出，CLI 将其复制到 `path` 对应的产物位置，并生成不含 `from` 的 `sitehub.json`。发布配置用 `--file`，服务端 TOML 用 `--config`。YAML 标量必须是字符串，数字标题应写成 `title: "2026"`。
+
+直接上传目录或 tar.gz 可以自带 `sitehub.json`。没有清单时服务端以单个 `html` 根分区处理，标题取站点登记值。清单遵循 JSON Schema，拒绝未知字段；sections 为 1–64 项，描述最长 2000 字符，tags 最多 20 项、每项最多 50 字符。
+
+## 路径不是分类标签
+
+section 的 `path` 必须以 `/` 开头和结尾，`/` 可以兜底。文件按最长完整前缀分配：`/a/` 不匹配 `/ab/`，根分区不会再处理已分给 `/storybook/` 的文件，未被任何分区覆盖的文件不提取。CLI 允许根分区加独立前缀，但拒绝 `/a/` 与 `/a/b/` 这类非根嵌套分区。
+
+| type | 输入与正文选择 | 生成文档 kind | 原站链接 |
+|---|---|---|---|
+| `html` | HTML 的 `main`、`article`、`body`，去掉外壳并转换 GFM | page、heading | 原 HTML 页面及锚点 |
+| `starlight` | `main` 内的 `sl-markdown-content`，标题优先 `h1#_top`；缺选择器告警后按 HTML | page、heading | 原讲解页及锚点 |
+| `storybook` | 组件清单 JSON；props 来自 reactDocgen | component | `?path=/docs/<id>--docs` |
+| `openapi` | `spec` 指向的站内规范，每个 operation 一页 | operation | Scalar 的 tag/method/path 锚点 |
+| `markdown` | Markdown 目录树；解析 front matter、相对链接与双链，生成目录、TOC、反链和断链诊断 | page、heading | 每页独立的 HTML 目录地址及锚点；同时提供改写后的 Markdown |
+
+OpenAPI 支持 3.0/3.1，拒绝外部 `$ref`；适配器不会联网下载依赖。`type` 表达产物形态，不是前后端业务分类。项目归属可以用站点 tags 表达。
+
+## Document 与页面不是一一对应
+
+| 字段或输出 | 用途 |
+|---|---|
+| `id` | 由 site、section、path、anchor 生成的稳定逻辑身份，不含 release |
+| `kind` / `section_type` | 搜索与读取中的内容类型 |
+| `url` / `markdown_url` | 原站页面地址 / Agent Markdown 地址 |
+| `title` / `hierarchy` / `content` | 搜索标题、层级和正文 |
+| `release_id` / `content_hash` | 输入版本归属 / 标题、层级与正文的内容摘要 |
+| page 输出 | page、component、operation 各一份 Markdown；heading 只进搜索并指回所属页面 |
+
+`llms: generated` 是默认值，由 sitehub 生成分区目录；`llms: artifact` 则使用生产者自带文件，原字节返回，不注入设计入口。具体地址和读取边界见[Agent 入口](https://mudssky.github.io/design/agent/)。
+
+激活时，清单中提供的 title、description、tags 会合并到站点登记；未提供的字段保留原值。因此登记标题不是永久覆盖发布配置的来源。静态版本与公开生成内容的关联见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)。
+
+## 常见误解
+
+- **误解：服务端直接读取仓库 YAML。** → 实际 CLI 读取 YAML，服务端验证产物 JSON，并持久化每个 release 的清单。
+- **误解：type 可以写成 frontend/backend。** → 实际 type 选择五种适配器之一，业务归属使用 tags。
+- **误解：Storybook 提取靠抓取 HTML。** → 实际依赖组件清单 JSON，静态壳页面不能代替清单。
+- **误解：创建站点时指定的标题永远优先。** → 实际激活会合并发布清单中的元数据。
+
+## 依据
+
+- `api/schemas/sitehub.schema.json`：清单字段、枚举与限额。
+- `internal/publishcfg/config.go`：YAML 解析、from 组装与分区校验。
+- `.trellis/spec/backend/content-guidelines.md`：模型、最长前缀分配及五种适配器。
+- `.trellis/spec/backend/cli-guidelines.md`：发布配置和服务端配置的区别。
+- `internal/release/metadata.go` 的 `mergeMetadata`：激活元数据合并。
+- `internal/hosting/hosting.go`：站点名规则。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 部署形态与运维
+
+这一章回答：跑起 sitehub 需要哪些进程和持久化目录？配置从哪里来，故障如何判断，已交付的备份恢复又覆盖到哪里？本章区分命令与一致性合同、部署负责人的运行态切换，以及测试实例上已做过的恢复演练能证明什么。 承接[本地预览](https://mudssky.github.io/design/local-preview/)，本章回到持久运行的正式实例，收束部署与恢复边界。
+
+## 单实例拓扑
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Proxy[反代与 TLS] --> Hub[sitehub serve]
+  Hub --> Data[data_dir]
+  Hub -.-> Meili[可选 Meilisearch]
+  Meili --> Volume[独立数据卷]
+```
+
+一个二进制通过 `serve` 提供门户、发布 API、托管、MCP 和探针。示例镜像使用 distroless static、UID 65532，可使用只读根文件系统，健康检查执行 `sitehub healthcheck`。Meilisearch 是独立的可选搜索依赖，不配置也可运行，但搜索能力以及 `search_docs`、`related_docs` 两个工具不可用。
+
+SQLite 和本地目录组成单实例数据模型，不是多个副本直接共享同一目录的设计。部署更新还要注意迁移只进不退，不能把旧二进制回退等同于数据库可以安全降级。
+
+## data\_dir 中有什么
+
+| 路径或数据 | 用途 |
+|---|---|
+| `sitehub.db` | SQLite 数据库，使用 WAL；站点、release、清单、处理请求、身份和快照 |
+| `sites/<site>/releases/<id>/` | 不可变的原始产物 |
+| `<id>.content/` | 公开成功生成物 |
+| `<id>.content.candidate.<generation>/` | 本轮候选，不是公开正文 |
+| `<id>.content.backup` | 晋升中断恢复使用的内部目录，不是用户备份产物 |
+| `.partial` 与 `tmp/uploads/` | 解包与上传临时数据 |
+
+启动接请求前执行 Recover：核对数据库提交身份与生成目录，清理临时包、候选和孤儿，将中断 running 重置 pending。不能证明备份目录安全或清理失败时拒绝启动，避免带不确定身份继续提供服务。这个内部恢复机制与用户级灾难恢复不是同一件事；协议细节见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)。
+
+## 配置来源优先级
+
+| 从低到高 | 来源 | 约束 |
+|---|---|---|
+| 1 | 内置默认值 | 只作缺省，不吞掉显式配置错误 |
+| 2 | TOML 文件 | `--config` 优先于 `SITEHUB_CONFIG`；都没有则不自动找文件 |
+| 3 | `SITEHUB_*` 环境变量 | 双下划线表示层级，空字符串视为未设置 |
+| 4 | 用户显式 flag | flag 默认值不作为覆盖来源 |
+
+例如 `hosting.base_domain` 对应 `SITEHUB_HOSTING__BASE_DOMAIN`；单下划线保留在键名里。每层先严格验证再合并，未知键、未知环境变量或类型错误以配置错误退出 2，高优先级不能遮住低层错误。
+
+secret 值不能直接写 TOML，只能通过环境变量或配置 `*_file` 路径读取；直接值与文件同时设置报错。`sitehub config show [--format json]` 展示每个键的最终值与来源，secret 只显示配置状态和来源。`config check` 离线校验配置并读取 secret 文件，不连接数据库或 Meili。
+
+| 常见缺省 | 值 |
+|---|---|
+| listen / data\_dir | `:8080` / `/var/lib/sitehub` |
+| 上传压缩体 / 解包预算 | 512 MiB / 2 GiB（目录成本也计入后者） |
+| 文件与目录数量预算 | 50000 |
+| 每站版本保留 | 10，另有 current/content/running 保护 |
+| 分区 full 上限 | 2 MiB |
+| `meilisearch.url` | 空，表示搜索禁用；示例文件可显式配置 |
+
+主题预设是 ui-kit ThemeTokens JSON，启动时加载校验，非法主题作为配置错误退出；不是向运行进程注入未经校验的 CSS。
+
+## 探针与降级
+
+`/healthz` 只判断进程是否能处理请求，不检查下游，避免 Meili 短暂故障引起反复重启。`/readyz` 检查 database、data\_dir 和 search；`/version` 返回构建信息，三者均可在任意 Host 访问。
+
+| database | data\_dir | search | 整体 status | HTTP |
+|---|---|---|---|---|
+| ok | ok | ok | ok | 200 |
+| ok | ok | disabled | ok | 200 |
+| ok | ok | failed | degraded | 200 |
+| failed | 任意 | 任意 | unavailable | 503 |
+| 任意 | failed | 任意 | unavailable | 503 |
+
+`failed` 是检查项状态，`degraded` 是整体状态，不要把它们互换。关键依赖失败应停止向实例转发流量；search 降级仍可托管和接收发布。Meili 故障不阻止 HTTP 启动，搜索接口会明确返回不可用而不是伪造空结果。
+
+CLI 的 `sitehub healthcheck` 默认访问 `/readyz`，可以通过 `--addr` 和 `--path /readyz|/healthz` 指定目标。诊断时先区分存活、关键就绪与搜索降级，再看相应安全日志，不应只见 degraded 就重启。
+
+排查搜索故障时，查看后台协调日志或按请求 ID 找到 REST 错误和 `MCP search completed`。`error_kind` 指示连不上、超时、鉴权、索引或任务故障等类别，`error_reason` 是固定摘要，`stage` 标明发生阶段。后台恢复后会记录 `search background reconciliation recovered`。
+
+从带 `search_operation` 的 HTTP 访问日志统计 REST 搜索，从 `MCP search completed` 统计 MCP 搜索。按 `duration_ms` 计算延迟分位数，按 `degraded_reason` 统计回退。REST 失败由 HTTP 状态判定，MCP 工具失败看 `result=error`，即使对应 HTTP 状态为 200。
+
+## 在线备份与离线恢复
+
+`sitehub backup --out <file.tar.gz>` 已交付，通过门户 `GET /api/v1/admin/backup` 下载在线一致归档，仅允许 admin，站点 publish/manage scope 不够。服务端用 `VACUUM INTO` 固定 SQLite 时间点，并以目录租约固定对应的 ready 产物与已提交成功内容代次；不是直接复制运行中的数据库与 WAL。新发布和托管读取可继续，相关物理清理延后到租约释放。
+
+`sitehub restore --from <archive> --data-dir <directory>` 已交付，完全离线，不读取 server/token/TOML。目标须不存在或为空；在同级 staging 中检查归档路径、逐文件哈希、SQLite 完整性、schema 版本和成功内容身份，全部通过后才发布目录。不会覆盖非空目录，也不能静默恢复比当前二进制更新的数据库 schema。
+
+| 事项 | 当前合同与限制 |
+|---|---|
+| 归档范围 | SQLite、ready release 产物与对应已提交成功内容；不是盲目打包整个 data\_dir |
+| 不包含的内容 | Meili 数据、临时/候选/内部备份工作目录、外部 TOML 与 secret 文件；部署配置和凭据需单独管理 |
+| 输出保护 | 文件模式用 0600 临时文件完整接收后原子替换；`--out -` 只输出二进制，管道接收方负责权限与旧文件保护 |
+| 恢复部署 | 停止目标服务后恢复到新目录，按原配置重新注入外部凭据与目录权限，再启动 serve；命令本身不停止或启动服务 |
+| Meili 恢复 | 归档不带索引；启动后从公开成功代次按原 nonce 回填，建议新建空 Meili 卷，避免旧索引残留孤儿文档 |
+| token 状态 | 恢复到备份时间点；备份之后已吊销的 token 需要重新吊销，归档本身按敏感数据保护 |
+| 调度、加密与保留 | 由外部备份工具负责，不能把已有 backup 命令当成已内置定时任务或保留策略 |
+| 运行态验收 | 一次性 Meili 的 integration 用例（含备份恢复）已通过；测试实例做过一次冷恢复演练：在线备份约 188 MB，离线 restore 后停机切换约 11 秒，启动时完成迁移并约 10 秒回填 2766 篇搜索文档，恢复前后站点、版本与 token 状态一致。其他部署仍须在自己的环境演练 |
+
+内部 `.content.backup` 只处理晋升协议的中断窗口，不能替代跨故障域的备份。完整命令与部署限制见仓库 README“在线一致备份与离线恢复”；不要把普通 QA 通过当成真实 Meili 恢复验收。
+
+## 常见误解
+
+- **误解：不配 Meili 就不能启动。** → 实际搜索可禁用，托管与内容读取仍可运行。
+- **误解：admin token 可以直接写进 TOML。** → 实际 secret 字段被排除在普通配置树之外，直接写会被拒绝。
+- **误解：readyz degraded 就该重启进程。** → 实际这是非关键搜索依赖失败，HTTP 仍返回 200。
+- **误解：有 `.content.backup` 就等于做好灾难备份。** → 实际它只是内部晋升恢复目录。
+- **误解：有 backup 命令就代表灾难恢复已演练。** → 测试实例的演练只证明这一套部署的流程可行；换了宿主、存储或外部凭据的部署，切换步骤与回滚方案仍要单独演练。
+
+## 依据
+
+- `deploy/compose.example.yaml`、`deploy/Dockerfile`：进程、网络、卷、镜像与健康检查。
+- `deploy/sitehub.example.toml`、`internal/config/config.go`：配置说明与真实缺省值。
+- `.trellis/spec/backend/config-guidelines.md`：优先级、严格解析与 secret。
+- `.trellis/spec/backend/database-guidelines.md`、`release-guidelines.md`：SQLite 与启动恢复。
+- `internal/httpapi/probes.go`：就绪状态和 HTTP 状态映射。
+- `.trellis/spec/backend/search-guidelines.md`：搜索降级与原成功 nonce 回填。
+- `.trellis/spec/backend/backup-guidelines.md`、`cli-guidelines.md`：在线 VACUUM 快照、目录租约、归档范围与安全离线恢复。
+- `README.md`：“在线一致备份与离线恢复”的命令、部署权限、token 状态与真实 Meili 验收限制；`docs/ci.md`：迁移部署约束。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# sitehub 是什么
+
+这一章回答：多个项目都有自己的讲解站、组件目录和 API 文档时，为什么还需要 sitehub？它把构建产物的托管、跨站发现和 Agent 读取放进同一条版本链，但不接管项目构建。 从[文档首页](https://mudssky.github.io/)进入设计讲解后，先在这里建立全貌，再沿侧栏与页底导航逐章深入。
+
+- **1**进程统一提供托管、API、门户与 MCP
+- **5**适配器覆盖 HTML、Starlight、Markdown、Storybook、OpenAPI
+- **3**页面入口共享同一成功正文：站点、REST、MCP
+
+## 一个产物，两种阅读方式
+
+sitehub 是自托管的静态站点托管与文档聚合服务。人可以访问原来的 Starlight、Storybook、Scalar 页面；Agent 可以沿 llms 目录读取 Markdown，也可以通过 MCP 检索。内容在发布后从产物提取，而不是由一个独立爬虫定时抓取线上网页，因此处理输入能明确绑定到某个 release。
+
+查看 Mermaid 源码
+
+```mermaid
+flowchart TB
+  Build[构建产物] --> Publish[上传 release]
+  Publish --> Hub[sitehub 单进程]
+  Hub --> Static[静态托管与 API]
+  Hub --> Content[内容提取与生成]
+  Content --> Reader[Markdown 与 MCP]
+  Content -.-> Search[可选 Meilisearch]
+  Hub --> Store[SQLite 与产物目录]
+```
+
+## 一个进程五种入口
+
+| 入口 | 访问位置 | 主要职责 |
+|---|---|---|
+| 原站静态页面 | 站点默认子域名或绑定域名 | 提供当前激活产物中的 HTML、脚本和资源 |
+| 门户前端 | `public_url` 对应 Host | 站点目录、聚合搜索、详情与 Agent 接入 |
+| REST API | 门户 Host 的 `/api/v1/` | 公开查询及受 scope 保护的发布、管理 |
+| MCP | 门户 Host 的 `/mcp` | 只读发现、目录、页面读取及可选搜索 |
+| llms 目录 | 门户或站点 Host 的 `/llms.txt` | 从站点发现逐步下钻到分区和 Markdown |
+
+门户随二进制内嵌发布，并不是一个普通托管站点。本开发文档站也是普通发布站点：讲解、组件目录、接口文档、静态原型与 Markdown 内容按各自分区交给发布接口，不要求固定的产物套装。
+
+## 项目、站点与分区
+
+通常一个项目登记一个站点，再在一次 release 内放入多个分区：根路径提供讲解，`/storybook/` 提供组件目录，`/api-docs/` 提供接口文档，其他路径可以放静态原型或 Markdown。一次上传让这些分区共享一个产物版本；[内容适配器](https://mudssky.github.io/design/adapters/)决定如何提取正文。HTML、Starlight、Storybook、OpenAPI 保留生产者页面；**Markdown 是例外，人读的 HTML 页面由 sitehub 生成**。提取结果如何进入搜索见[索引构建](https://mudssky.github.io/design/indexing/)。
+
+## 关键取舍
+
+| 选择 | 得到什么 | 边界或代价 |
+|---|---|---|
+| 接收已构建产物 | 不绑定项目构建工具 | 构建与规范化由 CI 或本地负责 |
+| 发布时提取 | 输入与 release 对齐 | 新内容形态需要适配器 |
+| 静态激活与生成读取分离 | 新 HTML 可先提供，生成失败仍有旧成功内容 | 不能把上传成功理解成搜索已更新，见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion) |
+| API 转发搜索 | 浏览器与 MCP 共用语义，不泄露 Meili key | 搜索可独立降级 |
+| SQLite + 本地目录 | 单实例部署与持久化简单 | 不是多副本共享存储架构 |
+
+public 站点匿名可读；private 站点及其聚合内容按本站读取权限过滤，token 既保护写操作，也可提供私有内容读取身份，全局 read 不等于本站 private 读取权。门户 API、MCP 与门户 llms 还受 `auth.anonymous_read` 控制，而站点 Host 的读取由 visibility 独立决定。当前边界不包括多主机服务导航或网页管理后台。
+
+## 常见误解
+
+- **误解：sitehub 会拉取仓库并执行构建。** → 实际接收的是已经构建好的目录或归档，发布配置只负责组装产物。
+- **误解：门户和开发文档站是同一个站点。** → 实际门户内嵌于二进制，`sitehub-dev` 通过普通发布链托管。
+- **误解：不登录就不能读文档。** → public 站点可匿名读取；private 站点及关闭门户匿名读取后的身份要求见[鉴权章节](https://mudssky.github.io/design/auth/)。
+- **误解：单进程意味着搜索也内嵌。** → 实际搜索使用可选的外部 Meilisearch；禁用搜索不妨碍静态托管。
+
+## 依据
+
+- `README.md`：定位、架构、门户与站点的区别。
+- `.trellis/spec/backend/index.md`：单体进程及领域职责。
+- `.trellis/spec/frontend/index.md`：门户内嵌与组件包边界。
+- `.trellis/spec/backend/search-guidelines.md`：搜索启用、共享服务与降级。
+- `.trellis/tasks/archive/2026-10/10-13-sitehub-mvp/prd.md`、`design.md`：背景及产品边界；现行行为以当前 spec 为准。
+- `internal/content/processor.go:143–158`：五类适配器分派；`internal/content/generate.go:283–321`、`internal/content/markdown_select.go:42–108`：Markdown 生成 HTML 与成功来源例外。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 发布流水线
+
+这一章回答：一次 publish 从上传到 Agent 能读、搜索能查经历哪些步骤？上传成功、激活与处理成功不是同一时刻，失败也不意味着原站停止托管。 承接[站点与分区模型](https://mudssky.github.io/design/model/)，这里关注版本如何流转；处理器内部的数据转换继续见[内容适配器](https://mudssky.github.io/design/adapters/)与[索引构建](https://mudssky.github.io/design/indexing/)。
+
+## 从上传到公开读取的泳道
+
+| 阶段 | CLI / CI | HTTP / release | 队列 worker | 公开读取 |
+|---|---|---|---|---|
+| 准备 | 构建、组装清单，流式 tar + gzip | 认证并接纳上传 | — | 继续旧版本 |
+| 接收 | 上传 revision、dirty、message | 落盘、安全解包、校验清单、计算摘要 | — | 不等待上传锁 |
+| 提交 | 收到 unchanged 或 created | 短写锁内复读站点、比较摘要、rename、提交 | 持久化处理请求 | 激活后静态产物可切换 |
+| 提取 | 默认等待结果 | 保留当前公开成功身份 | content 写候选，search 读取候选建索引 | 生成读取仍选旧成功 |
+| 完成 | 按结果退出或警告 | Finish 校验并提交成功身份 | 最新代次整链成功 | 生成正文、统计和搜索转向新成功身份 |
+
+目录上传通过 `io.Pipe` 边打包边传输，不先生成本地临时归档；跳过 `.git`，拒绝链接和特殊文件，tar 权限、时间与 uid/gid 规范化。服务端上传准备不持站点锁，慢上传不会锁住同站点读取。
+
+认证后全局最多 8 个活跃上传，容量满立即返回 503 `upload_busy`。解包仅接收普通文件与目录，拒绝绝对路径、越界路径、链接及设备；文件数、路径深度、解包字节都有预算，新增目录按 4 KiB 计入解包成本。压缩体超限返回 413。
+
+## unchanged 比较的是产物字节
+
+服务端逐文件计算 SHA-256，再汇总为 `artifact_digest`，包括 `sitehub.json` 和普通点文件。只有摘要等于**当前激活版本**时才返回 200 `unchanged`，复用该 release；其他情况返回 201 `created`，并不是遍历历史查重。
+
+若 created 对应的提交前 active 与新版本具有相同非空 revision、双方都非 dirty、摘要却不同，响应附带 `non_reproducible_build` 警告。它不改变发布或激活结果。时间戳、随机构建元数据也属于产物字节变化，应由构建流程规范化；`release diff` 可以定位差异。
+
+## release 有两个状态维度
+
+| 维度 | 值 | 表示什么 |
+|---|---|---|
+| `status` | `ready` / `pruned` | 原始产物可用 / 已被保留策略清理 |
+| `index_status` | `pending` / `running` / `ready` / `failed` | 处理请求等待、运行、整链完成或失败 |
+| `index_error_kind` | `content` / `transient` | 可确定的内容错误 / 临时依赖或运行错误 |
+
+上传响应里的 `release.status=ready` 不代表已经入搜索；action 的 `release-status` 输出也是这个产物状态。没有启用搜索时，处理 ready 只表示已配置的内容处理链完成。
+
+## 整链成功晋升
+
+有两条不同指针：`current_release_id` 选择静态托管产物，`content_release_id` 选择公开成功生成内容。普通激活先更新 current；content、search 则按以下协议完成后才公开。
+
+1. 每次发布、激活或 reindex 持久递增处理 `generation`。单 worker 按注册顺序运行，serve 默认是 content → search；内存队列容量 64，满了也保留数据库 pending，由周期扫描补入。
+2. content 写完整临时目录，再安装到 `<id>.content.candidate.<generation>/`。候选含 Markdown、`documents.jsonl`、manifest 与本轮随机 Version。安装候选不改变公开正文、统计或成功时间。
+3. search 读取本轮候选并写独立物理代次，等待每批远端任务成功，最后写完整标记。它返回成功也不等于已经公开。
+4. Finish 在锁外再次有界验证候选。只有请求仍是最新 generation 且所有处理器成功，才在短站点写锁与同一数据库事务中执行目录替换协议，保存公开成功身份、manifest、统计、`content_built_at` 与处理 ready 状态。
+5. 只有曾激活、仍是 current 且产物 ready 的版本才可推进 content 指针。预发版本可处理完成，但不抢占公开内容。运行中收到新请求时递增 generation，旧轮即使成功也转回 pending，重跑最新请求。
+
+公开目录为 `<id>.content/`，替换中使用 `<id>.content.backup`。SQL 或真实 COMMIT 失败会恢复旧 final 与候选，并只重试 Finish；同 UUID reindex 失败也不能覆盖上一成功 Version。公开读取在短保护范围内预开文件，旧请求持有的描述符不会因晋升或清理而被截断。
+
+| 时刻 | current | content | 读者看到什么 |
+|---|---|---|---|
+| A 整链成功 | A | A / Version a1 | HTML、生成正文和搜索均对应 A |
+| 激活 B，处理中 | B | A / Version a1 | HTML 为 B；生成读取回退 A 并提示来源 |
+| B 下游失败 | B | A / Version a1 | 同上；候选不公开 |
+| B 最新轮全部成功 | B | B / Version b2 | 公开正文、统计与搜索选择 B 成功身份 |
+
+## 激活历史栈与回滚
+
+| 操作 | current | 历史栈（右侧为栈顶） |
+|---|---|---|
+| 激活 A | A | 空 |
+| 上传 B，`--no-activate` | A | 空 |
+| 激活 C | C | A |
+| rollback | A | 空 |
+
+回滚不是按创建时间找“上一个 ready”，B 从未激活就不会入栈。服务端在站点写锁与同一事务内弹栈，跳过非 ready、已清理和缺目录版本，不截断到最近 100 条。栈空返回 409 `rollback_unavailable`；可选 `expected_current_id` 不匹配返回 409 `current_release_mismatch`。同 current 重复激活不压栈，rollback 不把被回滚版本重新压入。
+
+目标若曾整链成功且生成目录仍存在，同事务先恢复其 content 指针，再请求处理；后续失败仍保留该目标的成功内容。仅安装候选、下游失败过的版本不具备这一资格。
+
+## 失败矩阵
+
+| 情况 | 服务端行为 | 默认 publish 等待结果 | 公开成功内容 |
+|---|---|---|---|
+| 内容错误，如缺规范、非法输出 | failed/content；不自动重试 | 退出 1 | 保留旧成功 |
+| 临时依赖或处理器错误 | failed/transient；持久退避重试 | 警告，退出 0 | 保留旧成功 |
+| 等待超过默认 5 分钟 | 服务端任务继续 | 警告，退出 0 | 不因客户端超时改变 |
+| 运行中取消或进程中断 | 启动恢复为 pending | 取决于客户端取消 | 保留旧成功 |
+| Finish 数据库错误 | 退避重试完成事务，不重跑处理器 | 等待或超时警告 | 保留旧成功 |
+
+transient 前六次等待 1/2/4/8/16/32 秒，此后每 15 分钟重试；搜索恢复只自动重跑当前版本。content 错误需修正发布或显式 reindex。处理失败不改变产物 ready 状态，也不停止其静态托管。
+
+## 保留与比较
+
+默认每站保留最近 10 个 ready release，current、content 和 running 版本受保护。先在写锁内标记 pruned，再在锁外删目录；已提交操作不会因后续清理失败改成失败响应。文件快照仍在 SQLite，pruned 版本可以继续 diff；没有快照的旧版本返回 409，不把未知版本当空目录。diff 默认比较 active 与其前一个 UUIDv7 版本，**不是**激活历史栈的上一个版本。
+
+## 常见误解
+
+- **误解：相同于任意历史产物都会 unchanged。** → 实际只比较当前 active 的摘要。
+- **误解：上传 ready 就是搜索可见。** → 实际产物状态与处理状态独立，还取决于是否启用搜索。
+- **误解：候选安装成功即可更新 Agent 内容。** → 实际需要最新处理轮整链成功，由 Finish 统一公开。
+- **误解：回滚就是激活最近创建的旧 release。** → 实际消费激活历史栈，预发版本不会被选中。
+- **误解：所有处理失败都应重跑 CI。** → 实际 transient 自动重试；内容错误才需要修正输入或手动重处理。
+
+## 依据
+
+- `.trellis/spec/backend/release-guidelines.md`：上传锁、状态、队列、Finish、回滚、恢复与保留协议。
+- `.trellis/spec/backend/content-guidelines.md`：候选 manifest、Version 和公开读取身份。
+- `.trellis/spec/backend/search-guidelines.md`：候选索引、完整标记和重试限制。
+- `.trellis/spec/backend/cli-guidelines.md`：流式打包、等待与退出码。
+- `internal/release/digest.go`、`internal/release/service.go`：摘要及 unchanged 判定。
+- `api/openapi.yaml`：发布、rollback、diff 的响应与错误合同。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 聚合搜索与索引代次
+
+这一章回答：一个 Meilisearch 索引如何容纳所有站点，并在新版本失败或中断时完整保留旧搜索结果？结果、分面与统计如何保持同一个版本视图？公开身份切换规则统一见[整链成功晋升](https://mudssky.github.io/design/pipeline/#promotion)。 上一章[索引构建](https://mudssky.github.io/design/indexing/)解释数据怎样写入；本章转向查询如何只读取已公开的完整代次。
+
+## 逻辑 ID 不等于远端主键
+
+所有文档进入单个 `documents` 索引，但不会用稳定 ID 直接覆盖旧版本。
+
+| 身份 | 构成 | 稳定性与用途 |
+|---|---|---|
+| `logicalId` | site、section、path、anchor 的长度编码 SHA-1 | 不含 release；对外 Hit.ID 使用它 |
+| `generationKey` | site、release、Version 的长度编码 SHA-256 | 选择具体处理成功代次 |
+| 物理 `id` | 上述三元组加 logicalId 的长度编码 SHA-256 | 同一页面的新旧记录可同时存在 |
+| 完整 marker | 特定 generation 的 documentCount | 证明这一代次全部写入，含显式零文档 |
+
+| 同一个逻辑页面 L | 物理记录 | 是否可直接公开 |
+|---|---|---|
+| release A，Version a1 | hash(site, A, a1, L) | 若为公开成功身份则参与查询 |
+| A reindex，Version a2 | hash(site, A, a2, L) | 候选写完仍不能直接参与 |
+| release B，Version b1 | hash(site, B, b1, L) | 必须由公开成功快照选择 |
+
+Version 是每轮生成的随机 nonce，不是 release UUID 或正文摘要。同 UUID 重处理也不会先覆盖旧正文。因此第二批写入失败时，第一批新文档不会挤掉原来的完整成功代次。
+
+## 索引写入时序
+
+| 顺序 | SQLite / 本地 | Meilisearch | 安全意义 |
+|---|---|---|---|
+| 1 | 登记本次 submission 意图 | 尚未发送 | 发送后丢响应仍有恢复证据 |
+| 2 | — | Add 一批文档 | 每批最多 1000 条或 16 MiB |
+| 3 | 保存 task UID | 返回受理 UID | 受理不等于执行成功 |
+| 4 | 保留待完成状态 | 等待同 UID 任务 succeeded | 拒绝失败、取消或身份不符 |
+| 5 | 循环直到所有正文完成 | 写完整 marker | 不以部分批次冒充完整 |
+| 6 | 登记 indexed | 候选仍隔离 | Processor 成功不等于公开 |
+| 7 | 由 release 完成公开身份切换 | 按快照可选新 key | 规则见流水线章节 |
+| 8 | 核对 retained、candidate、writer、query lease | 删除具体旧 key | 不按 releaseId 或 NOT IN 批量猜删 |
+
+远端受理状态不明或 task 历史缺失时，不能假定没有写入。系统保留 uncertain 墓碑并反复清理具体目标，以应对晚到写入。旧具体代次清理延期不应让健康查询永久不可用。
+
+## 查询捕获一次成功快照
+
+REST 与 MCP 使用同一个 `search.Service`。每次请求在一个 SQLite ReadTx 中取得所有站点的公开内容指针、成功 Version、metadata 和 indexed 身份，并登记内存 lease。主查询、分面和 stats 都在这份视图下完成，不各自重新选择 current。
+
+所有远端查询固定过滤 `recordType=document` 和快照里的成功 generationKey。内部 marker、候选与无代次的旧记录不可见；返回后还会核对站点 origin、分区、类型和身份。lease 保护在途请求，避免旧代次在请求中途被退休。无公开站点或成功零文档时也要检查依赖，不能用空数组掩盖故障。
+
+## 当前查询能力
+
+当前实现已经支持结构化语法和 tag 硬范围，不再只有关键词：
+
+| 选择 | 含义 |
+|---|---|
+| `site:demo`、`tag:frontend`、`type:starlight`、`kind:page` | 查询内筛选；同字段多选 OR、字段间 AND |
+| `section:/guide/` | 查询语法的分区前缀；显式 section 参数仍是精确分区 |
+| `"发布流程"`、`-旧版`、`in:title` | 短语、排除词、只搜索标题与标题层级 |
+| `match=all/last/frequency` | 选择 matchingStrategy；缺省保持 last |
+| `group=page` | 查询期按 MarkdownURL distinct，主查询与分面一致 |
+
+q 必需，1–512 个 Unicode 字符；site/tag 每类最多 100 项，type 最多 5 项、kind 最多 4 项。limit 为 1–100（默认 20），offset 为 0–1000。语法与显式同字段筛选取交集，空交集是真实零，不能退化成无限制；未知前缀按文本处理，未闭合引号或无效已知值返回安全 400。tag 从同一 SQLite 成功快照关联当前站点登记标签，不是由远端旧记录决定。
+
+## 析取分面例子
+
+假设关键词相同，A 有 8 条 page、2 条 heading，B 有 3 条 page。选择 `site=A`、`kind=page` 后：
+
+| 输出 | 应看到什么 | 为什么 |
+|---|---|---|
+| hits | A 的 page | 所有筛选共同生效 |
+| site 分面 | A=8，B=3 | 移除自己的 site 筛选，保留 kind=page |
+| kind 分面 | page=8，heading=2 | 移除自己的 kind 筛选，保留 site=A |
+
+这是说明计数规则的示例，不是线上数据。site 分面仍受 tag 硬范围约束。站点超过分面上限时按最多 64 个站点的互斥块查询再合并，不直接截成前 64 站。
+
+搜索响应的 `estimated_total` 是估计数。精确总数使用 `/api/v1/search/stats`：空查询、无 hits，按站点和分区计算并对照成功 manifest，不能用 index stats 或分页命中数代替。
+
+## 片段、空正文与公开地址
+
+摘要约 40 词，不返回原长正文；每请求随机高亮分隔符，先转义 HTML，再仅把受控分隔符转成 `<mark>`。合法空正文可以不携带 formatted.content，按空摘要处理，不会因一条空正文命中把整页误报为 503。字段存在却不是字符串仍属于上游响应错误。
+
+结果通过身份校验后才投影到站点主域名；页面 Markdown 用 `/guide.md`，根页保持 `/index.html.md`。普通 `.md` 碰撞时保留旧目录页地址，持久索引本身不重写。
+
+## 错误与降级矩阵
+
+| 条件 | REST / MCP | 服务整体 |
+|---|---|---|
+| 非法查询、类型或越界参数 | 400 validation\_failed / 安全 IsError | 不影响托管 |
+| 未启用搜索 | 503 search\_unavailable；不注册 search\_docs | readyz search=disabled |
+| Meili 不可用、marker 缺失、统计或身份不符 | 503 search\_unavailable / 安全不可用结果 | readyz 200 degraded（关键依赖正常时） |
+| 合法空正文 | 空摘要的正常命中 | 不是依赖故障 |
+| 无站点或零文档且依赖健康 | 真实空命中与精确零统计 | 正常 |
+| 候选输入损坏 | 不公开候选，保留旧成功 | 安全内容错误 |
+
+后台发现公开 marker 缺失时，从原成功 nonce 回填，不生成新内容代次；Meili 故障不阻止 HTTP 启动。静态托管照常，已启用搜索的处理链则记临时失败并按当前版本恢复。
+
+## 常见误解
+
+- **误解：发布先按站点删旧文档。** → 实际新旧物理代次共存，退休只删明确旧 key。
+- **误解：同 UUID 的 reindex 可以直接覆盖。** → 实际 Version 不同，需要独立物理身份。
+- **误解：estimated\_total 是精确统计。** → 实际精确总数由 stats 与 manifest 交叉验证。
+- **误解：当前还不支持 tag 或查询语法。** → 实际这些能力已合并，应按当前查询合同使用。
+- **误解：空正文命中必然是损坏响应。** → 实际省略正文是合法情况；类型错误才拒绝。
+
+## 依据
+
+- `.trellis/spec/backend/search-guidelines.md`：物理身份、提交协议、lease、分面、统计和当前语法。
+- `internal/search/syntax.go`、`query.go`、`filter.go`、`group.go`：结构化解析与查询选择。
+- `internal/search/meili_search.go`、`meili_decode.go`：摘要字段与响应验证。
+- `internal/search/empty_content_integration_test.go`：合法空正文回归覆盖。
+- `api/openapi.yaml`：REST 搜索参数及错误契约。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# For Agents
+
+sitehub 面向 Agent 提供同源的搜索、清单与 Markdown。目标不是下载整站：先找到相关站点和分区，再读取能回答当前问题的页面。
+
+首次使用时，把门户首页链接交给 Agent。门户 `/agents/setup.md` 提供同版本 CLI、Skill 和默认连接的接入说明。完成后，Agent 可在新会话直接用 `sitehub` 查询该实例。
+
+## 选择可用入口
+
+| 环境 | 优先入口 | 下一步 |
+|---|---|---|
+| 宿主已有 MCP | `list_sites` / 可用时 `search_docs` | `site_overview`、`section_overview` 或 `read_page` |
+| 已安装 sitehub CLI | `sites`、`search`、`overview` | `read` 取单页 Markdown |
+| 只有 HTTP 读取工具 | 门户 `/llms.txt` | 站点清单 → 分区清单 → 页面 Markdown |
+
+接入 MCP 请使用 [MCP 指南](https://mudssky.github.io/guide/mcp/) 的配置流程；只装好工具还不够，Agent 还需要知道什么时候、按什么顺序用它们，可以把下面的提示词放进项目的 `AGENTS.md` / `CLAUDE.md`。
+
+## 一次有边界的阅读
+
+1. 先确定问题属于哪个项目、站点或内容类型，避免全站无差别检索。
+2. 用站点目录确认站点名与分区，不凭仓库名猜 site 名。
+3. 搜索定位到页面后，读取完整 Markdown；摘要只作为定位依据。
+4. 回答中保留页面链接与必要来源信息。若正文提示来自旧成功版本，应明确该限制。
+5. 没启用搜索时，按目录读取所需分区，不因缺少 `search_docs` 就认定整个实例不可用。
+
+## 复制给 Agent
+
+把 `<门户地址>` 换成实际的门户地址（例如 `https://docs.example.internal`）后，整段放进项目的 Agent 指令文件：
+
+```
+
+
+## 查阅项目文档（sitehub）
+
+
+
+
+团队的项目讲解、组件目录和 API 文档都发布在 sitehub。回答与这些项目有关的问题，
+
+或者写新组件、新接口之前，先查一遍现有文档：
+
+
+
+
+1. 选入口：有 sitehub MCP 工具（list_sites、search_docs、read_page、site_overview、
+
+   section_overview、related_docs）就用 MCP；否则有 sitehub 命令就用 CLI
+
+   （sitehub sites / search / read / overview / related）；都没有时用 HTTP 读取
+
+   <门户地址>/llms.txt，再沿其中的链接往下读。
+
+2. 先限定范围：用 list_sites / sitehub sites 确认站点名，不要凭仓库名猜。搜索时带上 site；
+
+   找组件加 type=storybook，找接口加 type=openapi，找讲解加 type=starlight。
+
+3. MCP search_docs / CLI search 默认 hybrid 0.5，精确关键词可显式 mode=keyword / --mode keyword。
+
+   以 mode_used 和 degraded_reason 判断实际模式；限流/冷却时稍后再试，缺向量由后台补齐。
+
+   摘要只用来定位：找到相关结果后，用 read_page / sitehub read 读完整页面，依据正文回答。
+
+4. 不知道搜什么时，先读站点目录（site_overview）或分区清单（section_overview）。
+
+5. 回答时附上引用页面的链接。正文若注明来自旧的成功版本，要说明内容可能不是最新。
+
+6. 没有结果时换关键词或放宽一个条件，不要去掉全部范围做全站搜索；搜索不可用时改读清单和页面。
+
+7. 默认允许匿名读取；收紧模式使用宿主已配置的 SITEHUB_TOKEN 或 --token-file，不在对话中索取或粘贴凭据。
+```
+
+提示词只写入口顺序与读取纪律，不写死站点名或地址规则，地址以清单实际返回的链接为准。项目只关心少数站点时，可以在第 2 步直接写明站点名，例如“组件查 ui-kit，接口查 sitehub-dev 的 /api-docs/”。门户站点页的「复制给 Agent」按钮复制的是这段内容的站点版：入口顺序与读取纪律相同，搜索范围固定为该站点并带上门户地址；跨项目共享的 skill 也会复用它，状态见 [路线图](https://mudssky.github.io/roadmap/)。
+
+## 清单层次与地址
+
+门户 `/llms.txt` 是站点总目录，不是某个站点的首页全文。进入某站后，再读取该站的 `/llms.txt`：sitehub 生成的站点目录只列简介、可选设计入口和分区链接，最多 8 KiB，单分区也不展开页面。根分区另有 `/_root/llms.txt`；若已声明 `/_root/` 分区（忽略大小写），则使用 `/_root/root/llms.txt`。MCP `site_overview` 读取站点目录，`section_overview` 的 `section: "/"` 读取独立根分区清单。producer 原文仍保留原样，最稳妥的做法是跟随实际返回的链接。
+
+| 内容 | 规范读取方式 |
+|---|---|
+| 根页面 | `/index.html.md` |
+| 目录页面 `/guide/` | 通常为 `/guide.md`；旧 `/guide/index.html.md` 仍可读 |
+| Storybook 组件 | 分区下 `components/<id>.md` |
+| OpenAPI 操作 | 分区下 `operations/<id>.md` |
+| 根设计文件 | 产物存在普通 `design.md` 时，原样读取 `/design.md` |
+
+不要只靠字符串拼接推算地址：普通 `x.md` 产物与 `/x/` 页面的短地址可能碰撞，此时目录与搜索会返回旧式页面地址；`design.md` 和 `/design/` 页面同理。根 `/.md` 旧链接仍可读，但新生成链接使用 `/index.html.md`。
+
+`llms-full.txt` 只在分区层提供，受大小上限约束，可能不存在；根分区的 full 仍为 `/llms-full.txt`，不随根分区清单移到 `/_root/`。唯一非根分区没有根 full 别名。不应为一个小问题默认下载整个 full 文件。
+
+## 成功来源与 producer 原文
+
+MCP `read_page`、页面 API 与站点生成 Markdown 使用同一个成功内容来源。新 release 处理中或失败时，可继续读上一成功代次；这是可用性边界，不是承诺内容已跟上最新上传。原理见 [内容生成与 Agent 入口](https://mudssky.github.io/design/agent/) 和 [整链晋升](https://mudssky.github.io/design/pipeline/#promotion)。
+
+根有 `design.md` 时，sitehub 生成的清单会列设计入口；producer 自带清单按原字节返回，不自动注入设计链接。生成清单的规范域名可随主域名投影变化，但不要假定 producer 原文中的绝对地址也会被改写。
+
+## 安全与失败处理
+
+默认读取文档无需 token；收紧模式下门户 API、MCP 和门户 llms 使用宿主已有只读凭据，`read` scope 足够，不需要 admin 权限。不要通过索取管理权限解决空搜索结果，也不要尝试从点文件读取配置秘密。托管站点 Host 内容不受此开关保护。
+
+MCP 的安全 `IsError` 是工具语义失败，与传输错误不同；按返回的站点/分区提示修正参数。REST 则按 problem `code` 处理。搜索不可用时可退到清单和单页 HTTP，但不要把回退读取冒充成功搜索结果。
+
+## 依据
+
+- `.trellis/spec/backend/agent-guidelines.md`、`content-guidelines.md`、`hosting-guidelines.md`：同源读取、清单、Markdown 与碰撞合同。
+- `README.md`：“只读 CLI”“CLI stdio MCP 与客户端配置”“发布差异与 Agent 地址”。
+- `internal/content/generate.go`、`internal/content/reader.go`、`internal/content/model/markdown.go`、`internal/agent/mcp.go`：生成、读取和工具实现。
+- `.trellis/tasks/archive/2026-10/10-17-docs-search-scoping/`：已交付能力与 R5b / R6 文档和宿主协作安排。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# CLI
+
+`sitehub` 是一个二进制：既可启动服务，也可作为远端客户端。查询与发布无需本地启动 sitehub、Meilisearch 或容器；客户端通过门户地址访问远端实例。
+
+## 安装与客户端设置
+
+从目标实例的「Agent 接入」下载当前平台的 CLI，校验后放入 `PATH`。也可从可信 Gitea Release 下载，或在源码检出根目录执行 `go install ./cmd/sitehub`。源码安装需要满足 `go.mod` 的 Go 版本，二进制写入 `GOBIN` 或缺省的 `GOPATH/bin`。
+
+保存默认连接并验证，以下以 Codex 为例：
+
+终端窗口
+
+```
+
+
+sitehub version
+
+sitehub setup --server https://docs.example.internal --client codex --mode skill --save-default
+
+sitehub sites --all
+```
+
+之后的新终端可以直接查询默认实例。已有宿主支持 HTTP MCP 时，也可按 [MCP 指南](https://mudssky.github.io/guide/mcp/) 添加配置。
+
+| 设置 | 优先级与用途 |
+|---|---|
+| `--server` | 高于 `SITEHUB_SERVER` 和用户级默认实例；使用门户 HTTP(S) 地址 |
+| `--token-file` | 显式传入时优先于 token 环境变量 |
+| `SITEHUB_TOKEN` / `SITEHUB_TOKEN_FILE` | 二选一，同时设置会报配置错误 |
+| `--json` | 输出单个 JSON 值；诊断写 stderr |
+| `--config` | 服务端 TOML，不是发布 YAML，也不是普通管理客户端的地址回落 |
+
+公开只读允许无 token；发布和管理命令按权限要求读取凭据。不要把 token 明文放进 argv。发布配置使用 `--file sitehub.yaml`。
+
+## 命令入口表
+
+| 命令 | 用途 | 认证 |
+|---|---|---|
+| `sites`、`search`、`related`、`read`、`overview` | 公开目录、检索、相关文档、Markdown 与清单 | 公开读取 |
+| `search-stats` | 查看公开索引的总量、站点及分区计数 | 门户读取策略 |
+| `admin status` | 查询远端版本、就绪检查、处理队列和索引状态 | admin |
+| `admin config` | 查询远端加载的脱敏配置及来源 | admin |
+| `mcp`、`setup` | stdio 桥接与宿主配置 | 公开 MCP，不把凭据写入宿主配置 |
+| `site list`、`site show` | 公开站点登记信息 | 公开读取 |
+| `site create` | 登记站点 | admin |
+| `site update demo --visibility private` | 即时设置可见性；show 显示结果 | 本站 manage / admin |
+| `site source set/show/remove/pause/resume` | 管理无需构建的Git来源；需要manage/admin，凭据只传名称，详见[Git同步](https://mudssky.github.io/guide/git-sync/) |  |
+| `publish` | 发布目录、归档或 YAML 多分区；缺省增量，`--no-incremental`整包 | 本站 publish / admin |
+| `release list` | 查看版本 | 公开读取 |
+| `release activate`、`release reindex`、`release rollback` | 激活、重处理和历史栈回滚 | 本站 publish / admin |
+| `release diff` | 比较版本文件快照 | 本站 publish / admin |
+| `site domain list/add/remove/primary` | 管理额外域名与主域名 | 本站 manage / admin |
+| `token create/list/revoke` | 签发、查看、吊销 token | admin |
+| `preview`、`dev` | 本地预览；preview 可选完整 sitehub，dev 监听并自动刷新 | 无，不读取服务端设置 |
+| `preview list/delete` | 管理远端命名预览通道 | 本站 publish / admin |
+| `serve` | 启动服务 | 使用服务端配置 |
+| `healthcheck` | 检查探针，默认 `/readyz` | 无客户端 token 要求 |
+| `config show`、`config check` | 展示有效配置与离线校验 | 本机服务端配置 |
+| `version` | 版本信息 | 无 |
+
+用 `sitehub <命令> --help` 查看当前二进制的精确参数。命令表是导航，不将管理写操作包装成无认证的查询。
+
+## 远端实例诊断
+
+已保存默认实例后，可以省略 `--server`。
+
+终端窗口
+
+```
+
+
+sitehub --token-file secrets/admin-token admin status
+
+sitehub --token-file secrets/admin-token admin config --json
+
+sitehub search-stats --json
+```
+
+`admin status` 能在搜索依赖降级时返回状态，此时搜索统计可能省略。`search-stats` 在索引正常且无文档时返回零，收到 `search_unavailable` 时退出 1 并保持 stdout 为空。检查本机服务配置用 `config show`。
+
+## 本地预览与开发
+
+原理、与线上的差异和各模式分工见 [本地预览与 dev 模式](https://mudssky.github.io/design/local-preview/)。
+
+先构建各分区产物，让 `sitehub.yaml` 的 `from` 指向实际存在的目录：
+
+终端窗口
+
+```
+
+
+# 在 sitehub 仓库中构建六个分区与 Markdown 外壳，再从源码启动
+
+pnpm dev-site:build
+
+pnpm go-template-ui:build
+
+go run ./cmd/sitehub preview
+
+
+
+
+# 已安装 CLI 时
+
+sitehub preview --file sitehub.yaml --open
+
+sitehub preview --section /storybook/
+
+sitehub dev --section wiki --section /storybook/
+```
+
+缺省启用全部分区，`--section` 可重复，`wiki` 与 `/wiki/` 等价。未启用分区返回说明页。 站点使用 `http://<site>.localhost:4310/`；`http://localhost:4310/` 跳转到站点。 只绑定双栈回环地址。`--port` 选择起始端口，默认最多试 20 个连续端口，`--strict-port` 要求精确使用该端口。
+
+`preview` 不监听；`dev` 监听 YAML 和已启用的 `from`，200ms 去抖后刷新页面。 静态分区只重建文件索引；Markdown 改动重抽所属分区，复用其它分区的结果，HTML 按请求渲染。 失败保留上一成功代次，终端和页面顶部提示错误，修复后自动恢复。 监听注册失败时会提示并退化为一秒轮询。sitehub 不运行框架构建命令，需要作者另开构建或 watch。 本仓库 `/wiki/` 来自 `dev-site-dist/wiki`，修改 `openwiki/` 后需重新构建。
+
+快速模式无需站点登记、token、数据库或 Meilisearch，不写数据目录；按 Ctrl+C 退出并关闭所有监听器。 搜索入口显示未启用说明。Markdown 外壳、改写后的 `.md` 与关系图可读，llms 和非 Markdown 分区的 Markdown 读取页返回提示 404；来源目录里真实存在的同名文件照常返回。 编译 CLI 前须构建 `pnpm go-template-ui:build`；缺内嵌资源时会告警，需构建资源并重新编译 CLI。
+
+要在另一台电脑（局域网或 tailnet）上看，显式开放监听地址：
+
+终端窗口
+
+```
+
+
+# 端口模式：站点 http://mybox:4310/，门户 http://mybox:4311/（mybox 为本机短主机名）
+
+sitehub dev --host 0.0.0.0
+
+# 对方解析不了短主机名时，用 IP 或 MagicDNS 全名作为输出地址
+
+sitehub preview --host 0.0.0.0 --public-host 100.64.0.10
+
+# 内网 DNS 有通配记录 *.preview.example.internal 时，保持 <site>.<域名> 单端口形态
+
+sitehub preview --host 0.0.0.0 --base-domain preview.example.internal
+```
+
+非回环监听没有鉴权，终端会给出警告。端口模式下站点端口接受任何 Host，可同时用 IP 和名字打开；但 Markdown 外壳的脚本与主题从 `--public-host` 的门户端口加载，打开页面的电脑须能解析这个名字（解析不了就改用 IP 作 `--public-host`）。站点与门户端口成对占用，任一被占时整体顺延。不开放端口时也可在另一台电脑执行 `ssh -L 4310:localhost:4310 <本机>` 后打开 `http://<site>.localhost:4310/`。
+
+本地模式不读取服务端环境或 token；显式 `--config`、`--server`、`--token-file` 返回退出码 2。 `--json` 不改变人读启动输出。本地 flag 仅属于 `preview` 本身，`preview list/delete` 不接受这些 flag，继续按远端通道合同执行。
+
+### 一次性完整 sitehub
+
+终端窗口
+
+```
+
+
+pnpm --filter @sitehub/web build
+
+pnpm go-template-ui:build
+
+go run ./cmd/sitehub preview --mode sitehub --open
+
+# 自己提供本机 Meili 时可加关键词搜索
+
+sitehub preview --mode sitehub --search --meili-url http://127.0.0.1:7700
+```
+
+默认 `--mode site` 保持快速预览。完整模式同进程创建临时目录与 SQLite，内部登记并上传整站，内容与可选索引处理就绪后才输出访问地址和耗时。 站点仍为 `http://<site>.localhost:<port>/`，门户为 `http://localhost:<port>/`，MCP 为门户的 `/mcp`；llms、页面 Markdown、Markdown 外壳与线上共用生成链。 不需要 token，不读取用户 `SITEHUB_*` 环境、TOML 或 secret；搜索凭据只能显式用 `--meili-key-file` 提供。门户或外壳未嵌入时会告警，按提示构建并重新编译 CLI。
+
+`--file`、`--port`、`--strict-port`、`--open` 继续可用。完整模式只绑定双栈回环，禁止 `--section`、`--host`、`--public-host`、`--base-domain`，这些组合退出 2；`dev --mode` 为未知 flag。 此模式只导入一次，产物变化后重启。`--search` 仅开启关键词；`--meili-url` 和 `--meili-key-file` 要求同时开启搜索，三个搜索 flag 都仅用于完整模式。 Meili 地址只接受 HTTP(S) 回环地址（localhost、127.0.0.0/8、::1），启动前两秒探活，失败退出 1 且不创建临时数据目录。 每次搜索用独立 `sitehub-local-<8 位 hex>` 索引，正常服务端仍用 `documents`，不启用 embedding。未开启搜索时显示服务端现有降级提示。
+
+Ctrl+C、SIGTERM、导入失败走同一清理路径：停 HTTP 与 workers、删除临时 Meili 索引、关 SQLite、删除临时数据目录并释放端口。 删除索引失败只告警，按输出索引名手动清理。SIGKILL/断电可能留下系统临时目录中的 `sitehub-preview-*` 或 `sitehub-local-*` 索引；确认无会话使用后手动移除，不自动回收其他会话。
+
+## 查询文档
+
+查询命令按可读站点范围返回结果；公开内容默认无需 token，私有站点需在环境或 token 文件中提供本站 read / publish / manage 或 admin。下面按一次典型的查找顺序排列：
+
+终端窗口
+
+```
+
+
+# 1. 看看有哪些站点；多个 --tag 取或
+
+sitehub sites --tag lifeops --tag xdl
+
+
+
+
+# 2. 在限定范围里搜索；flag 与 q 内的结构化语法等价，可以混用
+
+sitehub search 'Button' --site ui-kit --type storybook --kind component
+
+sitehub search 'tag:lifeops "release guide" -draft in:title' --match all --group page
+
+
+
+
+# 3. 读完整页面：路径取搜索结果的 path，开头的 / 可省略
+
+sitehub read sitehub-dev guide/search
+
+
+
+
+# 4. 不确定该搜什么时，先读站点目录或某个分区的清单
+
+sitehub overview sitehub-dev
+
+sitehub overview sitehub-dev --section /storybook/
+
+
+
+
+# 5. 找和某一页讲类似内容的其它页面
+
+sitehub related sitehub-dev /guide/publish/ --limit 10
+
+
+
+
+# 实例配置了 embedding 时，可以按意思检索；不可用会自动降级为关键词
+
+sitehub search '怎么取消正在进行的发布' --mode hybrid --ratio 0.5 --site sitehub-dev --json
+```
+
+查询语法与 `--match`、`--group`、`--mode` 的含义见 [搜索](https://mudssky.github.io/guide/search/)。
+
+**默认范围**：`sites` 与 `search` 会从当前目录向上找最近的 `sitehub.yaml`（遇到 `.git` 停止），没有显式指定 site/tag 时用其中的 site 作为范围，所以在项目目录里直接 `sitehub search 关键词` 就只搜本项目。`--site`、`--tag` 或 q 里的 `site:` / `tag:` 会跳过这个默认值；`--all` 只取消默认范围，不移除显式筛选。构建目录不需要存在。
+
+**给脚本用**：加 `--json` 后 stdout 是单个 JSON 值，不混入进度文字。`search --json` 输出原始 SearchResults，`read --json` 输出 `{site,path,markdown}`，`overview --json` 输出 `{site,text}`（指定分区时附带 section）。例如取第一条命中的完整正文：
+
+终端窗口
+
+```
+
+
+hit=$(sitehub search '备份' --site sitehub-dev --group page --json | jq -r '.hits[0].path')
+
+sitehub read sitehub-dev "$hit"
+```
+
+`sitehub search` 缺省使用 hybrid、ratio 0.5；`--mode keyword` 明确使用关键词，`--ratio 0` 仍保留零权重。以 JSON 里的 `mode_used` 判断实际模式，`degraded_reason` 区分未配置、provider 故障、向量不完整、超时，以及 `semantic_rate_limited` / `semantic_cooling_down`。未配置 embedder 时缺省查询仍返回关键词结果并标明原因。宿主只支持 stdio MCP 时，用 `sitehub mcp` 桥接，配置流程见 [MCP 指南](https://mudssky.github.io/guide/mcp/)。
+
+## 管理操作的常用参数
+
+- `publish`：无位置参数时读 `sitehub.yaml`；位置参数与 `--file` 不能混用。默认等待 5 分钟，`--no-activate` 预发、`--no-wait` 不等处理。
+- `publish --preview-branch`：独立 bool，与 `--preview <alias>` 互斥；分支 `feat/Foo_bar` 变为 `feat-foo-bar`。优先取来源目录的 Git 分支，归档用当前目录；分离 HEAD/非 Git 环境依次回落 `GITHUB_HEAD_REF`、`GITHUB_REF_NAME`，缺分支时退出 2。别名小写、非字母数字连续段折叠为 `-`、去首尾分隔符并按 DNS label 预算截断；规范化相同会覆盖同一预览通道，最终别名写 stderr，`--preview-ttl` 同样有效。
+- `publish --open`：成功输出后打开服务端返回的预览或站点地址，`--no-wait` 也可用；浏览器失败只告警，不影响退出码或单值 JSON stdout。
+- `release list`：`--limit` 默认 20，范围 1–100。
+- `release diff`：可固定 from/to；`--limit` 默认 100、范围 1–1000，`--offset` 范围 0–1000000；有截断时用相同两端继续翻页。
+- `site domain primary`：传已有绑定域名，或用 `--default` 恢复默认域名，不能混用。
+- `token create`：`--name`、可重复 `--scope`、可选 RFC 3339 `--expires-at`；新 secret 只返回一次。名称会公开，不要用来放敏感信息。
+
+## 输出与退出码
+
+| 退出码 | 意义 |
+|---|---|
+| 0 | 成功；publish 还包括 unchanged、暂时故障警告与等待超时 |
+| 1 | 运行期错误：网络/API、打包/读取/输出失败；publish 内容失败或用户取消等 |
+| 2 | 参数或配置错误：缺 server、secret 冲突、无效 YAML、非法枚举或参数范围等 |
+
+stdout 的 JSON 不混入进度，错误写 stderr 并带 `sitehub:` 前缀。`publish --json` 是单个最终观察到的 Release；需要保留上传 outcome 与 warnings 时使用 `--json-upload-result`，两者不可混为同一个输出契约。
+
+自动化不要只看 publish 退出 0：仍要检查最终处理状态。发布结果与回滚示例见 [发布一个站点](https://mudssky.github.io/guide/publish/)。
+
+## 依据
+
+- `README.md`：CLI 安装、查询、配置与管理示例。
+- `.trellis/spec/backend/cli-guidelines.md`、`error-handling.md`：命令、配置、输出与退出码。
+- `cmd/sitehub/root.go`、`query_commands.go`、`query_scope.go`、`publish.go`、`release_diff.go`、`setup.go`：命令实现（均位于 `cmd/sitehub/`）。
+- `.trellis/tasks/archive/2026-10/10-17-docs-search-scoping/`：已交付只读命令与后续文档分工。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 贡献代码与 CI
+
+在仓库根目录完成依赖与工具准备后，提交前运行：
+
+终端窗口
+
+```
+
+
+pnpm qa
+```
+
+该入口先串行构建 md-shell 资源，再执行格式、lint、脚本、Go race、生成物和前端等质量门。不要直接用内部 `qa:run` 绕过资源准备，也不要通过跳过检查或增加超时处理失败。
+
+## PR 会执行哪些检查
+
+CI 有两条质量 lane：`qa` 覆盖项目质量检查，`publish-action` 在独立临时实例中验证发布 action 与重复发布的 unchanged 行为。镜像验证由独立的 `image` job 执行。
+
+| 改动范围 | PR 质量 lane |
+|---|---|
+| 仅 `web/src/**`、`apps/dev-docs/src/**` 内的改动 | `qa`；`publish-action` 可按范围跳过 |
+| 后端、API、脚本、发布 action、md-shell、配置、锁文件，或未知路径 | 两条 lane 全量 |
+
+qa-only 依赖干净检出与 dist 占位，且发布 fixture 不读取或构建这两处源码。若改变 fixture 的依赖，应同时复核范围规则。它只缩小质量 lane，不跳过镜像验证。
+
+原有忽略项仅为 `.trellis/**`、`.agents/**`、`.claude/**`、`.codex/**`；只改这些路径的 PR 不创建此 CI run。不要把 README、AGENTS 或普通 docs 加进忽略项，它们仍参与检查。范围无法可靠判断时全量执行，配置非法时失败。
+
+同仓 PR 可以发布绑定完整源 SHA 的候选镜像，但不部署测试环境。fork PR 跳过全部 job，跳过不代表已通过质量验证。
+
+## 合入 main 后会发生什么
+
+main 只复用符合来源与范围条件、确实执行成功的 PR 检查。PR 中范围外的绿色 job 壳不能当作测试证据：例如 qa-only PR 没有实际执行 `publish-action`，main 必须补跑该 lane。查看日志中的范围、复用理由和实际步骤，不只看 job 颜色。
+
+正常 FF 合并保留 PR 的完整源 SHA。若存在同源候选，main 可晋升同一 digest，省去再次构建；仍会重新拉取正式 digest，检查源码 revision、非 root 与完整冒烟，并生成本次 main run 的新 delivery，再按部署策略交付测试环境。候选缺失时执行完整构建、冒烟和发布，不能用旧候选或 PR delivery 代替。
+
+## 定时运行与耗时判断
+
+每日 UTC 20:45 的自然 schedule 执行全部质量 lane 和本地镜像冒烟，不发布、晋升或部署；手动运行也不授予发布或部署权限。手动成功不能代替自然 schedule 的观察。
+
+镜像 metrics 记录 image 脚本内部阶段，未执行阶段为 `null`。它不含外部晋升 action、排队、整个 workflow 或部署耗时，因此单个 image 总时长不能证明整体收益。比较性能时应保留源提交、事件、attempt、缓存与并发条件，并分别观察排队、实际执行、总墙钟和部署。
+
+本页解释当前实现合同，不代表自然运行、多轮性能样本等验收已全部完成。源码入口为 `.gitea/workflows/ci.yml`、`.gitea/ci-scope.json`；配置与本地复现细节见仓库 `docs/ci.md`。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Git 同步
+
+Git 来源适合仓库中已经存在可发布内容的 Markdown 与 HTML 分区。服务端检查分支新提交，按指定目录的 `sitehub.yaml` 组装并发布。需要构建的站点继续使用 [CI 发布](https://mudssky.github.io/guide/publish/)；sitehub 不执行仓库里的构建脚本、hooks、filters 或其它代码。
+
+## 配置允许的来源
+
+`git.allowed_hosts` 为空时同步停用。由服务端管理员先配置允许的精确主机，再重启服务：
+
+```
+
+
+[git]
+
+sync_interval = "10m"
+
+timeout = "2m"
+
+allowed_hosts = ["git.example.internal"]
+
+allow_http_hosts = []
+
+max_bytes = 0
+
+max_files = 0
+
+
+
+
+[git.credentials.private]
+
+hosts = ["git.example.internal"]
+
+sites = ["docs"] # 可选，空列表允许任意站点
+
+allow_http = false # 默认不在 HTTP 发送凭据
+
+username = "git"
+
+token_file = "/run/secrets/sitehub_git"
+```
+
+间隔最小 `1m`；`max_bytes = 0` 继承 `limits.upload_bytes`，`max_files = 0` 继承 `limits.files`。拉取响应总量和导出工作树 payload 分别受字节预算约束，文件与目录也计数。单次拉取有总时长限制。
+
+裸主机只允许协议默认端口，包括显式写出的默认端口；要连接其它端口，名单必须写出该端口。HTTP 默认禁止，`allow_http_hosts` 必须是允许名单的精确子集。所有重定向都拒绝，不自动使用代理环境变量。
+
+凭据可用 `SITEHUB_GIT__CREDENTIALS__PRIVATE__TOKEN_FILE` 引用文件，也支持对应的 `TOKEN` 环境值；两者不能同时设置。文件最多 64 KiB，只裁剪末尾 CR/LF。凭据名是 1–63 位小写字母、数字和下划线，以字母开头，禁止连续下划线。API 只接收凭据名，token 不进数据库、API、配置报告或日志。轮换凭据后重启服务。
+
+## 准备来源目录
+
+例如仓库内 `docs/sitehub.yaml`：
+
+```
+
+
+site: docs
+
+sections:
+
+  - {path: /, type: markdown, from: content}
+
+  - {path: /assets/, type: html, from: assets}
+```
+
+`from` 相对这个 YAML 的目录。目标站点由登记命令确定，YAML 不能使同步写入其它站点。只允许 `markdown` 与 `html`；越界、链接、特殊文件、超预算或不支持的分区会使本次同步失败，当前版本照常提供。
+
+拉取是 go-git 的单分支浅请求，随后安全导出指定提交的普通文件。没有服务端构建、子模块检出或 LFS 下载；LFS 指针保留为普通文本。
+
+## 登记、暂停和移除
+
+这些命令需要本站 manage 或 admin：
+
+终端窗口
+
+```
+
+
+sitehub site source set docs --git https://git.example.internal/docs.git --branch main --path docs --credential private
+
+sitehub site source show docs
+
+sitehub site show docs
+
+sitehub site source pause docs
+
+sitehub site source resume docs
+
+sitehub site source remove docs
+```
+
+公开仓库省略 `--credential`；设置时可用 `--enabled=false` 保持暂停。控制台站点详情的「Git 同步」展示最近结果、成功提交、最近尝试、失败次数和下次时间；展开后可查看来源、暂停、恢复和移除。仓库地址和凭据名只在管理接口返回。
+
+来源被移除后已有版本保留。站点删除在同一来源发布门闩内完成，来源随站点事务级联删除；删除失败保留来源。
+
+## 新提交与回滚
+
+首次成功同步后记录完整提交 SHA。以后分支 SHA 相同只更新 `unchanged` 状态，不重新上传或激活，所以手动回滚不会被同一提交撤销。下一次新提交会再次发布并激活。修改来源的仓库、分支或目录会清除旧的成功 SHA，重新同步该配置。
+
+版本的 revision 为完整 SHA，说明是截断的提交标题，上传者为 `git-sync`。组装复用 CLI 的安全打包规则与原发布、摘要、激活、保留及内容处理流水线；同步状态表示拉取与发布结果，异步内容/索引状态仍在版本详情中查看。
+
+## 失败和退避
+
+临时失败记录固定安全摘要并指数退避，最长 6 小时。分支在拉取中移动不计失败，按 interval 重试。sitehub.yaml 非法等确定性错误记录 last\_failed\_sha，同 SHA 不重复完整下载；新提交或重新设置来源后再试。暂停保留历史，恢复立即安排一次检查。来源配置代次防止旧作业覆盖新状态；变更与最终发布串行协调。服务关闭时取消拉取、等待流式打包生产者、清理临时目录，再关闭数据库。
+
+关停在已提交成功后保留独立 3 秒完成落库窗口，仍用来源 revision CAS 防止覆盖变更。对象存储改为临时 filesystem，缓存限制 8 MiB，结束或取消时关闭清理；只导出 path 子树（导出后该树成为发布根），外部链接/子模块不影响，内部子模块跳过，LFS 指针仍为普通文本。凭据必须绑定 hosts，可选 sites，默认不在 HTTP 发送；主机名单中的 DNS 解析到回环/链路本地/未指定地址会拒绝，显式 IP 为管理员例外。
+
+版本提交与成功 SHA 状态按顺序记录。若进程在上传已提交、来源状态尚未完成时硬退出，重启可能再次拉取和上传；摘要判重只比较当时的当前版本，其间若发生回滚或激活，也可能再次发布并激活。本期未提供跨这两步的崩溃原子提交。
+
+REST 使用 `GET/PUT/DELETE /api/v1/sites/{site}/source` 与 `POST /api/v1/sites/{site}/source:pause`、`:resume`。均需 manage，管理响应使用 `private, no-store`；Site.git\_sync 只对 manage/admin 返回，匿名/read/publish 不含该字段；site show 按相同权限附带状态。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# MCP
+
+sitehub 的 MCP 只提供公开内容读取。HTTP 入口位于门户的 `/mcp`，使用 Streamable HTTP；只支持 stdio 的宿主可以运行 `sitehub mcp`，由 CLI 转发远端相同的只读工具。
+
+## 先确认服务端地址
+
+假设门户地址为 `https://docs.example.internal`，HTTP MCP 地址就是 `https://docs.example.internal/mcp`。不要使用 `demo.site.example.internal` 这样的站点 Host，也不要把站点泛域名基准误当作门户。
+
+MCP 默认允许匿名读取；`auth.anonymous_read=false` 时要求有效 token 或门户会话，`read` scope 足够，任何已有有效 token 也天然可读，但不因此获得发布或管理权限。CLI stdio 转发沿用 `SITEHUB_TOKEN` / `--token-file`。`sitehub setup` 不保存凭据，需由宿主安全环境提供 token，或在宿主运行命令中配置 `--token-file`；不要把明文放进项目文件。非门户 Host 和不可信跨来源浏览器请求仍被拒绝；浏览器跨来源保护不是 token 认证。
+
+若宿主直接连接 HTTP `/mcp`，收紧模式下需要为该连接配置静态 `Authorization: Bearer <read-token>` 请求头，由宿主安全凭据配置提供真实值。`SITEHUB_TOKEN` 仅用于 `sitehub mcp` 等 CLI 转发，不会自动注入其它客户端的 HTTP 请求。不要把真实 Authorization 头提交到项目文件。
+
+## 用项目自带命令配置宿主
+
+先安装 [sitehub CLI](https://mudssky.github.io/guide/cli/)，并确保宿主进程的 `PATH` 能找到 `sitehub`。以下流程以 Claude 为例：
+
+终端窗口
+
+```
+
+
+sitehub setup --client claude --server https://docs.example.internal --dry-run
+
+sitehub setup --client claude --server https://docs.example.internal
+
+sitehub setup --client claude --server https://docs.example.internal --check
+```
+
+将 `--client claude` 改为 `codex` 或 `cursor` 即可使用对应配置。这里使用项目实际实现的配置器，不维护未经核对的外部客户端 JSON 示例。
+
+| 模式或客户端 | 行为 |
+|---|---|
+| `--dry-run` | 只显示计划，不写配置 |
+| `--check` | 核对所选接入方式，不写配置 |
+| 默认 `--mode mcp` | 写入用户级 `sitehub` MCP 条目 |
+| `--mode skill` | 安装实例的 `sitehub-docs` |
+| `--mode both` | 配置 MCP 并安装实例 Skill |
+| `--save-default` | 保存此实例为 CLI 的用户级默认连接 |
+| `claude` | 用户目录下 `.claude.json` |
+| `codex` | 用户目录下 `.codex/config.toml` |
+| `cursor` | 用户目录下 `.cursor/mcp.json` |
+
+`--dry-run` 与 `--check` 互斥。已有不同的 `sitehub` 条目会拒绝覆盖，需要人工检查；其他 server 条目保留。配置只记录 `sitehub mcp --server …`，不持久化 token、secret 文件路径或环境变量。
+
+带 CLI 的 Agent 可以只安装实例 Skill。Skill 使用已保存的默认实例查找和读取文档。 切换到已确认的另一个实例时，添加 `--replace-default`。更新已有且内容不同的 SiteHub Skill 时，使用 `--replace-skill`。
+
+## 工具选择
+
+| 工具 | 什么时候用 | 主要输入 |
+|---|---|---|
+| `list_sites` | 发现站点与当前分区 | 可选 `tag`，字符串或非空数组，多值 OR |
+| `site_overview` | 阅读站点目录 | `site` |
+| `section_overview` | 阅读某个分区目录 | `site`、`section`，如 `/storybook/` |
+| `search_docs` | 定位相关文档；仅启用搜索时注册 | `query`，可选范围、类型、种类、匹配与分组参数 |
+| `read_page` | 读取完整 Markdown | `site`、页面/组件/接口 `path` |
+
+通常先 `list_sites`，再按需 `site_overview` 或 `section_overview`；知道问题时用 `search_docs` 找页面，再 `read_page` 读全文。`search_docs` 的 site/tag/type/kind 接受字符串或非空数组，默认 limit 20、最大 100，没有 offset 分页参数。缺省 `mode=hybrid`、`ratio=0.5`；显式 `mode=keyword` 保留关键词。以 `mode_used` / `degraded_reason` 为准，语义令牌或并发不足是 `semantic_rate_limited`，失败冷却是 `semantic_cooling_down`；未配置 embedder 时按关键词返回并标明 `embedder_not_configured`。
+
+## stdio 与故障定位
+
+终端窗口
+
+```
+
+
+sitehub mcp --server https://docs.example.internal
+```
+
+这是给 MCP 宿主启动的长驻进程，不是交互式查询命令。stdout 只承载协议，诊断写 stderr；不要在外层脚本向 stdout 打欢迎语或混入日志。
+
+`mcp` 和 `setup` 依次使用 `--server`、`SITEHUB_SERVER`、显式服务端 TOML 的 `public_url` 和用户级默认实例。普通远端 CLI 不读取服务端 TOML。
+
+- 找不到工具：确认接的是门户；若仅缺 `search_docs`，确认实例是否启用了搜索。
+- 工具返回 `IsError`：检查站点、分区或路径；这与 JSON-RPC 传输错误不同。
+- stdio 初始化失败：检查 CLI 是否可执行、服务端地址是否可达、已有配置是否冲突。
+- 远端会话终止：stdio 进程退出 1，由宿主决定重启；空闲本身不会耗尽下一次调用的请求预算。
+
+Markdown、页面 API 与 MCP 使用同一成功内容读取来源；发布处理中读到旧成功版本并不代表 MCP 缓存失效。详见 [内容生成与 Agent 入口](https://mudssky.github.io/design/agent/)。
+
+## 依据
+
+- `.trellis/spec/backend/agent-guidelines.md`：传输、工具、无 token 与同源读取合同。
+- `.trellis/spec/backend/cli-guidelines.md`：“Agent stdio 与一键配置”。
+- `cmd/sitehub/setup.go`、`cmd/sitehub/mcp.go`、`internal/agent/mcp.go`、`internal/agent/search.go`：配置器、桥接与工具实现。
+- `README.md`：“CLI stdio MCP 与客户端配置”。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 发布一个站点
+
+sitehub 接收已经构建好的静态产物，不替项目执行构建。一次发布可以把讲解站、组件目录和 API 文档合成一个站点；它们共享 release，但保留各自的分区与内容适配方式。
+
+## 1. 准备站点与发布身份
+
+先由管理员登记站点，并给 CI 签发 `site:demo:publish` 范围的 token。发布者不需要管理员权限；域名管理使用独立的 `site:demo:manage` 范围，不能替代发布权限。
+
+以下示例假定站点 `demo` 已登记，发布凭据已安全保存到本机的 `secrets/demo-token`。这是文件路径占位，不是仓库提供的凭据；不要提交该文件，也不要把 token 明文放进命令参数或日志。
+
+终端窗口
+
+```
+
+
+export SITEHUB_SERVER=https://docs.example.internal
+
+sitehub version
+
+sitehub site show demo
+```
+
+CLI 安装方式见 [CLI 指南](https://mudssky.github.io/guide/cli/)。服务端地址必须是门户地址，而不是某个托管站点的子域名。
+
+## 2. 构建并声明分区
+
+在项目中完成各分区自己的构建，再在项目根目录写 `sitehub.yaml`：
+
+```
+
+
+site: demo
+
+title: Demo 开发文档
+
+description: 项目的讲解、组件和接口参考
+
+tags: [demo]
+
+sections:
+
+  - path: /
+
+    type: starlight
+
+    from: dist
+
+  - path: /storybook/
+
+    type: storybook
+
+    from: storybook-static
+
+  - path: /api-docs/
+
+    type: openapi
+
+    from: api-docs-dist
+
+    spec: /api-docs/openapi.yaml
+```
+
+| 字段 | 使用约定 |
+|---|---|
+| `site` | 已登记的站点名；`--site` 可以覆盖 |
+| `title`、`description`、`tags` | 激活时覆盖站点登记元数据，应以本文件为准 |
+| `sections[].path` | 以 `/` 开头、结尾且唯一；根分区可与独立前缀共存，非根分区不能嵌套 |
+| `type` | 当前支持 `starlight`、`storybook`、`openapi`、`html` |
+| `from` | 相对配置目录的构建目录，必须位于配置目录内；内部链接不跟随 |
+| `spec` | OpenAPI 分区所需的站内规范路径；规范文件也要包含在发布产物中 |
+| `llms` | 默认 `generated`；`artifact` 表示保留 producer 自带的清单 |
+
+配置最多 1 MiB、分区 1–64 项；未知字段、重复键、多文档、锚点和别名都不接受。所有标量必须是字符串：例如年份标题要写成 `title: "2026"`，不要使用数字或布尔值。
+
+CLI 会流式组装目录，生成不含本机 `from` 路径的 `sitehub.json`；不要把发布 YAML 与产物清单混为一谈。全局 `--config` 指服务端 TOML，发布 YAML 使用 `--file`。
+
+## 3. 上传并理解结果
+
+终端窗口
+
+```
+
+
+sitehub --token-file secrets/demo-token publish --file sitehub.yaml
+
+# 适合脚本：保留 outcome、最终 release 与上传警告。
+
+sitehub --token-file secrets/demo-token publish --json-upload-result
+
+# 单个目录也可以直接发布；此时必须指定站点。
+
+sitehub --token-file secrets/demo-token publish ./dist --site demo
+```
+
+默认等待处理，最长 5 分钟；可用 `--wait-timeout 10m` 调整，或用 `--no-wait` 只等上传完成。`--json` 输出最终观察到的单个 Release，`--json-upload-result` 则输出包含 `outcome`、`release` 和可选 `warnings` 的对象。
+
+- `created` 表示创建了 release；`unchanged` 表示产物摘要相同、复用了现有版本，不是只比较 revision。
+- `status` 描述 release 的保留状态，`index_status` 描述处理状态；上传成功不等于内容已经可检索。
+- 内容处理失败退出 1；暂时故障或等待超时会警告并退出 0。因此自动化要结合最终状态判断，不能把退出 0 一概解释为整链完成。
+- 处理失败时静态产物仍可能已被激活，生成 Markdown 与搜索则保留上一成功来源。详细边界见 [发布流水线](https://mudssky.github.io/design/pipeline/#promotion)。
+
+相同 revision 的重建应逐字节可复现。若出现 `non_reproducible_build`，检查构建时间戳、随机内容等，并用 release diff 定位文件差异。
+
+## 增量传输
+
+目录与YAML默认按当前版本逐文件SHA-256比较，预览以同名alias为基准，只传变化文件、清单和删除列表。服务端硬链接或复制未变文件，组装完整树后沿原摘要与提交链路。无sitehub.json的纯目录、显式tar.gz和`--no-incremental`走整包；旧服务 404/405、缺快照 409 正常回退；读清单的 5xx、网络超时、响应超限或格式错误也回退并提示，401/403 保持失败。差异上传只对 409 base\_unavailable 重试，复用文件实算摘要不符也返回该错误。数据目录必须位于大小写敏感的文件系统。
+
+增量不保留空目录，普通文件摘要与整包一致。版本文件永不原地修改，保留清理不破坏其它版本共享inode；备份展开为独立文件。human显示上传与复用数，JSON仍按原Release/UploadReleaseResult合同，后者增加transfer。
+
+## 4. 预发、差异与回滚
+
+终端窗口
+
+```
+
+
+sitehub --token-file secrets/demo-token publish --no-activate --json
+
+sitehub release list demo
+
+# RELEASE_ID 使用上一步实际返回的 id。
+
+sitehub --token-file secrets/demo-token release activate demo "$RELEASE_ID"
+
+sitehub --token-file secrets/demo-token release diff demo
+
+sitehub --token-file secrets/demo-token release rollback demo
+```
+
+`--no-activate` 上传预发版本，不切换公开站点。rollback 从激活历史栈弹出上一个可用版本，不是任取创建时间最新的旧 release；栈空时返回 `rollback_unavailable`。diff 与写操作都需要本站发布权限或 admin。
+
+## CI 与产物边界
+
+仓库内 `actions/publish` 复用同一 CLI，不接收构建目录输入；用 `file` 指定 `sitehub.yaml`，各分区的 `from` 由该文件声明。发布输入为 `server`、`token`、`file`、`working-directory`、`wait-timeout`，另有可选的 `go-cache-prefix` 控制缓存命名。只在可信发布 job 中提供服务地址和站点级 token。action 的 `release-status` 是 `release.status`，不是 `index_status`。不要从不可信 PR 执行带发布凭据的 job。
+
+打包会排除 `.git`，但其他点文件仍可能上传、计入摘要和文件数，而托管默认拒绝点段路径（根 `.well-known` 有专门例外）。**不要把忽略规则当作发布白名单**：构建目录必须只包含可公开的内容，尤其不能包含 `.env` 或凭据。
+
+## 依据
+
+- `README.md`：安装、发布、CI 发布与差异流程。
+- `.trellis/spec/backend/cli-guidelines.md`：发布配置、等待、JSON、退出码和 action 合同。
+- `.trellis/spec/backend/release-guidelines.md`、`hosting-guidelines.md`：激活、回滚、成功来源与点文件策略。
+- `cmd/sitehub/publish.go`、`internal/publishcfg/config.go`、`internal/release/service.go`、`actions/publish/action.yml`：实现来源。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# REST API 概览
+
+REST API 的唯一契约来源是仓库的 `api/openapi.yaml`。本页用于选入口，精确字段、约束、状态码与请求示例请进入 [API 文档分区](https://mudssky.github.io/api-docs/)，或读取其 [OpenAPI 文件](https://mudssky.github.io/api-docs/openapi.yaml)。
+
+## 地址与 Host
+
+API 使用 `public_url` 指定的门户 Host。例如门户为 `https://docs.example.internal`，则站点列表位于 `https://docs.example.internal/api/v1/sites`。`hosting.base_domain` 是默认站点子域名的基准，不一定等于门户主机。
+
+终端窗口
+
+```
+
+
+curl --fail https://docs.example.internal/api/v1/sites
+
+curl --fail https://docs.example.internal/api/v1/sites/demo
+
+curl --fail https://docs.example.internal/api/v1/sites/demo/releases
+```
+
+站点 Host 提供静态文件、站点清单和页面 Markdown，不是管理 API 的另一个 base URL。探针 `/healthz`、`/readyz`、`/version` 是任意 Host 都可访问的例外。
+
+## 按任务选端点
+
+| 任务 | 主要入口 | 权限 |
+|---|---|---|
+| 查看站点 | `GET /api/v1/sites`、`GET /api/v1/sites/{site}` | 公开 |
+| 登记站点 | `POST /api/v1/sites` | admin |
+| Git来源 | `GET/PUT/DELETE /api/v1/sites/{site}/source`，`POST source:pause/source:resume` | manage/admin，private/no-store，仅凭据名 |
+| 读取发布基准文件快照 | `GET /api/v1/sites/{site}/releases/{release}/files`，release为UUID或current，可带preview | 本站publish/admin，gzip与private/no-store |
+| 上传版本 | `POST /api/v1/sites/{site}/releases` | 本站 publish / admin |
+| 读取发布历史 | `GET /api/v1/releases`、`GET /api/v1/sites/{site}/releases` 与单版本端点 | 公开 |
+| 激活或重处理 | `POST .../releases/{id}/activate`、`POST .../releases/{id}/reindex` | 本站 publish / admin |
+| 回滚 | `POST /api/v1/sites/{site}/rollback` | 本站 publish / admin |
+| 比较文件 | `GET /api/v1/sites/{site}/releases/diff` | 本站 publish / admin |
+| 域名与主域名 | `/api/v1/sites/{site}/domains` 与 `/domains/primary` | 本站 manage / admin |
+| TLS 许可判断 | `GET /api/v1/hosting/allowed` | 公开，只回答许可结果 |
+| token 生命周期 | `/api/v1/tokens`、`POST /api/v1/tokens/{id}/revoke` | admin |
+| 搜索与统计 | `GET /api/v1/search`、`GET /api/v1/search/stats` | 公开 |
+| 读取页面 Markdown | `GET /api/v1/sites/{site}/pages/{path}` | 公开 |
+| 读取主题 | `/themes.css`、`/themes/{preset}/fonts/{file}`、`GET /api/v1/themes` | 公开 |
+
+表中的 `...` 表示同一站点 releases 路径前缀，不是可原样发送的 URL。发布上传涉及归档、等待与结果处理，通常优先使用 [CLI](https://mudssky.github.io/guide/publish/) 而不是自行重写上传客户端。
+
+## 私有站点与认证
+
+写接口使用 Bearer token。admin、站点 publish 与站点 manage 的操作范围不同；拥有某站发布权限不代表能管理其域名，也不代表能操作其他站点。公开站点默认匿名可读；私有站点需要本站 read / publish / manage 或 admin，全局 read 不足。Agent 可使用最小的 `site:demo:read`，无需获得发布权限。
+
+`PATCH /api/v1/sites/{site}` 可由 manage / admin 设置 `visibility`（public 或 private），详情与管理详情返回该字段。站点数据、版本、页面、搜索、统计、related、根 llms 与 MCP 结果按身份过滤，不可读私有站点返回安全 404。站点 Host 支持 Bearer。浏览器通过 `GET /api/v1/sites/{site}/access?host=demo.docs.example.internal&return=%2F` 经门户登录并换取一次性票据，响应为 no-store/no-referrer。未登录访客在这个入口访问未登记或私有站点时，合法请求均跳到登录页。证书许可仍可发现站点存在，私有正文仍参与已配置 embedding。
+
+托管页面内不注入退出入口。需要退出时，在当前站点域名下打开内置 `/_sitehub/auth/logout`：GET/HEAD 显示确认表单，提交后退出本站，再前往门户确认退出门户。两步完成后，再进入私有站点需要重新登录；只完成第一步时，已有门户登录仍可自动签发站点票据。
+
+浏览器无法保存站点 Cookie 时会停止登录跳转，并显示“重新登录”链接。允许 Cookie 后点击该链接，会去掉 `__sitehub_login` 探测标记并保留原页面及查询串，重新开始登录。
+
+不要将 token 放进 URL、示例产物或错误日志。token create 的新 secret 仅创建时返回一次，调用方应直接交给安全存储。完整权限关系见 [鉴权与 token scope](https://mudssky.github.io/design/auth/)。
+
+## 增量上传协议
+
+上传接口可带`base=<UUID>`，tar只包含新增/改动文件和必带sitehub.json；可选根`.sitehub-delete`以UTF-8逐行声明删除的base普通文件（最多4MiB）。同路径删除加覆盖、重复或歧义路径拒绝；不递归删除目录。base跨站、非ready、已清理或源文件缺失返回409 `base_unavailable`，客户端可重新整包上传。完成后返回同一UploadReleaseResult，可选transfer说明本次上传/复用，不改变摘要、激活与unchanged。
+
+## 处理结果与错误
+
+release 的保留状态与处理状态是两个维度。重处理返回 202 表示已接收，不是整链已完成；回滚有独立激活历史栈语义，不能用“激活任意旧版本”代替。内容晋升边界见 [发布流水线](https://mudssky.github.io/design/pipeline/#promotion)。
+
+`/api/` 错误使用 RFC 9457 `application/problem+json`，客户端应按稳定 `code` 分支，并保留 `request_id` 供排查，不要依赖面向人的消息文本。常见情况包括：
+
+| 情况 | 处理方向 |
+|---|---|
+| 400 `validation_failed` | 修正字段、语法或范围，不原样重试 |
+| 401 / 403 | 检查认证及 scope，不打印凭据 |
+| 404 | 检查站点、版本和页面归属 |
+| 409 | 根据具体 code 处理状态冲突，例如无可回滚历史 |
+| 503 `search_unavailable` | 搜索暂不可用，目录与静态读取可独立使用 |
+
+时间使用 RFC 3339 UTC，资源 ID 使用 UUIDv7。分页上限、请求体格式和各操作的完整错误集合以 API 分区为准。
+
+## 契约覆盖范围
+
+MCP 是门户 `/mcp` 上的独立协议入口，不由此 REST 契约描述。静态站点、站点/分区 `llms.txt` 与页面 `.md` 也不是一组需要添加 `/api/v1` 前缀的 REST 资源。门户总目录为 `/llms.txt`；需要工具调用时参见 [MCP](https://mudssky.github.io/guide/mcp/)。
+
+## 依据
+
+- `api/openapi.yaml`：端点、模型、认证、错误与公共描述的唯一来源。
+- `.trellis/spec/backend/api-guidelines.md`、`auth-guidelines.md`、`error-handling.md`：Host、scope 与 problem 合同。
+- `.trellis/spec/backend/release-guidelines.md`、`agent-guidelines.md`：异步处理、回滚与协议边界。
+- `internal/httpapi/`、`internal/auth/`：HTTP 与认证实现。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 搜索
+
+聚合搜索面向所有已公开成功处理的文档，可跨讲解站、组件目录和 API 文档发现内容。搜索摘要用于定位，页面 Markdown 才是阅读正文的入口。
+
+## 从问题到页面
+
+1. 在门户搜索框输入要找的概念或组件名。
+2. 先限定相关站点，再按分区类型或文档种类缩小范围。
+3. 查看标题、层级与摘要，确认结果所属站点和分区。
+4. 打开页面，或让 Agent 使用结果的 `markdown_url` 读取完整正文。
+
+| 分区类型 `type` | 典型内容 | 文档种类 `kind` |
+|---|---|---|
+| `starlight` | 开发讲解与使用文档 | `page`、`heading` |
+| `storybook` | 组件说明与文档页 | `component` |
+| `openapi` | 接口操作 | `operation` |
+| `html` | 普通静态页面 | `page`、`heading` |
+| `markdown` | 直接发布的 Markdown 目录 | `page`、`heading` |
+
+`type` 是分区的处理方式，`kind` 是命中的内容粒度；它们不是同一组枚举。标题段命中会指向所属页面的 Markdown，不需要逐段下载。
+
+## 查询语法
+
+查询框和 API 的 `q` 使用同一套语法。普通词按关键词检索，下面的写法可以混在同一个查询里：
+
+| 写法 | 作用 | 示例 |
+|---|---|---|
+| `site:<站点名>` | 只搜某个站点 | `site:ui-kit Button` |
+| `tag:<标签>` | 只搜带该项目标签的站点 | `tag:lifeops 发布` |
+| `type:<分区类型>` | 只搜某类分区，取值见上表 | `type:openapi token` |
+| `kind:<文档种类>` | 只要某种粒度的命中 | `kind:component 输入框` |
+| `section:<分区前缀>` | 只搜路径以此开头的分区 | `section:/storybook/ 搜索` |
+| `"短语"` | 词语按原顺序相邻出现 | `"release guide"` |
+| `-词` | 排除包含该词的命中 | `恢复 -备份` |
+| `in:title` | 只在标题和层级里匹配 | `in:title 备份` |
+
+几条容易踩的规则：
+
+- **同字段取或，不同字段取交集**：`site:a site:b Button` 搜两个站点；再加 `type:storybook` 就只看这两个站点的组件目录。
+- **门户的范围条例外**：门户把 `tag:` / `site:` 收进搜索框上方的范围条，范围条里的项目与站点之间取**并集**（加一个站点是扩大范围），门户会先把项目展开成站点再请求。CLI、API 与 MCP 里 `tag` 与 `site` 仍按上一条取交集。
+- **`section` 指分区，不是页面目录**：分区是发布时声明的 `/`、`/storybook/`、`/api-docs/` 这类路径。`section:/design/` 不会匹配根分区里 `/design/` 下的页面，只会得到空结果；这类页面用关键词或 `in:title` 缩小。q 里的 `section:` 按前缀匹配（`section:/story` 也能命中 `/storybook/`），显式 `section` 参数则必须写完整分区路径。
+- **前缀大小写不敏感，值保持原样**：`SITE:ui-kit` 与 `site:ui-kit` 相同。值里有空格时用双引号包住，例如 `section:"/my guide/"`，引号内可用 `\"` 转义。
+- **不认识的前缀照常当关键词**：`foo:bar`、`https://example.com/x` 都按普通文本检索，不会报错。
+- **写错的范围不会退化成全站搜索**：缺值（`site:`）、未闭合引号、不支持的取值（`type:pdf`）返回 400 并指出字段；q 里的筛选与同名显式参数互相冲突时（q 写 `site:a`、参数给 `site=b`）结果为空，而不是忽略其中一个。
+
+## 匹配策略与按页分组
+
+`match` 决定多个关键词都找不全时怎么办：
+
+| 取值 | 行为 | 适合 |
+|---|---|---|
+| `last`（默认） | 优先全部命中，不够时从最后一个词开始逐个放宽 | 一般查询 |
+| `all` | 每个词都必须出现 | 精确核对一组术语 |
+| `frequency` | 先放宽最常见的词，保留少见词 | 查询里混有“的”“如何”这类高频词 |
+
+`group=page` 在检索时按页面去重：同一页的多个标题段只占一条结果，分页和计数都按页面算。想快速找到“哪几页讲了这件事”时打开它；想定位到页内具体段落时保持默认的 `none`。
+
+## 语义与混合模式
+
+实例配置了 embedding 服务时，可以按意思而不只按字面检索：
+
+| `mode` | 行为 |
+|---|---|
+| `keyword`（门户 / REST 默认） | 只做关键词检索 |
+| `semantic` | 只按语义相似度排序 |
+| `hybrid`（MCP / CLI 默认） | 关键词与语义混合，`ratio` 为语义权重，0–1，默认 0.5 |
+
+`ratio` 只在 `hybrid` 下有效；显式给 0 等于纯关键词排序，给 1 等于纯语义排序。
+
+语义检索不可用时，sitehub 不报错，而是在同一个成功快照内改用关键词完成整个查询（含分面），并在响应里说明：`mode_used` 是实际使用的模式，`degraded_reason` 是原因。
+
+| `degraded_reason` | 含义 | 怎么办 |
+|---|---|---|
+| `embedder_not_configured` | 实例没有配置 embedding | 用关键词即可；需要语义检索时联系部署负责人 |
+| `embedder_unavailable` | embedding 服务暂时不可用 | 结果仍可用；稍后重试语义模式 |
+| `semantic_rate_limited` | 实例的语义查询并发或令牌额度已满 | 稍后重试，或显式使用 keyword |
+| `semantic_cooling_down` | 前次失败后的 30 秒冷却期 | 等待冷却结束后再试 |
+| `vectors_incomplete` | 所选范围有内容还没生成完整向量 | 结果按关键词排序；运维可查看 `/api/v1/search/stats` 的覆盖情况 |
+| `embedding_timeout` | 查询向量生成超时 | 稍后重试，或改用关键词 |
+
+REST 不传 `mode` 的普通关键词请求不会带这两个字段。MCP / CLI 缺省使用 hybrid 0.5，未配置 embedding 时仍按关键词返回并标明 `embedder_not_configured`；显式 keyword 不请求语义模式。读结果时以 `mode_used` 为准。
+
+发布时缺失的空向量会在 provider 恢复后由后台逐页自动补齐，完整前 stats 仍为 incomplete；不会重新嵌入已有向量文档。临时失败有退避与次数上限；明确失败、取消或未知受理的任务锁定，放弃日志含站点与代次。此时由负责人核查后显式 reindex。整个成功快照内，主查询与所有分面始终使用同一模式。
+
+### 相关文档
+
+已经找到一页、想看“还有哪些页讲类似的事”时，用相关文档：`GET /api/v1/sites/{site}/related?path=<页面路径>`，CLI 为 `sitehub related <site> <path>`，MCP 为 `related_docs`。
+
+- `path` 是搜索命中里的页面路径（如 `/guide/publish/`），不是完整 URL。
+- 候选默认来自同一站点；用 `site`、`tag`、`type`、`kind`、`section` 可以扩到其它公开范围。
+- 结果不包含源页面本身。语义不可用时按源页面的标题与层级做关键词检索，同样通过 `mode_used` / `degraded_reason` 报告。
+
+## 使用公开搜索 API
+
+终端窗口
+
+```
+
+
+curl --get https://docs.example.internal/api/v1/search \
+
+  --data-urlencode 'q=tag:lifeops "release guide" -draft in:title' \
+
+  --data-urlencode 'type=starlight' \
+
+  --data-urlencode 'match=all' \
+
+  --data-urlencode 'group=page' \
+
+  --data-urlencode 'limit=20'
+```
+
+| 参数 | 说明 |
+|---|---|
+| `q` | 必填查询，最长 512 字符，可含上文的结构化语法 |
+| `site`、`tag` | 可重复；分别按站点名和项目标签限定范围 |
+| `type` | 可重复：`starlight`、`storybook`、`openapi`、`html`、`markdown` |
+| `kind` | 可重复：`page`、`heading`、`component`、`operation` |
+| `section` | 单个完整分区路径，例如 `/storybook/` |
+| `match` | `all`、`last`、`frequency`；默认 `last` |
+| `group` | `none` 或 `page`；默认 `none` |
+| `mode` | `keyword`、`hybrid`、`semantic`；默认 `keyword` |
+| `ratio` | 仅 `hybrid`，0–1，默认 0.5 |
+| `limit` | 1–100，默认 20 |
+| `offset` | 0–1000，默认 0 |
+
+响应包含 `hits`、`estimated_total`、分页参数与 `facets`。每条结果有稳定逻辑 ID、站点与分区信息、`release_id`、页面 URL、标题层级、摘要和 `markdown_url`。`estimated_total` 是估计命中数；`GET /api/v1/search/stats` 提供成功内容的精确文档统计，不是当前查询的精确命中总数。
+
+分面按“析取”计算：每个分面的计数受其它字段筛选影响，但不受自身字段影响，所以选中一个站点后仍能看到其它站点各有多少命中。搜索与分面基于同一个成功内容快照，不能因为上传了一个新 release 就假定新内容已经出现。
+
+## 没结果与服务不可用
+
+- **200 且空命中**：先检查范围、类型、站点是否已有成功内容；未知标签可合法得到空结果。`section:` 写成了页面目录也会得到空结果，见上文。
+- **400 `validation_failed`** ：响应的 `errors[].field` 指出哪一项不合法；按提示修正查询、枚举或分页，不要通过删除所有范围来掩盖错误。
+- **503 `search_unavailable`** ：检索服务暂不可用，不等于静态站点不可访问。可先读站点 `/llms.txt` 与单页 Markdown。语义 provider 故障不会走到这里，而是降级为关键词。
+- **新内容暂未出现**：检查 release 的处理状态；失败或处理中会继续使用成功来源，原理见 [搜索与索引代次](https://mudssky.github.io/design/search/)。
+
+MCP 可用时使用 `search_docs` 后接 `read_page`，避免把摘要当成完整答案。未启用搜索的实例没有 `search_docs`，但内容目录与读取工具仍可使用。命令行用法见 [CLI](https://mudssky.github.io/guide/cli/#%E6%9F%A5%E8%AF%A2%E6%96%87%E6%A1%A3)，交给 Agent 的提示词见 [For Agents](https://mudssky.github.io/guide/agents/#%E5%A4%8D%E5%88%B6%E7%BB%99-agent)。
+
+## 依据
+
+- `api/openapi.yaml`：SearchDocuments、SearchResults、SearchHit、SearchStats、RelatedDocuments 契约与 `mode_used` / `degraded_reason` 枚举。
+- `.trellis/spec/backend/search-guidelines.md`、`agent-guidelines.md`：成功快照、结构化语法、筛选、分面、语义降级与 MCP 参数。
+- `README.md` 的“结构化搜索与项目范围”“可选混合语义搜索与相关文档”；`internal/search/`、`internal/agent/search.go`：当前实现。
+- 语法表中的行为（前缀匹配、冲突为空、400 字段）已在测试实例上逐条实测。
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# 路线图
+
+本页以当前 main 的代码、规范与验收记录为准。已开 PR 的工作与进行中的接入单独列出；任务 slug 用于在仓库 `.trellis/tasks/` 或归档目录定位来源，不是发布日期承诺。
+
+## 已交付
+
+| 能力 | 当前状态 | 来源任务或 PR |
+|---|---|---|
+| tag 搜索范围、MCP 多选、结构化查询、匹配策略与按页面分组 | REST/MCP 合同与代码已实现 | `10-17-docs-search-scoping` R1–R3；#25 |
+| `sites`、`search`、`read`、`overview` | 只读 CLI，含项目配置默认范围与 JSON 输出 | `10-17-docs-search-scoping` R4 |
+| `sitehub mcp`、`sitehub setup` 与源码安装 CLI | 已交付；实例 Skill 和默认连接可通过 setup 配置 | `10-17-docs-search-scoping` R8–R9、`11-27-sitehub-onboarding` |
+| 全局共享 skill | 已在 agent-skills 发布；MCP 或 CLI 均先限定范围，再搜索和逐页读取 | `10-17-docs-search-scoping` R6 |
+| 根页面 canonical Markdown 地址与域名校验提示 | 根页面新链接使用 `/index.html.md`；空正文搜索故障已修复 | `10-17-review-debt`；#29、#30 |
+| 根 llms 分层 | 站点目录最多 8 KiB，列简介、设计入口与分区链接；根分区清单独立 | `10-17-docs-search-scoping` R7；#42 |
+| setup 配置写入安全 | 保留权限与数字精度，写入前比较快照；操作前仍须退出宿主 | `10-18-setup-json-write-safety` |
+| Markdown 分区与完整 HTML 外壳 | 已交付解析、双链、目录/TOC/反链、断链诊断、搜索、Markdown 与独立 HTML 页面；外壳含主题、导航、关系图与正文增强 | `10-17-markdown-sections`、`10-19-markdown-html-shell`；#74–#79、#81、#82 |
+| 命名预览通道 | 独立 alias、TTL、预览发布与 list/delete；不进入正式激活历史或聚合搜索，尚未自动接入 PR 发布 | `10-17-preview-channel` |
+| 在线备份与离线恢复 | admin 一致快照下载、离线 restore 与测试实例冷恢复演练已完成；索引从已发布内容回填 | `10-17-backup-restore` |
+| 混合语义搜索与相关文档 | 可选 embedder，支持 keyword、hybrid、semantic；整查询计划降级并报告 `mode_used` / `degraded_reason`，REST 缺省仍为 keyword | `10-17-docs-semantic-search`；#38 |
+| 语义搜索效果评估 | 2026-10-21 已完成中英文查询评估；负责人决定 MCP / CLI 缺省 hybrid 0.5（已由 #120 交付） | `10-17-docs-semantic-search` R5，`research/eval.md` |
+| 语义搜索可靠性与 Agent 默认 hybrid | 缺向量的公开代次在 provider 恢复后自动补齐（与既有回填互斥、不重复计费）；降级原因区分 `semantic_rate_limited` / `semantic_cooling_down`；MCP 与 CLI 缺省 hybrid 0.5，门户与 REST 缺省仍为 keyword | `10-21-semantic-reliability`；#120 |
+| 门户搜索与项目范围 | 范围条、语法标签、斜杠命令、帮助卡、按页面合并和混合开关已接入；项目与站点取并集，项目分面的辅助请求固定 keyword | `10-17-docs-search-scoping` R5 / R5b；`10-17-search-ui-components` |
+| 范围方案示例 | 按真实站点标签生成，避免固定项目示例与实例数据不符 | #101 |
+| 管理控制台 | token 登录，站点/版本/元数据/域名/预览/删除管理，token 管理与实例状态已交付 | `10-19-admin-console-backend`、`10-19-admin-console-frontend`、`10-20-admin-console-followups` |
+| 登录限流 | 按来源前缀分桶，不让一个来源耗尽所有来源的登录预算 | `10-21-login-limiter-buckets`；#100 |
+| 删除站点验收 | Claude 已完成 `sitehub-smoke` 备份后删除、公开面/数据面核对与同名重新登记；真实 Meili 删除退休集成已有通过记录 | `10-19-admin-console` PRD 2026-10-21 验收记录；`10-21-delete-site-search-integration` |
+| 代码 Wiki 两种发布形态 | `/wiki/` 是可搜索、可直接链接、Agent 可读的人读入口；`/openwiki/` 是不参与搜索的 OpenWiki 原样图谱；`/prototypes/` 也不参与搜索 | `10-19-openwiki-publish` R1–R6；#71、#72、#78 |
+| 发布后分区入口巡检 | dev-site 发布 ready 后核对当前版本，再逐个请求全部分区入口（含 `/wiki/`），有界重试后汇总所有非 200 并让 workflow 失败；2026-10-23 首个 main run 六个入口全部 200 | `10-19-openwiki-publish` R7；#118 |
+| OpenWiki Agent 对比评估 | 2026-10-21 完成：4 个真实任务、有无 wiki 各跑一次，结论正确性一致（8/8），核心文件覆盖 27/27 对 26/27；有 wiki 组每任务多读约 5 个文件、多约 1.2k token，耗时持平。收益在跨层任务的覆盖面，暂不推广到其他项目，先在 sitehub 日常使用中观察 | `10-19-openwiki-pilot`，`research/agent-comparison.md`；#108 |
+| 临时 sitehub 本地预览 | `sitehub preview --mode sitehub` 在本机起一次性完整 sitehub（门户、llms、MCP），`--search` 只连本机 Meili、用临时索引并在退出时删除；`publish --preview-branch` 用分支名作预览别名，`--open` 发布后打开浏览器 | `10-23-local-temp-sitehub`；#129 |
+| 本地快速预览与 dev 模式 | `sitehub preview` 直接托管 `sitehub.yaml` 的全部或部分分区（`--section`），`sitehub dev` 监听变化自动刷新、出错保留上一代；无需服务端、token 或 Meili，默认不建索引、不生成 llms；`--host` 可开放给局域网 / tailnet，主机名访问时站点与门户占相邻两个端口 | `10-23-local-fast-serve`、`10-23-local-preview-remote-access`；#125、#127 |
+| 站点可见性（私有站点） | 站点可设 private：未授权者在托管 Host（含预览与额外域名）、门户、搜索、llms、MCP 中都看不到；`site:<name>:read` 授权，浏览器经门户一次性票据换站点会话，两步退出同时退出门户。显式无效 Bearer 读公开内容一律 401。2026-10-24 线上与真实浏览器验收通过；SSO（Gitea OAuth2）后续接入 | `10-24-site-visibility`；#132 |
+| 增量上传 | `sitehub.yaml` / 带清单目录发布按当前版本逐文件 SHA-256 协商，只传变化文件，服务端硬链接复用并核对复用文件摘要；不支持或基准不可用时回退整包。线上只改一个文件时上传 264 B（整包 270,633 B），摘要一致 | `10-24-incremental-upload`；#133 |
+| Git 同步 | 站点登记公开或凭据绑定 hosts/sites 的 Git 来源，服务端 go-git 浅拉取、只导出 `--path` 子树的 markdown / html 分区，按新提交发布；永不执行仓库代码，手动回滚不会被同一提交撤销。线上已对内网 Gitea 开启（5m 轮询） | `10-24-git-sync`；#134 |
+| 测试稳定性与 10-24 评审遗留 | httpapi 独立夹具并行化，`go test -race ./...` 恢复默认包时限（httpapi 单独 race 284s → 69s）；写进度续期改用 synctest 虚拟时间验证；UI story 在初始化阶段预载无障碍引擎。Git 同步的显式 IP 例外绑定端口、pack 预算随 `max_bytes` 收紧、已登记来源每次同步按当前策略复核；增量上传复用后基准变化时回退整包；站点 Cookie 说明页提供安全重新登录入口 | `10-24-stability-followups`；#137 |
+| CI 候选晋升与范围感知 lane 接入 | 同仓 PR 写入候选镜像，FF 合并的 main 直接晋升同一 digest、不重复构建；非 FF 合并未命中时回退完整构建。qa / publish-action 两条 lane 按改动范围启用，仅 `web/src/**`、`apps/dev-docs/src/**` 可只跑 qa，未登记路径全量，main 补跑 PR 未验证的 lane；每日自然 schedule 全量质量与本地镜像冒烟，不发布不部署。提速收益未评估（负责人 2026-10-26 豁免三轮耗时对比）。本地提交前仍须完整 `pnpm qa` | `10-22-ci-product-adoption`；#112–#116 |
+| 本站发布与基础托管 | 已随 main 自动发布六个分区；发布、差异、回滚、域名与主域名、五种适配器和公开读取均可用 | `10-17-sitehub-dev-site`、`10-16-publish-observability`、`10-16-site-domains`；`sitehub.yaml` |
+| Git 仓库建站与发布文件规则 | 公开或凭据绑定的 Git 仓库整库建站；repopolicy 按 include/exclude 与保留路径裁决发布文件，防止 `sitehub.yaml`、`.env` 等进入产物 | `11-06-git-knowledge-site` |
+| 单端口路径托管 | `hosting.mode = "path"`：站点托管在门户同源 `/s/<site>/` 下，`base_domain` 不使用；无通配域名与证书也能部署 | `11-06-git-knowledge-site` |
+| 默认 Starlight 渲染知识库 | markdown 分区缺省使用 Starlight 渲染，`renderer = "go-template"` 显式保留旧引擎 | `11-09-starlight-default-renderer` |
+| 目录阅读菜单与返回顶部 | 生成的目录页提供阅读菜单与返回顶部交互，`directory_pages` 配置控制 | `11-09-directory-agent-reading` |
+| SVG 提取隔离与 md-shell 迁移 pele | HTML/Starlight 提取丢弃整个 SVG 子树；浏览器渲染迁移 pele 1.9.1，ShellVersion 3 / GeneratorVersion 6 | `10-27-svg-extraction-pele-mdshell`；#151 |
+| 项目级 skill 端点与 well-known 发现索引 | 站点提供 SKILL.md 端点与 `/.well-known/` 发现索引；SKILL.md 带 YAML frontmatter，`npx skills add` 可识别 | `11-12-sitehub-skill-endpoint` |
+
+使用入口见 [搜索](https://mudssky.github.io/guide/search/)、[CLI](https://mudssky.github.io/guide/cli/) 和 [MCP](https://mudssky.github.io/guide/mcp/)。
+
+## 进行中与待验收
+
+| 工作 | 状态与边界 | 来源任务或 PR |
+|---|---|---|
+| OpenWiki 增量 CI | 负责人 2026-10-20 暂缓；当前 Wiki 不随每次代码提交自动增量更新 | `10-19-openwiki-incremental` |
+
+## 后续方向
+
+| 方向 | 当前约束 | 来源任务 |
+|---|---|---|
+| 内嵌搜索后端（零依赖关键词模式） | 未排期。目的是让 sitehub 不部署 Meilisearch 也能提供关键词搜索（他人自托管、`sitehub dev` 本地预览）；语义 / 混合检索与拼写容错仍只由 Meilisearch 提供。可选方案见下文 | 未建任务（2026-10-25 负责人决定先登记方案） |
+
+### 内嵌搜索后端的可选方案
+
+现有搜索层通过 `internal/search` 的 `Index` 接口访问索引（设置、写入、等待任务、删除代次、多路查询、核对代次、健康检查），Meilisearch 是其中一个实现。内嵌方案就是再提供一个进程内实现，REST、MCP、门户与 CLI 的合同不变。
+
+| 方案 | 做法 | 优点 | 代价与风险 |
+|---|---|---|---|
+| A. SQLite FTS5 | 独立 db 文件存记录与 FTS5 表；BM25 排序；分面用 `GROUP BY`；片段用 `snippet()` | 不新增依赖（已用纯 Go SQLite）；备份可并入现有快照 | 默认分词器不切中文、trigram 查不到两字词，需写入前自行做中日韩二元组切分；须与主库隔离，避免写锁争用 |
+| B. Bleve | 纯 Go 全文索引库，独立索引目录 | 自带中日韩二元组分析器、分面与高亮 | 新增依赖与索引目录，备份恢复要扩展；向量检索需 cgo，不采用 |
+| C. 浏览器端索引（Pagefind / MiniSearch 等） | 构建或处理阶段生成静态索引，门户在浏览器里检索 | 服务端零计算 | REST、MCP、CLI 用不了；Storybook、OpenAPI、Markdown 分区要自行生成索引；私有站点的索引无法按授权裁剪。只适合作为门户的补充，不作为后端替代 |
+
+共同工作：把现在拼成 Meilisearch 语法的过滤条件改为结构化表示，再由各后端翻译；把搜索集成测试改为两个后端都必须通过的一致性测试；配置上以 `meilisearch.url` 为空时是否启用内嵌后端作为开关。倾向 A 或 B，C 不作为后端方案。
+
+备份恢复的运行态边界另见 [部署形态与运维](https://mudssky.github.io/design/operations/)。
+
+## 依据
+
+- `.trellis/tasks/archive/2026-10/10-17-post-mvp-queue/research/completion.md`：早期队列交付记录。
+- `.trellis/tasks/archive/2026-10/10-17-docs-search-scoping/`、`10-17-sitehub-dev-site/`：搜索与文档站原始范围。
+- `.trellis/tasks/archive/2026-10/10-17-docs-semantic-search/research/eval.md`：2026-10-21 效果评估与默认模式决定。
+- `.trellis/tasks/archive/2026-10/10-19-markdown-html-shell/`：已交付外壳的设计与实施记录。
+- `.trellis/tasks/archive/2026-10/10-19-admin-console/prd.md`：删除验收和真实 Meili 集成的追加记录；旧待办已被文末验收更新。
+- `.trellis/tasks/archive/2026-10/10-19-openwiki-publish/prd.md`、`10-19-openwiki-pilot/`：代码 Wiki 发布、入口巡检与 Agent 对比评估。
+- `.trellis/tasks/archive/2026-10/10-21-semantic-reliability/`：语义搜索可靠性、降级原因与 Agent 默认 hybrid 的交付与验收记录。
+- `.trellis/tasks/archive/2026-10/10-23-local-site-preview/` 及其子任务：本地快速预览、dev 模式、局域网访问与临时 sitehub 的设计、实施与验收记录。
+- `.trellis/tasks/archive/2026-10/10-13-sitehub-mvp/`：Git、增量上传与团队阶段早期规划。
+- `.trellis/spec/backend/`：CLI、搜索、Agent、内容处理、发布与备份恢复的当前合同。

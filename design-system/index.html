@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-g6zzkhcc"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>设计规范 | sitehub 开发文档</title><link rel="shortcut icon" href="/sitehub/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="设计规范"/><meta property="og:type" content="article"/><meta property="og:locale" content="zh-CN"/><meta property="og:site_name" content="sitehub 开发文档"/><meta name="twitter:card" content="summary_large_image"/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/sitehub/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/sitehub/_astro/middleware.BFD5dPE6.css"><style>@layer starlight.components{svg:where(.astro-y5oqdhas){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+@layer starlight.components{:root{--sl-badge-default-border:var(--sl-color-accent);--sl-badge-default-bg:var(--sl-color-accent-low);--sl-badge-default-text:#fff;--sl-badge-note-border:var(--sl-color-blue);--sl-badge-note-bg:var(--sl-color-blue-low);--sl-badge-note-text:#fff;--sl-badge-danger-border:var(--sl-color-red);--sl-badge-danger-bg:var(--sl-color-red-low);--sl-badge-danger-text:#fff;--sl-badge-success-border:var(--sl-color-green);--sl-badge-success-bg:var(--sl-color-green-low);--sl-badge-success-text:#fff;--sl-badge-caution-border:var(--sl-color-orange);--sl-badge-caution-bg:var(--sl-color-orange-low);--sl-badge-caution-text:#fff;--sl-badge-tip-border:var(--sl-color-purple);--sl-badge-tip-bg:var(--sl-color-purple-low);--sl-badge-tip-text:#fff}[data-theme=light]:root{--sl-badge-default-bg:var(--sl-color-accent-high);--sl-badge-note-bg:var(--sl-color-blue-high);--sl-badge-danger-bg:var(--sl-color-red-high);--sl-badge-success-bg:var(--sl-color-green-high);--sl-badge-caution-bg:var(--sl-color-orange-high);--sl-badge-tip-bg:var(--sl-color-purple-high)}.sl-badge:where(.astro-trhvi6st){border:1px solid var(--sl-color-border-badge);font-family:var(--sl-font-system-mono);color:var(--sl-color-text-badge);background-color:var(--sl-color-bg-badge);overflow-wrap:anywhere;border-radius:.25rem;line-height:normal;display:inline-block}.sidebar-content .sl-badge:where(.astro-trhvi6st){line-height:1;font-size:var(--sl-text-xs);padding:.125rem .375rem}.sidebar-content a[aria-current=page]>.sl-badge:where(.astro-trhvi6st){--sl-color-bg-badge:transparent;--sl-color-border-badge:currentColor;color:inherit}.default:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-default-bg);--sl-color-border-badge:var(--sl-badge-default-border);--sl-color-text-badge:var(--sl-badge-default-text)}.note:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-note-bg);--sl-color-border-badge:var(--sl-badge-note-border);--sl-color-text-badge:var(--sl-badge-note-text)}.danger:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-danger-bg);--sl-color-border-badge:var(--sl-badge-danger-border);--sl-color-text-badge:var(--sl-badge-danger-text)}.success:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-success-bg);--sl-color-border-badge:var(--sl-badge-success-border);--sl-color-text-badge:var(--sl-badge-success-text)}.tip:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-tip-bg);--sl-color-border-badge:var(--sl-badge-tip-border);--sl-color-text-badge:var(--sl-badge-tip-text)}.caution:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-caution-bg);--sl-color-border-badge:var(--sl-badge-caution-border);--sl-color-text-badge:var(--sl-badge-caution-text)}.small:where(.astro-trhvi6st){font-size:var(--sl-text-xs);padding:.125rem .25rem}.medium:where(.astro-trhvi6st){font-size:var(--sl-text-sm);padding:.175rem .35rem}.large:where(.astro-trhvi6st){font-size:var(--sl-text-base);padding:.225rem .45rem}.sl-markdown-content :is(h1,h2,h3,h4,h5,h6) .sl-badge:where(.astro-trhvi6st){vertical-align:middle}}
+</style><script type="module" src="/sitehub/_astro/page.cNngjUgL.js"></script></head><body class="astro-g6zzkhcc"><a class="sl-skip-link astro-tjnejz4p" href="#_top">跳转到内容</a><div class="page sl-flex astro-2jchsdje"><header class="header astro-2jchsdje"><div class="header astro-gn2v3d7w"><div class="title-wrapper sl-flex astro-gn2v3d7w"><a href="/sitehub/" class="site-title sl-flex astro-yb2dqhcy"><span class="astro-yb2dqhcy" translate="no">sitehub 开发文档</span></a></div><div class="sl-flex print:hidden astro-gn2v3d7w"><site-search class="astro-gn2v3d7w astro-ip3lkf46" data-translations="{&quot;placeholder&quot;:&quot;搜索&quot;}"><button data-open-modal disabled aria-label="搜索" aria-keyshortcuts="Control+K" class="astro-ip3lkf46"><svg aria-hidden="true" class="astro-ip3lkf46 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-ip3lkf46" aria-hidden="true">搜索</span><kbd class="sl-hidden md:sl-flex astro-ip3lkf46" style="display: none;"><kbd class="astro-ip3lkf46">Ctrl</kbd><kbd class="astro-ip3lkf46">K</kbd></kbd></button><dialog style="padding:0" aria-label="搜索" class="astro-ip3lkf46"><div class="dialog-frame sl-flex astro-ip3lkf46"><button data-close-modal class="sl-flex md:sl-hidden astro-ip3lkf46">取消</button><div class="search-container astro-ip3lkf46"><div id="starlight__search" class="astro-ip3lkf46"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/sitehub/_astro/Search.astro_astro_type_script_index_0_lang.BggG477I.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-gn2v3d7w"><div class="sl-flex social-icons astro-gn2v3d7w"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-2jchsdje" aria-label="主要"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-lyzkuc72"><svg aria-hidden="true" class="open-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-lyzkuc72">菜单</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-2jchsdje"><div class="sidebar-content sl-flex astro-2jchsdje"><sl-sidebar-state-persist data-hash="16gmcf1" class="astro-kks6h4n2"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">首页</span></a></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">设计讲解</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/design/overview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">sitehub 是什么</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/model/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">站点与分区模型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/pipeline/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布流水线</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/adapters/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容适配器</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/indexing/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索索引是怎么建出来的</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">聚合搜索与索引代次</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/agent/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容生成与 Agent 入口</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/hosting/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">托管与 Host 路由</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/auth/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">鉴权与 token scope</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/local-preview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">本地预览与 dev 模式</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/operations/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">部署形态与运维</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">使用指南</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/guide/agents/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">For Agents</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/cli/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">CLI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/contributing-ci/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">贡献代码与 CI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/git-sync/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">Git 同步</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/mcp/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">MCP</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/publish/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布一个站点</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/rest/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">REST API 概览</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-system/" aria-current="page" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">设计规范</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/roadmap/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">路线图</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/storybook/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">组件目录</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/api-docs/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">API 文档</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-prototypes/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">原型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">代码 Wiki</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/openwiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">图谱浏览</span></a></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-rkcehkxe"><div class="social-icons astro-rkcehkxe"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-2jchsdje"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-elbdqdnm"><aside class="right-sidebar-container print:hidden astro-elbdqdnm"><div class="right-sidebar astro-elbdqdnm"><div class="lg:sl-hidden astro-4t2w4ueg"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-lmjhyau7"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-lmjhyau7"><details id="starlight__mobile-toc" class="astro-lmjhyau7"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-lmjhyau7"><span class="toggle sl-flex astro-lmjhyau7">本页内容<svg aria-hidden="true" class="caret astro-lmjhyau7 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-lmjhyau7"></span></summary><div class="dropdown astro-lmjhyau7"><ul class="isMobile astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/sitehub/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-4t2w4ueg"><div class="sl-container astro-4t2w4ueg"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">本页内容</h2><ul class="astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li></ul></nav></starlight-toc><script type="module" src="/sitehub/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-elbdqdnm"><main data-pagefind-body class="astro-g6zzkhcc" lang="zh-CN" dir="ltr"><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><h1 id="_top" class="astro-e75xqx4o">设计规范</h1></div></div><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><div class="sl-markdown-content"><p>正文直接渲染仓库根 DESIGN.md，不维护第二份。令牌以 @ui-kit/tokens 的 defaultTokens 为唯一来源。</p><p><a href="/sitehub/design.md">读取原始 design.md</a> · <a href="/sitehub/storybook/?path=/docs/基础-tokens--docs" target="_blank" rel="noopener">查看浅深色令牌样例</a></p><h2 id="overview">Overview</h2>
+<p>sitehub 是自托管的开发文档平台：托管各项目的文档站，提供跨站聚合搜索与给 Agent 的读取入口。门户的视觉方向一句话：
+<strong>门户读起来像一份按地址排列的站点索引，搜索读起来像书后的索引。</strong> 不做营销页，不做卡片墙。</p>
+<ul>
+<li><strong>唯一的辨识点</strong>：站点目录左列是<strong>右对齐的站点名</strong>，所有名字结束在同一条竖线上，竖线右边的列头是站点基础域名，从左往右读就是站点地址。
+子域名是 sitehub 的身份，所以把它做成版式本身。其他地方一律安静。</li>
+<li><strong>大面积只有 canvas / surface 与 fg</strong>：primary 只用于主按钮、当前位置和焦点；success / warning / danger 只做状态点和提示。</li>
+<li><strong>搜索是核心交互</strong>：首页首屏就是搜索框（标签里写可搜范围，例如「在 6 个站点、267 篇文档里搜索」）；任意页 <code>/</code> 或 <code>Ctrl+K</code>（⌘K）聚焦；结果页实时更新，键盘可以走完全程。</li>
+<li><strong>等宽字体只给真实的标识符</strong>：站点名、地址、revision、路径、代码。不用于小标签。</li>
+</ul>
+<p>工程约定：</p>
+<ul>
+<li><strong>设计档位：标准档</strong>（project-standards「设计档位」）。理由：门户运行时可切换主题预设与深浅色，颜色、字体、字号阶梯、圆角、控件高度都是 token（ui-kit 主题契约的 <code>--ui-*</code>）；
+间距、阴影、字重、z-index 不是 token（ui-kit 契约没有），用法在「Layout」「Elevation &amp; Depth」里约定。组件开始给第二个产品复用时再考虑升到完整档，并先在 ui-kit 补契约。</li>
+<li><strong>唯一来源</strong>：<code>@ui-kit/tokens</code> 的 <code>defaultTokens</code>（默认预设 <code>ui-kit</code>）。本文件 front matter 由脚本从它生成并由测试核对；部署预设（如 <code>duty-desk</code>）是另一份 <code>ThemeTokens</code>，
+由服务端渲染进 <code>/themes.css</code>，只换取值不换名字。<strong>本文件只描述默认预设</strong>，其他预设见「Colors」末尾。</li>
+<li><strong>token 名</strong>：front matter 的 token 名就是 CSS 变量名去掉 <code>--</code>，例如 <code>ui-fg-2</code> → <code>var(--ui-fg-2)</code>，<code>ui-text-meta</code> → <code>var(--ui-text-meta)</code>，<code>ui-radius-panel</code> → <code>var(--ui-radius-panel)</code>；<code>primary</code> 是 lint 要求的别名，指向 <code>ui-primary</code>。</li>
+<li><strong>组件库</strong>：<code>@sitehub/ui</code>（<code>packages/ui</code>），样式沿用评审过的原型类名（BEM），只读 <code>--ui-*</code> 与少量派生变量。组件的「什么时候用」写在各组件的 JSDoc 里，在 Storybook 组件目录查看。</li>
+<li><strong>给 agent 的读取顺序</strong>：front matter 里的 <code>{colors.x}</code> 引用先解析成实际值；间距刻度、断点、控件高度在「Layout」正文里，不在 token 中，不要用默认值替代；禁止项以「Do's and Don'ts」为准。</li>
+</ul>
+<h2 id="colors">Colors</h2>
+<p>12 个契约色，深浅两套。页面不引入任何新颜色值；需要浅一级的底色时，用 <code>color-mix()</code> 从契约色派生。</p>
+<table>
+<thead>
+<tr>
+<th>token</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui-canvas</code></td>
+<td>页面底色；标签底色</td>
+</tr>
+<tr>
+<td><code>ui-surface</code></td>
+<td>面板、输入框、弹出层</td>
+</tr>
+<tr>
+<td><code>ui-fg</code></td>
+<td>正文、标题、标识符</td>
+</tr>
+<tr>
+<td><code>ui-fg-2</code></td>
+<td>次要文字：说明、计数、状态文字、元信息</td>
+</tr>
+<tr>
+<td><code>ui-fg-3</code></td>
+<td><strong>只用于非文字细节</strong>：时间线空心点、分隔箭头。不做文字色（对比度不足）</td>
+</tr>
+<tr>
+<td><code>ui-line</code></td>
+<td>面板描边、控件描边</td>
+</tr>
+<tr>
+<td><code>ui-line-2</code></td>
+<td>面板内行与行之间的细线</td>
+</tr>
+<tr>
+<td><code>ui-primary</code></td>
+<td>主按钮底色、当前导航下划线、焦点环、选中的分段</td>
+</tr>
+<tr>
+<td><code>ui-on-primary</code></td>
+<td>primary 底上的文字</td>
+</tr>
+<tr>
+<td><code>ui-success</code></td>
+<td>「已索引」实心点</td>
+</tr>
+<tr>
+<td><code>ui-warning</code></td>
+<td><strong>只做标记</strong>：搜索高亮的荧光笔底（实际用 <code>--marker</code>，即 30% 混入底色，front matter 的 <code>search-mark</code> 只表示来源色）、「索引中」空心环。不做正文文字色</td>
+</tr>
+<tr>
+<td><code>ui-danger</code></td>
+<td>「索引失败」菱形与失败文字、错误提示的左边框与图标</td>
+</tr>
+</tbody>
+</table>
+<p>派生色（定义在组件库 <code>base.css</code>，项目私有）：</p>
+<table>
+<thead>
+<tr>
+<th>变量</th>
+<th>算法</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--hover</code></td>
+<td><code>ui-fg</code> 少量混入 <code>ui-surface</code></td>
+<td>行与按钮的悬停底</td>
+</tr>
+<tr>
+<td><code>--selected</code></td>
+<td><code>ui-primary</code> 少量混入 <code>ui-surface</code></td>
+<td>键盘选中的结果行</td>
+</tr>
+<tr>
+<td><code>--marker</code></td>
+<td><code>ui-warning</code> 30% 混入底色</td>
+<td><code>&lt;mark&gt;</code> 荧光笔底</td>
+</tr>
+<tr>
+<td><code>--link</code></td>
+<td><code>ui-primary</code> 向 <code>ui-fg</code> 偏 15%</td>
+<td>链接文字：默认预设浅色的 primary 在 canvas 上只有 4.2:1，偏移后各组合不低于 5:1</td>
+</tr>
+</tbody>
+</table>
+<p>深色（默认预设）：canvas <code>#0D1117</code>、surface <code>#151B23</code>、fg <code>#F0F6FC</code>、fg2 <code>#9198A1</code>、fg3 <code>#656C76</code>、line <code>#3D444D</code>、line2 <code>#2A313C</code>、
+primary <code>#4493F8</code>、onPrimary <code>#0D1117</code>、success <code>#3FB950</code>、warning <code>#D29922</code>、danger <code>#F85149</code>。深色只换颜色，其他 token 不变。</p>
+<p>其他预设：部署配置可以增加预设（例如 <code>duty-desk</code>「值班台」：灰绿纸面、石板墨，<strong>primary 是墨色</strong>），由服务端校验并渲染。规则不变：
+链接一律带下划线（primary 可能是非彩色，不能只靠颜色区分链接）；warning 只做标记。</p>
+<h2 id="typography">Typography</h2>
+<p>只用契约的 7 档字号与各自的行高（<code>--ui-text-&lt;档&gt;</code> 与 <code>--ui-text-&lt;档&gt;--line-height</code>）。</p>
+<table>
+<thead>
+<tr>
+<th>档</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>caption</code> 12</td>
+<td>标签、徽标、键帽、列头</td>
+</tr>
+<tr>
+<td><code>meta</code> 13</td>
+<td>元信息、计数、面包屑、状态文字、代码片段</td>
+</tr>
+<tr>
+<td><code>body</code> 14</td>
+<td>正文、按钮、表格</td>
+</tr>
+<tr>
+<td><code>item</code> 15</td>
+<td>列表项标题（站点标题、搜索结果标题）、大搜索框输入</td>
+</tr>
+<tr>
+<td><code>title</code> 18</td>
+<td>区块标题</td>
+</tr>
+<tr>
+<td><code>page</code> 22</td>
+<td>页面标题</td>
+</tr>
+<tr>
+<td><code>metric</code> 30</td>
+<td>保留，门户当前不用</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>字体只引用系统字体栈，不打包字体文件；中文与拉丁共用 <code>ui-font-text</code>。等宽 <code>ui-font-mono</code> 只给标识符，字号随所在档位。</li>
+<li>字重：常规 400，强调 600（标题、当前项、结论句）。存量里有 500 与 650，新代码不要再引入新的字重值。</li>
+<li>唯一例外：手机上的搜索框字号写成 <code>max(16px, var(--ui-text-item))</code>，因为 iOS 在聚焦小于 16px 的输入框时会放大页面（代码里有 <code>design-literal-ok</code> 注释）。</li>
+</ul>
+<h2 id="layout">Layout</h2>
+<ul>
+<li>内容宽度：门户与搜索页最宽 1200px；站点页与 Agent 页的正文列 760–880px；长文本行宽 60–76ch。</li>
+<li>间距刻度（不是 token，约定取值）：<code>2 4 6 8 10 12 16 20 24 32 40</code>（px）。行内元素用 4–8，面板内边距 12–16，区块之间 24–32。新代码只用这些值。</li>
+<li>控件尺寸由控件高度推出：按钮与小搜索框 <code>--ui-control-base</code>；触控目标与大搜索框 <code>--ui-control-touch</code> 加上 12px；顶栏高度 <code>--ui-control-base</code> 加上 24px。切换预设时（例如值班台控件高度 36），整套尺寸跟着变。</li>
+<li>断点：720px（手机：导航换到第二行、筛选折叠、表格堆叠、触控目标 44px），以及 960 / 1080px（侧栏收起）。页面不出现横向滚动。</li>
+</ul>
+<h2 id="elevation--depth">Elevation &amp; Depth</h2>
+<ul>
+<li>层级靠<strong>面板与细线</strong>表达，不靠阴影：一个面板（surface + line 描边 + panel 圆角）里排行，行间用 line2 细线分隔。</li>
+<li><strong>只有弹出层有阴影</strong>：外观菜单、设置菜单、斜杠命令菜单、补全列表、语法帮助卡，统一用 <code>0 8px 24px</code> 加上 <code>color-mix(ui-fg 14%)</code>。</li>
+<li>焦点环：2px primary 描边，2px 偏移。键盘选中的结果行整行加 <code>--selected</code> 底色。</li>
+<li>z-index 只用两层：弹出层 10，「跳到正文」链接 20。</li>
+</ul>
+<h2 id="shapes">Shapes</h2>
+<ul>
+<li>圆角按层级取：面板 <code>ui-radius-panel</code>（8），控件 <code>ui-radius-control</code>（6），标签、徽标、键帽这类小件 <code>ui-radius-sm</code>（4）。</li>
+<li>状态点：已索引是实心圆，索引中是空心环，失败是菱形。<strong>形状不同，并且都带文字</strong>，不只靠颜色区分。</li>
+<li>发布历史是真实的时间序列，用竖线把节点串起来；其他列表都不编号。</li>
+</ul>
+<h2 id="components">Components</h2>
+<p>组件、props 与用法以组件目录（Storybook，sitehub-dev 的 <code>/storybook/</code>）为准。这里只写跨组件的选择规则：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>用</th>
+<th>不用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>提示与错误</td>
+<td><code>Callout</code>（按 tone 区分）</td>
+<td>手写 <code>.callout</code> 结构</td>
+</tr>
+<tr>
+<td>列表为空 / 加载中 / 请求失败</td>
+<td><code>EmptyState</code> / <code>LoadingState</code> / <code>QueryError</code></td>
+<td>散写的 <code>&lt;p className="meta"&gt;</code></td>
+</tr>
+<tr>
+<td>站内链接</td>
+<td><code>UiLink</code>（以及接收 <code>href</code> 的组件）</td>
+<td>直接写 <code>&lt;a&gt;</code> 指向门户路由</td>
+</tr>
+<tr>
+<td>一个可复制的值 / 一组</td>
+<td><code>CopyField</code> / <code>CopyList</code></td>
+<td>自己拼按钮和剪贴板逻辑</td>
+</tr>
+<tr>
+<td>互斥选项</td>
+<td><code>SegmentedControl</code></td>
+<td>单选框组</td>
+</tr>
+<tr>
+<td>并列面板切换</td>
+<td><code>Tabs</code></td>
+<td>SegmentedControl 加手动显示隐藏</td>
+</tr>
+<tr>
+<td>搜索范围（项目 / 站点）</td>
+<td><code>ScopeBar</code> 加 <code>QueryInput</code> 标签（同一份状态）</td>
+<td>另做一套筛选状态</td>
+</tr>
+<tr>
+<td>版本号</td>
+<td><code>RevisionLabel</code></td>
+<td>手写 <code>revision || id.slice(0, 8)</code></td>
+</tr>
+<tr>
+<td>表单里的文本输入</td>
+<td><code>TextField</code>（标签、说明、错误关联），外框用 <code>FormLayout</code> / <code>FormSection</code> / <code>FormActions</code></td>
+<td>裸 <code>&lt;input&gt;</code> 加手写错误段落</td>
+</tr>
+<tr>
+<td>破坏性操作前确认</td>
+<td><code>ConfirmDialog</code>（删除站点加 <code>confirmText</code> 要求输入站点名）</td>
+<td><code>window.confirm</code>、自写弹层</td>
+</tr>
+<tr>
+<td>操作结果的即时反馈</td>
+<td><code>useToast().push()</code>（外壳放一次 <code>ToastProvider</code>）；需要持续展示的错误用 <code>Callout</code></td>
+<td>页面各自写临时提示条</td>
+</tr>
+</tbody>
+</table>
+<h2 id="dos-and-donts">Do's and Don'ts</h2>
+<ul>
+<li><strong>Do</strong> 先问「这是标识符吗」：是就用等宽，不是就用正文字体。</li>
+<li><strong>Do</strong> 让状态同时有形状与文字；让链接带下划线。</li>
+<li><strong>Do</strong> 派生色从契约色用 <code>color-mix()</code> 算；尺寸从 <code>--ui-control-*</code> 用 <code>calc()</code> 算。</li>
+<li><strong>Don't</strong> 做圆角卡片网格加同款灰阴影；站点用行，不用卡片。</li>
+<li><strong>Don't</strong> 用全大写眉标、<code>A · B · C</code> 元信息串、按钮后缀箭头、编号标记 01/02/03。</li>
+<li><strong>Don't</strong> 做「大数字加小标签」的英雄区；数字只出现在搜索框标签这类真正需要的地方。</li>
+<li><strong>Don't</strong> 加入场动效（淡入、上滑）；只保留回应操作的状态变化，例如复制后显示「已复制」、切换主题即时生效。<code>prefers-reduced-motion</code> 时关闭过渡。</li>
+<li><strong>Don't</strong> 把 warning 或 fg3 用作文字颜色。</li>
+</ul>
+<h2 id="已知问题">已知问题</h2>
+<ul>
+<li>值班台预设的 <code>typeScale.meta</code> 是 12.5px，与 caption 12px 只差 0.5px，不符合「字号取整数、相邻档至少差 1px」（project-standards）。调整部署预设的取值需要负责人决定。</li>
+</ul>
+<h2>依据</h2><p><code>DESIGN.md</code>、<code>packages/ui/src/Tokens.mdx</code>、<code>scripts/design-md.mjs</code></p></div><footer class="sl-flex astro-daycgbbn"><div class="meta sl-flex astro-daycgbbn"></div><div class="pagination-links print:hidden astro-hzh3sorb" dir="ltr"><a href="/sitehub/guide/search/" rel="prev" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-hzh3sorb">上一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">搜索</span></span></a><a href="/sitehub/roadmap/" rel="next" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-hzh3sorb">下一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">路线图</span></span></a></div></footer></div></div></main></div></div></div></div><script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body></html>

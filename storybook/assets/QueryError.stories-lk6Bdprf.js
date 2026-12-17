@@ -1,0 +1,6 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./jsx-runtime-DeHZSEgm.js";import{n,t as r}from"./messages-Dfh3c-nA.js";import{n as i,t as a}from"./Callout-D7cZDBZF.js";function o({children:e=c.retryHint,...t}){return(0,s.jsx)(a,{...t,children:e})}var s,c;function l(){return(l=e((()=>{r(),i(),s=t(),c=n.state,o.__docgenInfo={description:`异步查询失败时显示恢复提示；不用于表单校验（改用字段级提示）。
+@experimental`,methods:[],displayName:`QueryError`,props:{title:{required:!0,tsType:{name:`string`},description:`失败摘要。`},children:{required:!1,tsType:{name:`ReactNode`},description:`恢复建议。`,defaultValue:{value:`'请稍后刷新重试。'`,computed:!1}}},composes:[`Omit`]}})))()}var u,d,f,p;function m(){return(m=e((()=>{l(),u={title:`反馈/QueryError`,component:o,args:{title:`加载失败`}},d={},f={args:{children:`服务暂不可用，站点照常访问。`}},p=[`Default`,`Unavailable`],d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`{}`,...d.parameters?.docs?.source}}},f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`{
+  args: {
+    children: '服务暂不可用，站点照常访问。'
+  }
+}`,...f.parameters?.docs?.source}}}})))()}m();export{d as Default,f as Unavailable,p as __namedExportsOrder,u as default};

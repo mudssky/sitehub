@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-preset="ui-kit" data-default-preset="ui-kit">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Agent 接入 - sitehub</title>
+    <script>
+      /* 首帧主题（服务端内联）：读浏览器偏好，缺省用部署默认预设与系统明暗，在首次绘制前写到 <html> 上 */
+      (function () {
+        var d = document.documentElement, presets = ["ui-kit", "duty-desk"];
+        try {
+          var p = localStorage.getItem("sitehub:preset"), m = localStorage.getItem("sitehub:mode");
+          if (presets.indexOf(p) < 0) p = d.getAttribute("data-default-preset");
+          if (m !== "light" && m !== "dark") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          d.setAttribute("data-theme-preset", p);
+          d.setAttribute("data-theme", m);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/theme.css">
+    <link rel="stylesheet" href="assets/app.css">
+    <script src="assets/data.js" defer></script>
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-page="agents">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <a class="brand" href="index.html">
+          <svg class="brand__mark icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-logo"/></svg>
+          <span class="brand__name">sitehub</span>
+          <span class="brand__host">docs.example.internal</span>
+        </a>
+        <nav class="mainnav" aria-label="主导航">
+          <a href="index.html">站点</a>
+          <a href="search.html">搜索</a>
+          <a href="agents.html" aria-current="page">Agent 接入</a>
+        </nav>
+        <div class="topbar__end">
+          <form class="topsearch" action="search.html" role="search">
+            <div class="searchbox">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="visually-hidden" for="top-q">搜索全部站点</label>
+              <input id="top-q" name="q" type="search" autocomplete="off" placeholder="搜索全部站点" data-search-input>
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+          </form>
+          <div class="theme-menu" data-theme-menu>
+            <button type="button" class="btn btn--quiet" aria-expanded="false" aria-controls="theme-panel">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-contrast"/></svg><span>外观</span>
+            </button>
+            <div class="theme-panel" id="theme-panel" role="group" aria-label="外观" hidden></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <article class="doc">
+        <h1 class="h-page">Agent 接入</h1>
+        <p class="doc__lede">sitehub 在每次发布时把站点内容整理成去掉页面外壳的 Markdown。Agent 可以通过 MCP 搜索和读取，也可以直接读 llms.txt。读取公开，不需要 token。</p>
+
+        <section aria-labelledby="mcp-title">
+          <h2 id="mcp-title">MCP 地址</h2>
+          <p>Streamable HTTP，只读。所有站点共用这一个地址，用工具参数限定站点或分区。</p>
+          <div data-mcp-url></div>
+        </section>
+
+        <section aria-labelledby="client-title">
+          <h2 id="client-title">在客户端里添加</h2>
+          <div class="tabs" data-tabs>
+            <div class="tablist" role="tablist" aria-label="客户端">
+              <button type="button" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="true">Claude Code</button>
+              <button type="button" role="tab" id="tab-codex" aria-controls="panel-codex" aria-selected="false" tabindex="-1">Codex</button>
+              <button type="button" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" tabindex="-1">Cursor</button>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="panel-claude" aria-labelledby="tab-claude">
+              <p>命令行添加到当前用户：</p>
+              <div class="snippet" data-copyable><div class="snippet__head"><span>终端</span></div><pre><code>claude mcp add --transport http --scope user sitehub https://docs.example.internal/mcp</code></pre></div>
+              <p>或者写进项目根目录，团队共用：</p>
+              <div class="snippet" data-copyable><div class="snippet__head"><code>.mcp.json</code></div><pre><code>{
+  "mcpServers": {
+    "sitehub": {
+      "type": "http",
+      "url": "https://docs.example.internal/mcp"
+    }
+  }
+}</code></pre></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="panel-codex" aria-labelledby="tab-codex" hidden>
+              <p>命令行添加：</p>
+              <div class="snippet" data-copyable><div class="snippet__head"><span>终端</span></div><pre><code>codex mcp add sitehub --url https://docs.example.internal/mcp</code></pre></div>
+              <p>或者直接编辑配置：</p>
+              <div class="snippet" data-copyable><div class="snippet__head"><code>~/.codex/config.toml</code></div><pre><code>[mcp_servers.sitehub]
+url = "https://docs.example.internal/mcp"</code></pre></div>
+            </div>
+            <div class="tabpanel" role="tabpanel" id="panel-cursor" aria-labelledby="tab-cursor" hidden>
+              <p>写进项目的 <code>.cursor/mcp.json</code>，或全局的 <code>~/.cursor/mcp.json</code>：</p>
+              <div class="snippet" data-copyable><div class="snippet__head"><code>.cursor/mcp.json</code></div><pre><code>{
+  "mcpServers": {
+    "sitehub": {
+      "url": "https://docs.example.internal/mcp"
+    }
+  }
+}</code></pre></div>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="tools-title">
+          <h2 id="tools-title">工具</h2>
+          <p>工具与下面的三层 llms.txt 一一对应：先看目录，再看清单，最后读页面；不确定在哪时直接搜索。</p>
+          <div class="panel">
+            <table class="table table--stack tooltable">
+              <thead><tr><th scope="col">工具</th><th scope="col">参数</th><th scope="col">返回</th></tr></thead>
+              <tbody>
+                <tr><td><code>list_sites</code></td><td><code>tag?</code></td><td>全部站点及其分区（名称、类型、描述），对应总目录</td></tr>
+                <tr><td><code>site_overview</code></td><td><code>site</code></td><td>一个站点的分区目录，对应站点 llms.txt</td></tr>
+                <tr><td><code>section_overview</code></td><td><code>site, section</code></td><td>一个分区的清单：页面、组件或接口，对应分区 llms.txt</td></tr>
+                <tr><td><code>search_docs</code></td><td><code>query, site?, section?, type?, kind?, limit?</code></td><td>跨站搜索，返回层级与片段；<code>type</code>（starlight、storybook、openapi、html）可以跨站点只搜组件或只搜接口</td></tr>
+                <tr><td><code>read_page</code></td><td><code>site, path</code></td><td>一页的 Markdown 正文</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="hint-title">
+          <h2 id="hint-title">写进 AGENTS.md</h2>
+          <p>让 Agent 在动手前先查一遍，避免重复造组件和接口：</p>
+          <div class="snippet snippet--wrap" data-copyable><div class="snippet__head"><code>AGENTS.md</code></div><pre><code>## 先查现成的
+- 写新组件、新接口或新的设计规则前，先用 sitehub MCP 查一遍：
+  组件用 search_docs 加 type=storybook，接口加 type=openapi；
+  要挑组件时先用 section_overview 读该站点组件目录的清单。
+- 找到后用 read_page 读完整说明，优先复用；确实不合适再新写，并在说明里写原因。</code></pre></div>
+        </section>
+
+        <section aria-labelledby="llms-title">
+          <h2 id="llms-title">llms.txt</h2>
+          <p>不接 MCP 也能读。llms.txt 分三层，每层只做一件事，Agent 按需往下读，不会一次拿到整站内容。内容随发布生成，回滚时一起回到旧版本。</p>
+          <div class="panel">
+            <table class="table table--stack layertable">
+              <thead><tr><th scope="col">层</th><th scope="col">地址</th><th scope="col">内容</th></tr></thead>
+              <tbody>
+                <tr><td>总目录</td><td><code>docs.example.internal/llms.txt</code></td><td>只列站点：标题、一句话描述、站点地址、站点 llms.txt；附 MCP 地址</td></tr>
+                <tr><td>站点目录</td><td><code>&lt;site&gt;.docs.example.internal/llms.txt</code></td><td>只列分区：标题、类型、描述、分区 llms.txt。站点只有一个分区时直接给出该分区的清单</td></tr>
+                <tr><td>分区清单</td><td><code>&lt;site&gt;.docs.example.internal/&lt;分区路径&gt;llms.txt</code></td><td>按类型生成：文档是页面列表，Storybook 是组件清单，OpenAPI 是规范地址加接口清单</td></tr>
+                <tr><td>页面</td><td><code>&lt;site&gt;.docs.example.internal/&lt;页面路径&gt;.md</code></td><td>去掉页面外壳的 Markdown；目录式地址加 <code>index.html.md</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div data-llms-global></div>
+          <div class="snippet snippet--wrap"><div class="snippet__head"><span><code>docs.example.internal/llms.txt</code> 现在的内容</span></div><pre><code data-llms-preview></code></pre></div>
+
+          <h3 class="h-section">往下一层看：lifeops-dev</h3>
+          <p>lifeops-dev 有三个分区，站点目录只列分区，每个分区的清单按类型生成。</p>
+          <div class="tabs" data-tabs data-llms-examples></div>
+          <p class="meta">分区还可以提供 <code>llms-full.txt</code>（该分区全部 Markdown 拼接），超过 2 MiB 时不生成。</p>
+        </section>
+      </article>
+    </main>
+    <footer class="foot">
+      <div class="wrap">
+        <span>sitehub 原型</span>
+        <a href="agents.html">Agent 接入</a>
+        <a href="https://docs.example.internal/llms.txt">llms.txt</a>
+        <a href="404.html">未知站点示例</a>
+      </div>
+    </footer>
+  <script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body>
+</html>

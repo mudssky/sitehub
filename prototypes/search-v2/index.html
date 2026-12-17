@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-preset="ui-kit" data-default-preset="ui-kit">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>sitehub</title>
+    <script>
+      /* 首帧主题（服务端内联）：读浏览器偏好，缺省用部署默认预设与系统明暗，在首次绘制前写到 <html> 上 */
+      (function () {
+        var d = document.documentElement, presets = ["ui-kit", "duty-desk"];
+        try {
+          var p = localStorage.getItem("sitehub:preset"), m = localStorage.getItem("sitehub:mode");
+          if (presets.indexOf(p) < 0) p = d.getAttribute("data-default-preset");
+          if (m !== "light" && m !== "dark") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          d.setAttribute("data-theme-preset", p);
+          d.setAttribute("data-theme", m);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/theme.css">
+    <link rel="stylesheet" href="assets/app.css">
+    <link rel="stylesheet" href="assets/search-ui.css">
+    <script src="assets/data.js" defer></script>
+    <script src="assets/search-ui.js" defer></script>
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body data-page="portal">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <a class="brand" href="index.html">
+          <svg class="brand__mark icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#i-logo"/></svg>
+          <span class="brand__name">sitehub</span>
+          <span class="brand__host">docs.example.internal</span>
+        </a>
+        <nav class="mainnav" aria-label="主导航">
+          <a href="index.html" aria-current="page">站点</a>
+          <a href="search.html">搜索</a>
+          <a href="agents.html">Agent 接入</a>
+        </nav>
+        <div class="topbar__end">
+          <div class="theme-menu" data-theme-menu>
+            <button type="button" class="btn btn--quiet" aria-expanded="false" aria-controls="theme-panel">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-contrast"/></svg><span>外观</span>
+            </button>
+            <div class="theme-panel" id="theme-panel" role="group" aria-label="外观" hidden></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <h1 class="visually-hidden">sitehub：站点目录与聚合搜索</h1>
+      <section class="finder">
+        <form action="search.html" role="search">
+          <label class="finder__label" for="q">在 <strong data-stat="sites">6</strong> 个站点、<strong data-stat="docs">0</strong> 篇文档里搜索</label>
+          <div class="searchbox searchbox--lg">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-search"/></svg>
+            <input id="q" name="q" type="search" autocomplete="off" placeholder="页面、组件名或接口路径" data-search-input>
+            <kbd aria-hidden="true">/</kbd>
+          </div>
+        </form>
+        <p class="finder__try">试试
+          <a href="search.html?q=Button">Button</a>
+          <a href="search.html?q=主题">主题</a>
+          <a href="search.html?q=releases">releases</a>
+          <a href="search.html?q=token">token</a>
+        </p>
+      </section>
+      <div class="portal">
+        <section aria-labelledby="dir-title">
+          <div class="dirhead">
+            <h2 class="h-section" id="dir-title">站点</h2>
+            <span class="dirhead__count"><span data-stat="shown">6</span> 个</span>
+            <div class="dirhead__tools" data-dir-tools></div>
+          </div>
+          <p class="dirlegend" data-dir-legend></p>
+          <div data-directory></div>
+        </section>
+        <aside class="side" aria-label="接入与动态">
+          <section class="side__block" aria-labelledby="side-agent">
+            <h2 class="h-section" id="side-agent">给 Agent 用</h2>
+            <p>MCP 与 llms.txt 读取公开，不需要 token。</p>
+            <div class="side__block" data-agent-quick></div>
+            <p><a href="agents.html">查看 Claude Code、Codex、Cursor 的配置</a></p>
+          </section>
+          <section class="side__block" aria-labelledby="side-feed">
+            <h2 class="h-section" id="side-feed">最近发布</h2>
+            <ol class="feed" data-feed></ol>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <footer class="foot">
+      <div class="wrap">
+        <span>sitehub 原型 v2（搜索新组件）</span>
+        <a href="agents.html">Agent 接入</a>
+        <a href="https://docs.example.internal/llms.txt">llms.txt</a>
+        <a href="404.html">未知站点示例</a>
+      </div>
+    </footer>
+  <script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body>
+</html>

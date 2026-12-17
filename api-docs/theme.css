@@ -1,0 +1,40 @@
+/* 从 @ui-kit/tokens defaultTokens 生成，请勿手改。 */
+
+:root {
+  --scalar-font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --scalar-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  --scalar-radius: 4px;
+}
+
+.light-mode {
+  color-scheme: light;
+  --scalar-background-1: #F4F5F7;
+  --scalar-background-2: #FFFFFF;
+  --scalar-background-3: #E6EAEF;
+  --scalar-sidebar-background-1: #FFFFFF;
+  --scalar-color-1: #1F2328;
+  --scalar-color-2: #59636E;
+  --scalar-color-3: #818B98;
+  --scalar-border-color: #D1D9E0;
+  --scalar-color-accent: #1F6FEB;
+  --scalar-color-green: #1A7F37;
+  --scalar-color-red: #CF222E;
+  --scalar-color-yellow: #9A6700;
+}
+
+.dark-mode {
+  color-scheme: dark;
+  --scalar-background-1: #0D1117;
+  --scalar-background-2: #151B23;
+  --scalar-background-3: #2A313C;
+  --scalar-sidebar-background-1: #151B23;
+  --scalar-color-1: #F0F6FC;
+  --scalar-color-2: #9198A1;
+  --scalar-color-3: #656C76;
+  --scalar-border-color: #3D444D;
+  --scalar-color-accent: #4493F8;
+  --scalar-color-green: #3FB950;
+  --scalar-color-red: #F85149;
+  --scalar-color-yellow: #D29922;
+}
+

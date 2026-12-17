@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-g6zzkhcc"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>聚合搜索与索引代次 | sitehub 开发文档</title><link rel="shortcut icon" href="/sitehub/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="聚合搜索与索引代次"/><meta property="og:type" content="article"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="理解稳定逻辑身份、物理索引代次、成功快照、析取分面与精确统计。"/><meta property="og:site_name" content="sitehub 开发文档"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="理解稳定逻辑身份、物理索引代次、成功快照、析取分面与精确统计。"/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/sitehub/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/sitehub/_astro/middleware.BFD5dPE6.css"><style>@layer starlight.components{svg:where(.astro-y5oqdhas){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+@layer starlight.components{:root{--sl-badge-default-border:var(--sl-color-accent);--sl-badge-default-bg:var(--sl-color-accent-low);--sl-badge-default-text:#fff;--sl-badge-note-border:var(--sl-color-blue);--sl-badge-note-bg:var(--sl-color-blue-low);--sl-badge-note-text:#fff;--sl-badge-danger-border:var(--sl-color-red);--sl-badge-danger-bg:var(--sl-color-red-low);--sl-badge-danger-text:#fff;--sl-badge-success-border:var(--sl-color-green);--sl-badge-success-bg:var(--sl-color-green-low);--sl-badge-success-text:#fff;--sl-badge-caution-border:var(--sl-color-orange);--sl-badge-caution-bg:var(--sl-color-orange-low);--sl-badge-caution-text:#fff;--sl-badge-tip-border:var(--sl-color-purple);--sl-badge-tip-bg:var(--sl-color-purple-low);--sl-badge-tip-text:#fff}[data-theme=light]:root{--sl-badge-default-bg:var(--sl-color-accent-high);--sl-badge-note-bg:var(--sl-color-blue-high);--sl-badge-danger-bg:var(--sl-color-red-high);--sl-badge-success-bg:var(--sl-color-green-high);--sl-badge-caution-bg:var(--sl-color-orange-high);--sl-badge-tip-bg:var(--sl-color-purple-high)}.sl-badge:where(.astro-trhvi6st){border:1px solid var(--sl-color-border-badge);font-family:var(--sl-font-system-mono);color:var(--sl-color-text-badge);background-color:var(--sl-color-bg-badge);overflow-wrap:anywhere;border-radius:.25rem;line-height:normal;display:inline-block}.sidebar-content .sl-badge:where(.astro-trhvi6st){line-height:1;font-size:var(--sl-text-xs);padding:.125rem .375rem}.sidebar-content a[aria-current=page]>.sl-badge:where(.astro-trhvi6st){--sl-color-bg-badge:transparent;--sl-color-border-badge:currentColor;color:inherit}.default:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-default-bg);--sl-color-border-badge:var(--sl-badge-default-border);--sl-color-text-badge:var(--sl-badge-default-text)}.note:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-note-bg);--sl-color-border-badge:var(--sl-badge-note-border);--sl-color-text-badge:var(--sl-badge-note-text)}.danger:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-danger-bg);--sl-color-border-badge:var(--sl-badge-danger-border);--sl-color-text-badge:var(--sl-badge-danger-text)}.success:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-success-bg);--sl-color-border-badge:var(--sl-badge-success-border);--sl-color-text-badge:var(--sl-badge-success-text)}.tip:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-tip-bg);--sl-color-border-badge:var(--sl-badge-tip-border);--sl-color-text-badge:var(--sl-badge-tip-text)}.caution:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-caution-bg);--sl-color-border-badge:var(--sl-badge-caution-border);--sl-color-text-badge:var(--sl-badge-caution-text)}.small:where(.astro-trhvi6st){font-size:var(--sl-text-xs);padding:.125rem .25rem}.medium:where(.astro-trhvi6st){font-size:var(--sl-text-sm);padding:.175rem .35rem}.large:where(.astro-trhvi6st){font-size:var(--sl-text-base);padding:.225rem .45rem}.sl-markdown-content :is(h1,h2,h3,h4,h5,h6) .sl-badge:where(.astro-trhvi6st){vertical-align:middle}}
+</style><script type="module" src="/sitehub/_astro/page.cNngjUgL.js"></script></head><body class="astro-g6zzkhcc"><a class="sl-skip-link astro-tjnejz4p" href="#_top">跳转到内容</a><div class="page sl-flex astro-2jchsdje"><header class="header astro-2jchsdje"><div class="header astro-gn2v3d7w"><div class="title-wrapper sl-flex astro-gn2v3d7w"><a href="/sitehub/" class="site-title sl-flex astro-yb2dqhcy"><span class="astro-yb2dqhcy" translate="no">sitehub 开发文档</span></a></div><div class="sl-flex print:hidden astro-gn2v3d7w"><site-search class="astro-gn2v3d7w astro-ip3lkf46" data-translations="{&quot;placeholder&quot;:&quot;搜索&quot;}"><button data-open-modal disabled aria-label="搜索" aria-keyshortcuts="Control+K" class="astro-ip3lkf46"><svg aria-hidden="true" class="astro-ip3lkf46 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-ip3lkf46" aria-hidden="true">搜索</span><kbd class="sl-hidden md:sl-flex astro-ip3lkf46" style="display: none;"><kbd class="astro-ip3lkf46">Ctrl</kbd><kbd class="astro-ip3lkf46">K</kbd></kbd></button><dialog style="padding:0" aria-label="搜索" class="astro-ip3lkf46"><div class="dialog-frame sl-flex astro-ip3lkf46"><button data-close-modal class="sl-flex md:sl-hidden astro-ip3lkf46">取消</button><div class="search-container astro-ip3lkf46"><div id="starlight__search" class="astro-ip3lkf46"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/sitehub/_astro/Search.astro_astro_type_script_index_0_lang.BggG477I.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-gn2v3d7w"><div class="sl-flex social-icons astro-gn2v3d7w"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-2jchsdje" aria-label="主要"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-lyzkuc72"><svg aria-hidden="true" class="open-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-lyzkuc72">菜单</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-2jchsdje"><div class="sidebar-content sl-flex astro-2jchsdje"><sl-sidebar-state-persist data-hash="16gmcf1" class="astro-kks6h4n2"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">首页</span></a></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">设计讲解</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/design/overview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">sitehub 是什么</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/model/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">站点与分区模型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/pipeline/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布流水线</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/adapters/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容适配器</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/indexing/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索索引是怎么建出来的</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/search/" aria-current="page" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">聚合搜索与索引代次</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/agent/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容生成与 Agent 入口</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/hosting/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">托管与 Host 路由</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/auth/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">鉴权与 token scope</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/local-preview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">本地预览与 dev 模式</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/operations/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">部署形态与运维</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">使用指南</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/guide/agents/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">For Agents</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/cli/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">CLI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/contributing-ci/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">贡献代码与 CI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/git-sync/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">Git 同步</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/mcp/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">MCP</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/publish/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布一个站点</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/rest/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">REST API 概览</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-system/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">设计规范</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/roadmap/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">路线图</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/storybook/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">组件目录</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/api-docs/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">API 文档</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-prototypes/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">原型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">代码 Wiki</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/openwiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">图谱浏览</span></a></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-rkcehkxe"><div class="social-icons astro-rkcehkxe"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-2jchsdje"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-elbdqdnm"><aside class="right-sidebar-container print:hidden astro-elbdqdnm"><div class="right-sidebar astro-elbdqdnm"><div class="lg:sl-hidden astro-4t2w4ueg"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-lmjhyau7"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-lmjhyau7"><details id="starlight__mobile-toc" class="astro-lmjhyau7"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-lmjhyau7"><span class="toggle sl-flex astro-lmjhyau7">本页内容<svg aria-hidden="true" class="caret astro-lmjhyau7 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-lmjhyau7"></span></summary><div class="dropdown astro-lmjhyau7"><ul class="isMobile astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#逻辑-id-不等于远端主键" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">逻辑 ID 不等于远端主键</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#索引写入时序" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">索引写入时序</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#查询捕获一次成功快照" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">查询捕获一次成功快照</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#当前查询能力" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">当前查询能力</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#析取分面例子" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">析取分面例子</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#片段空正文与公开地址" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">片段、空正文与公开地址</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#错误与降级矩阵" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">错误与降级矩阵</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#常见误解" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">常见误解</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#依据" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">依据</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/sitehub/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-4t2w4ueg"><div class="sl-container astro-4t2w4ueg"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">本页内容</h2><ul class="astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#逻辑-id-不等于远端主键" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">逻辑 ID 不等于远端主键</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#索引写入时序" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">索引写入时序</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#查询捕获一次成功快照" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">查询捕获一次成功快照</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#当前查询能力" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">当前查询能力</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#析取分面例子" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">析取分面例子</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#片段空正文与公开地址" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">片段、空正文与公开地址</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#错误与降级矩阵" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">错误与降级矩阵</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#常见误解" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">常见误解</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#依据" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">依据</span></a></li></ul></nav></starlight-toc><script type="module" src="/sitehub/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-elbdqdnm"><main data-pagefind-body class="astro-g6zzkhcc" lang="zh-CN" dir="ltr"><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><h1 id="_top" class="astro-e75xqx4o">聚合搜索与索引代次</h1></div></div><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><div class="sl-markdown-content"><p>这一章回答：一个 Meilisearch 索引如何容纳所有站点，并在新版本失败或中断时完整保留旧搜索结果？结果、分面与统计如何保持同一个版本视图？公开身份切换规则统一见<a href="/sitehub/design/pipeline/#promotion">整链成功晋升</a>。
+上一章<a href="/sitehub/design/indexing/">索引构建</a>解释数据怎样写入；本章转向查询如何只读取已公开的完整代次。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="逻辑-id-不等于远端主键">逻辑 ID 不等于远端主键</h2><a class="sl-anchor-link" href="#逻辑-id-不等于远端主键"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “逻辑 ID 不等于远端主键”</span></a></div>
+<p>所有文档进入单个 <code dir="auto">documents</code> 索引，但不会用稳定 ID 直接覆盖旧版本。</p>
+<table>
+<thead>
+<tr>
+<th>身份</th>
+<th>构成</th>
+<th>稳定性与用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">logicalId</code></td>
+<td>site、section、path、anchor 的长度编码 SHA-1</td>
+<td>不含 release；对外 Hit.ID 使用它</td>
+</tr>
+<tr>
+<td><code dir="auto">generationKey</code></td>
+<td>site、release、Version 的长度编码 SHA-256</td>
+<td>选择具体处理成功代次</td>
+</tr>
+<tr>
+<td>物理 <code dir="auto">id</code></td>
+<td>上述三元组加 logicalId 的长度编码 SHA-256</td>
+<td>同一页面的新旧记录可同时存在</td>
+</tr>
+<tr>
+<td>完整 marker</td>
+<td>特定 generation 的 documentCount</td>
+<td>证明这一代次全部写入，含显式零文档</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>同一个逻辑页面 L</th>
+<th>物理记录</th>
+<th>是否可直接公开</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>release A，Version a1</td>
+<td>hash(site, A, a1, L)</td>
+<td>若为公开成功身份则参与查询</td>
+</tr>
+<tr>
+<td>A reindex，Version a2</td>
+<td>hash(site, A, a2, L)</td>
+<td>候选写完仍不能直接参与</td>
+</tr>
+<tr>
+<td>release B，Version b1</td>
+<td>hash(site, B, b1, L)</td>
+<td>必须由公开成功快照选择</td>
+</tr>
+</tbody>
+</table>
+<p>Version 是每轮生成的随机 nonce，不是 release UUID 或正文摘要。同 UUID 重处理也不会先覆盖旧正文。因此第二批写入失败时，第一批新文档不会挤掉原来的完整成功代次。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="索引写入时序">索引写入时序</h2><a class="sl-anchor-link" href="#索引写入时序"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “索引写入时序”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>SQLite / 本地</th>
+<th>Meilisearch</th>
+<th>安全意义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>登记本次 submission 意图</td>
+<td>尚未发送</td>
+<td>发送后丢响应仍有恢复证据</td>
+</tr>
+<tr>
+<td>2</td>
+<td>—</td>
+<td>Add 一批文档</td>
+<td>每批最多 1000 条或 16 MiB</td>
+</tr>
+<tr>
+<td>3</td>
+<td>保存 task UID</td>
+<td>返回受理 UID</td>
+<td>受理不等于执行成功</td>
+</tr>
+<tr>
+<td>4</td>
+<td>保留待完成状态</td>
+<td>等待同 UID 任务 succeeded</td>
+<td>拒绝失败、取消或身份不符</td>
+</tr>
+<tr>
+<td>5</td>
+<td>循环直到所有正文完成</td>
+<td>写完整 marker</td>
+<td>不以部分批次冒充完整</td>
+</tr>
+<tr>
+<td>6</td>
+<td>登记 indexed</td>
+<td>候选仍隔离</td>
+<td>Processor 成功不等于公开</td>
+</tr>
+<tr>
+<td>7</td>
+<td>由 release 完成公开身份切换</td>
+<td>按快照可选新 key</td>
+<td>规则见流水线章节</td>
+</tr>
+<tr>
+<td>8</td>
+<td>核对 retained、candidate、writer、query lease</td>
+<td>删除具体旧 key</td>
+<td>不按 releaseId 或 NOT IN 批量猜删</td>
+</tr>
+</tbody>
+</table>
+<p>远端受理状态不明或 task 历史缺失时，不能假定没有写入。系统保留 uncertain 墓碑并反复清理具体目标，以应对晚到写入。旧具体代次清理延期不应让健康查询永久不可用。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="查询捕获一次成功快照">查询捕获一次成功快照</h2><a class="sl-anchor-link" href="#查询捕获一次成功快照"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “查询捕获一次成功快照”</span></a></div>
+<p>REST 与 MCP 使用同一个 <code dir="auto">search.Service</code>。每次请求在一个 SQLite ReadTx 中取得所有站点的公开内容指针、成功 Version、metadata 和 indexed 身份，并登记内存 lease。主查询、分面和 stats 都在这份视图下完成，不各自重新选择 current。</p>
+<p>所有远端查询固定过滤 <code dir="auto">recordType=document</code> 和快照里的成功 generationKey。内部 marker、候选与无代次的旧记录不可见；返回后还会核对站点 origin、分区、类型和身份。lease 保护在途请求，避免旧代次在请求中途被退休。无公开站点或成功零文档时也要检查依赖，不能用空数组掩盖故障。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="当前查询能力">当前查询能力</h2><a class="sl-anchor-link" href="#当前查询能力"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “当前查询能力”</span></a></div>
+<p>当前实现已经支持结构化语法和 tag 硬范围，不再只有关键词：</p>
+<table>
+<thead>
+<tr>
+<th>选择</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">site:demo</code>、<code dir="auto">tag:frontend</code>、<code dir="auto">type:starlight</code>、<code dir="auto">kind:page</code></td>
+<td>查询内筛选；同字段多选 OR、字段间 AND</td>
+</tr>
+<tr>
+<td><code dir="auto">section:/guide/</code></td>
+<td>查询语法的分区前缀；显式 section 参数仍是精确分区</td>
+</tr>
+<tr>
+<td><code dir="auto">"发布流程"</code>、<code dir="auto">-旧版</code>、<code dir="auto">in:title</code></td>
+<td>短语、排除词、只搜索标题与标题层级</td>
+</tr>
+<tr>
+<td><code dir="auto">match=all/last/frequency</code></td>
+<td>选择 matchingStrategy；缺省保持 last</td>
+</tr>
+<tr>
+<td><code dir="auto">group=page</code></td>
+<td>查询期按 MarkdownURL distinct，主查询与分面一致</td>
+</tr>
+</tbody>
+</table>
+<p>q 必需，1–512 个 Unicode 字符；site/tag 每类最多 100 项，type 最多 5 项、kind 最多 4 项。limit 为 1–100（默认 20），offset 为 0–1000。语法与显式同字段筛选取交集，空交集是真实零，不能退化成无限制；未知前缀按文本处理，未闭合引号或无效已知值返回安全 400。tag 从同一 SQLite 成功快照关联当前站点登记标签，不是由远端旧记录决定。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="析取分面例子">析取分面例子</h2><a class="sl-anchor-link" href="#析取分面例子"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “析取分面例子”</span></a></div>
+<p>假设关键词相同，A 有 8 条 page、2 条 heading，B 有 3 条 page。选择 <code dir="auto">site=A</code>、<code dir="auto">kind=page</code> 后：</p>
+<table>
+<thead>
+<tr>
+<th>输出</th>
+<th>应看到什么</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hits</td>
+<td>A 的 page</td>
+<td>所有筛选共同生效</td>
+</tr>
+<tr>
+<td>site 分面</td>
+<td>A=8，B=3</td>
+<td>移除自己的 site 筛选，保留 kind=page</td>
+</tr>
+<tr>
+<td>kind 分面</td>
+<td>page=8，heading=2</td>
+<td>移除自己的 kind 筛选，保留 site=A</td>
+</tr>
+</tbody>
+</table>
+<p>这是说明计数规则的示例，不是线上数据。site 分面仍受 tag 硬范围约束。站点超过分面上限时按最多 64 个站点的互斥块查询再合并，不直接截成前 64 站。</p>
+<p>搜索响应的 <code dir="auto">estimated_total</code> 是估计数。精确总数使用 <code dir="auto">/api/v1/search/stats</code>：空查询、无 hits，按站点和分区计算并对照成功 manifest，不能用 index stats 或分页命中数代替。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="片段空正文与公开地址">片段、空正文与公开地址</h2><a class="sl-anchor-link" href="#片段空正文与公开地址"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “片段、空正文与公开地址”</span></a></div>
+<p>摘要约 40 词，不返回原长正文；每请求随机高亮分隔符，先转义 HTML，再仅把受控分隔符转成 <code dir="auto">&lt;mark&gt;</code>。合法空正文可以不携带 formatted.content，按空摘要处理，不会因一条空正文命中把整页误报为 503。字段存在却不是字符串仍属于上游响应错误。</p>
+<p>结果通过身份校验后才投影到站点主域名；页面 Markdown 用 <code dir="auto">/guide.md</code>，根页保持 <code dir="auto">/index.html.md</code>。普通 <code dir="auto">.md</code> 碰撞时保留旧目录页地址，持久索引本身不重写。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="错误与降级矩阵">错误与降级矩阵</h2><a class="sl-anchor-link" href="#错误与降级矩阵"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “错误与降级矩阵”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>REST / MCP</th>
+<th>服务整体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>非法查询、类型或越界参数</td>
+<td>400 validation_failed / 安全 IsError</td>
+<td>不影响托管</td>
+</tr>
+<tr>
+<td>未启用搜索</td>
+<td>503 search_unavailable；不注册 search_docs</td>
+<td>readyz search=disabled</td>
+</tr>
+<tr>
+<td>Meili 不可用、marker 缺失、统计或身份不符</td>
+<td>503 search_unavailable / 安全不可用结果</td>
+<td>readyz 200 degraded（关键依赖正常时）</td>
+</tr>
+<tr>
+<td>合法空正文</td>
+<td>空摘要的正常命中</td>
+<td>不是依赖故障</td>
+</tr>
+<tr>
+<td>无站点或零文档且依赖健康</td>
+<td>真实空命中与精确零统计</td>
+<td>正常</td>
+</tr>
+<tr>
+<td>候选输入损坏</td>
+<td>不公开候选，保留旧成功</td>
+<td>安全内容错误</td>
+</tr>
+</tbody>
+</table>
+<p>后台发现公开 marker 缺失时，从原成功 nonce 回填，不生成新内容代次；Meili 故障不阻止 HTTP 启动。静态托管照常，已启用搜索的处理链则记临时失败并按当前版本恢复。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="常见误解">常见误解</h2><a class="sl-anchor-link" href="#常见误解"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “常见误解”</span></a></div>
+<ul>
+<li><strong>误解：发布先按站点删旧文档。</strong> → 实际新旧物理代次共存，退休只删明确旧 key。</li>
+<li><strong>误解：同 UUID 的 reindex 可以直接覆盖。</strong> → 实际 Version 不同，需要独立物理身份。</li>
+<li><strong>误解：estimated_total 是精确统计。</strong> → 实际精确总数由 stats 与 manifest 交叉验证。</li>
+<li><strong>误解：当前还不支持 tag 或查询语法。</strong> → 实际这些能力已合并，应按当前查询合同使用。</li>
+<li><strong>误解：空正文命中必然是损坏响应。</strong> → 实际省略正文是合法情况；类型错误才拒绝。</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="依据">依据</h2><a class="sl-anchor-link" href="#依据"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “依据”</span></a></div>
+<ul>
+<li><code dir="auto">.trellis/spec/backend/search-guidelines.md</code>：物理身份、提交协议、lease、分面、统计和当前语法。</li>
+<li><code dir="auto">internal/search/syntax.go</code>、<code dir="auto">query.go</code>、<code dir="auto">filter.go</code>、<code dir="auto">group.go</code>：结构化解析与查询选择。</li>
+<li><code dir="auto">internal/search/meili_search.go</code>、<code dir="auto">meili_decode.go</code>：摘要字段与响应验证。</li>
+<li><code dir="auto">internal/search/empty_content_integration_test.go</code>：合法空正文回归覆盖。</li>
+<li><code dir="auto">api/openapi.yaml</code>：REST 搜索参数及错误契约。</li>
+</ul></div><footer class="sl-flex astro-daycgbbn"><div class="meta sl-flex astro-daycgbbn"></div><div class="pagination-links print:hidden astro-hzh3sorb" dir="ltr"><a href="/sitehub/design/indexing/" rel="prev" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-hzh3sorb">上一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">搜索索引是怎么建出来的</span></span></a><a href="/sitehub/design/agent/" rel="next" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-hzh3sorb">下一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">内容生成与 Agent 入口</span></span></a></div></footer></div></div></main></div></div></div></div><script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body></html>

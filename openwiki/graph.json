@@ -1,0 +1,621 @@
+{
+  "root": "openwiki",
+  "generatedAt": "2026-12-06T22:13:31.019Z",
+  "types": [
+    "Section",
+    "architecture",
+    "concept",
+    "development",
+    "integration",
+    "navigation",
+    "operations",
+    "workflow"
+  ],
+  "nodes": [
+    {
+      "id": "architecture/index",
+      "title": "Architecture",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [运行时组装与 HTTP 边界](runtime.md) - 定位 serve 的依赖组装顺序与启动告警、Host 分流、认证中间件、探针语义、后台 worker 集合与优雅关闭顺序。\n- [SQLite 状态与文件代次](storage.md) - 数据库与文件存储的职责边界：状态表全景、三种代次不可混用、current/content 指针语义，以及 finishProcessing 晋升事务与失败恢复。\n",
+      "size": 215,
+      "links": [
+        "architecture/runtime",
+        "architecture/storage"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "architecture/runtime",
+      "title": "运行时组装与 HTTP 边界",
+      "type": "architecture",
+      "description": "定位 serve 的依赖组装顺序与启动告警、Host 分流、认证中间件、探针语义、后台 worker 集合与优雅关闭顺序。",
+      "tags": [
+        "runtime",
+        "http",
+        "auth"
+      ],
+      "body": "\n# 运行时组装与 HTTP 边界\n\n`serve` 命令是 sitehub 的组合根：`cmd/sitehub/serve.go` 先完成全部依赖组装与启动回填，再进入 `runHTTP` 管理 HTTP 监听与后台 worker。HTTP 边界在 `internal/httpapi`：全局中间件、探针、按 Host 分流、契约生成路由的认证与校验，以及统一的 problem 响应。\n\n## 组合根与组装顺序\n\n`newServerWithIndex` 只组装服务，不启动监听器或后台任务；任一中间步骤失败都会归还已经打开的数据库。组装顺序固定：\n\n1. `defer clearGitTokens(cfg)`：Git 凭据只移交 gitsync 的私有副本，启动成功或失败的任何分支都清空共享配置。\n2. `theme.Load` 启动时全量加载并校验主题预设；内容不合法与配置写错同类，按 `config.ErrInvalid` 退出（错误指出文件与字段）。\n3. 创建 `data_dir`（0o750）、`store.Open` 打开 SQLite、读取 `SchemaVersion`。\n4. `domains.New` + `SyncConfig(hosting.site_domains)` 在监听前同步配置来源的域名绑定；可预期的冲突同样是配置错误（见 `cmd/sitehub/domains_startup_test.go`）。\n5. `auth.New(st, cfg.Auth.AdminToken)` 之后立即清空 `cfg.Auth.AdminToken`——运行期只保留认证服务中的哈希。\n6. `release.New` 构造发布服务。\n7. `contentreader.NewReader` 构造共享 Reader，**先于 search 构造**：search、agent 与 httpapi 复用同一投影，避免 search 自建 Reader 时 URL 规范化 origin 分叉（自定义站点域名下）。\n8. `newServeSearch`：`meilisearch.url` 为空时返回 nil（未启用搜索，不联网）；启用时 API key 移交 SDK 后立即清空共享配置。\n9. `registerServeProcessors`：显式注入的 processors 替换默认链（生命周期测试与组合用）；缺省按「内容 processor（带主题）→ 搜索 processor（启用时）」顺序注册。\n10. `releases.Recover` 在任何请求或 worker 启动前恢复发布状态。\n11. `newServeGitSources`：`gitsync.New` + `Recover`；全局主机白名单启用（`Enabled`）时才提供 `Run`。\n12. `mcp.NewServer` + `agent.Register`：只读 MCP 工具与 HTTP 共享 Reader、releases、store、search 与域名服务。\n13. `httpapi.New(Deps...)`：注入域名、Reader、search、MCP handler、认证、releases、git sources、主题与 `Readiness{Database: st.CheckWritable, DataDir: dirWritable(...), Search: searchHealth}`。\n\n`server` 结构持有 handler、releases、store、schema、searchRun、gitRun、gitSources 与 searchHealth；关闭所有权在 `serve`：`defer server.Close(ctx)` 保证 `runHTTP` 返回后才关库。扩展点：`sitehub local` 复用 `newServerWithIndex` 注入一次性隔离的 Meili 索引，并把自带监听器直接传给 `serveHTTP`——组装层与 HTTP 生命周期可以分离复用。\n\n## 启动告警\n\n`serve` 在组装前发出两类告警，均只提醒、不拒绝启动：\n\n- `public_url` 为 http 且门户 Host 等于 `hosting.base_domain`：提示 HTTP 单域托管下控制台会话 cookie 可能互相干扰，建议 HTTPS；HTTPS 下会话 cookie 一律 `Secure` 并使用 `__Host-` 前缀（见 `session.go` 的 `cookieName`/`newCookie`）。\n- 通配监听（host 为空、`0.0.0.0` 或 `::`，由 `listenWildcard` 判定）且未配置 `auth.admin_token`：提示匿名读取面对整个网段开放。容器部署的全接口绑定是合法形态，因此与 cookie 告警同型，只提醒不拒绝。\n\n## 请求边界链\n\n```mermaid\nflowchart TD\n    REQ[\"入站请求\"] --> MW[\"requestID 安全响应头 accessLog panic 恢复\"]\n    MW --> PR{\"/healthz /readyz /version\"}\n    PR -->|命中| PROBE[\"探针与版本 handler 任意 Host 可达\"]\n    PR -->|其余| DISP[\"dispatch 调 domains.Classify\"]\n    DISP -->|KindPortal| PORTAL[\"门户路由 sessionTransport 与 releaseFilesTransport\"]\n    DISP -->|KindSite 或 KindPreview| GUARD[\"authorizeHostedSite 私有站点访问检查\"]\n    GUARD --> HOSTED[\"serveHostedSite 静态托管 预览强制 no-store\"]\n    DISP -->|KindUnknown| NF[\"404 unknown host\"]\n    PORTAL --> GEN[\"生成路由 绑定参数 认证 校验请求体 strict server\"]\n    PORTAL --> MANUAL[\"手写路由 getPage 通配 llms.txt MCP 走 requirePortalRead\"]\n    GEN --> PB[\"writeError problemFor problem+json\"]\n    MANUAL --> PB\n```\n\n图：一次请求经过的边界——全局中间件、探针旁路、Host 分流、门户路由内部顺序与统一错误出口。\n\n全局中间件固定为 `top.Use(a.requestID, setSecurityHeaders, a.accessLog, a.recoverer)`：\n\n- `requestID` 沿用合法的上游 `X-Request-Id`（长度 1–128、字符集受限），否则生成并回写响应头。\n- `setSecurityHeaders` 写 `X-Content-Type-Options: nosniff` 与 `Referrer-Policy`；不设 `X-Frame-Options`（托管站点如 Storybook 需要同源 iframe），HSTS 由反向代理负责。\n- `accessLog` 记录 request_id、method、路由模板、状态、字节与耗时，门户/站点请求附加 host_kind 与 site；探针路由降为 debug；取消请求记 499。\n- `recoverer` 把 panic 转为 500 `internal_error`：堆栈只进日志；`http.ErrAbortHandler` 原样抛出；响应已开始写出时改为中止连接，避免客户端看到截断的成功响应。\n\n`/healthz`、`/readyz`、`/version` 在 Host 分流之前注册，任意 Host 都能探测。其余请求进入 `dispatch`：`domains.Classify` 保持门户优先，再查精确域名映射，最后回落默认站点规则；路径模式（`/s/...`）与捆绑文档路径在门户 Host 上改走 `servePathSite`。站点与预览 Host 先经 `authorizeHostedSite`（私有站点检查站点读取权限，未认证的 HTML 请求重定向到站点访问页），再 `serveHostedSite`；预览响应强制 `no-store` 并禁用不可变前缀缓存；未知 Host 返回纯文本 404。自定义域名的状态与规范地址属于 `internal/domains`，分流前已由 `SyncConfig`/`Initialize` 完成快照加载。\n\n门户路由先挂 `sessionTransport`（会话、控制台与管理路径 `no-store`）与 `releaseFilesTransport`（发布文件清单 `private, no-store` 且 gzip），再注册手写路由，最后是契约生成路由。生成链顺序：绑定路径/查询参数（失败 → `writeParamError`）→ `authenticateRequests`（中间件数组最后一项成为最外层，即认证先于校验）→ `validateRequests`（JSON 体 1 MiB 上限与契约校验）→ strict handler 解码请求体并调用 `server` 方法。手写的 getPage 通配路由（chi 的 `{path}` 只匹配一段，而页面路径可含斜杠）、`/llms.txt`、agent 接入、CLI 下载、`/mcp` 等都包 `requirePortalRead`。加 API 时同时检查 `api/openapi.yaml`、生成配置、`internal/httpapi/server.go` 与相应业务文件。\n\n## 认证与读取开关\n\n- **凭据选择**：`authenticateRequest` 在存在 `Authorization` 头时绝不回退 cookie；否则要求恰一个非空会话 cookie。非 GET/HEAD 的 cookie 写操作必须携带单个 canonical Origin（规范化协议/主机/端口后与启动固定的 `sessionOrigin` 一致）和单个通过 `session.ValidCSRF` 的 `X-Sitehub-Csrf`；Bearer 不受 CSRF 限制。\n- **可选认证**：契约 `security` 含空 requirement（`{}`）的操作为可选认证；可选操作在完全无凭据时匿名放行。`auth.anonymous_read=false` 时，门户读取操作（listSites 到 downloadCliFile 的固定清单）不再可选，需要任意有效身份；手写文本路由与 `/mcp` 经 `requirePortalRead` 应用同一开关。匿名回退仅限可选、非 `getRelease`、`ErrUnauthenticated` 且无 Authorization 头的请求；携带无效凭据一律 401，保证 `getRelease` 预览版本的 401/403 语义不被过期会话掩盖。\n- **作用域**：`operationScope` 把门户读取映射为 `read`，`getSession`/`deleteSession` 无作用域，域名与 Git 来源/元数据/站点管理映射 `site:<site>:manage`，发布族（uploadRelease、activateRelease、reindexRelease、rollbackSite、diffReleases、getReleaseFiles、listPreviews、deletePreview）映射 `site:<site>:publish`，其余受保护操作默认 `admin`。`getRelease` 的预览版本在实现里进一步要求 admin 或本站 publish。\n- **缓存边界**：Git 来源操作（get/set/delete/pause/resumeSiteSource）在认证前设置 `Cache-Control: private, no-store`；认证后的门户读取响应包 `privateReadWriter`（`Cache-Control` 收紧为 private 并加 `Vary: Authorization, Cookie`）。\n- **登录**：`createSession` 是唯一公开写操作，先做 canonical Origin 检查与按 IP 令牌桶限流（超限返回 `Retry-After`），再进入常规认证链。\n\n错误统一经 `writeError` → `problemFor` 映射为 RFC 9457 `problem+json`；未识别错误一律 500 `internal_error`，内部细节只进日志；401 附 `WWW-Authenticate: Bearer`；problem 填入 request_id。新增领域错误应只在 `problemFor` 加分支，避免 handler 各自制造状态码。\n\n## 探针\n\n- `/healthz`：进程能处理请求即 200，不检查下游，避免下游短暂不可用时进程被反复重启。\n- `/readyz`：一次检查的总预算 `readinessTimeout` 为 2 秒。`database` 与 `data_dir` 是关键依赖，任一失败返回 503 `unavailable`（编排方停止转发流量但不重启）；`search` 是非关键依赖，失败仍为 200 但 `status: degraded`（托管与发布不受影响）；未启用的检查返回 `disabled`。失败原因只写日志（search 失败附分类诊断），不进入响应。\n- 检查实现：`data_dir` 由 `dirWritable` 创建并删除临时文件；`database` 用 `st.CheckWritable`；`search.Health` 校验成功代次并在缺失时触发后台回填。\n- `/version` 返回构建信息。探针路由的访问日志降为 debug。\n\n## 后台 worker 与优雅关闭\n\n```mermaid\nsequenceDiagram\n    participant Trig as 信号 监听器错误 或 worker 退出\n    participant SH as serveHTTP\n    participant HS as http.Server 组\n    participant WK as serveWorkers\n    participant ST as serve 的 server.Close\n    Trig->>SH: 任一来源先返回\n    SH->>HS: 逐个 Shutdown 30 秒预算\n    HS-->>SH: 失败时追加 Close 强制断连\n    SH->>SH: 排空其余监听器的 Serve 结果\n    SH->>WK: stop 取消并等待全部 worker\n    WK-->>SH: release search git-sync 错误汇总\n    SH-->>ST: runHTTP 返回后 defer 关闭 SQLite\n```\n\n图：优雅关闭顺序——停止接收、等待在途请求、等待 worker，最后才由 serve 关闭数据库。\n\n`runHTTP` 在 `cfg.Listen` 打开监听器后交给 `serveHTTP`；`serveHTTP` 管理挂同一 handler 的多个监听器，任何监听器、worker 或 ctx 先退出即整组收尾。worker 集合由 `startServeWorkers` 构成：release worker 恒启动（`releases.Run`），`searchRun` 非 nil 时追加 search worker，每个启用的 gitsync `gitRun` 各追加一个 git-sync worker（来源未启用时不启动）。\n\n收尾顺序固定：30 秒预算（`shutdownTimeout`）内逐个 `srv.Shutdown` 停止接收，失败才 `srv.Close()` 强制断连 → 排空其余监听器的 Serve 结果 → `workers.stop()` 取消并等待全部 worker（ctx 未取消时 worker 意外退出按错误处理，同样触发排空）→ `runHTTP` 返回后 `serve` 的 `defer server.Close` 才关闭数据库。`http.Server` 只设 `ReadHeaderTimeout` 10 秒与 `IdleTimeout` 2 分钟，不设整体读写超时，以支持与大文件耗时相关的上传下载。\"server started\" 日志带 addr、base_domain、data_dir、schema_version、version 与 commit。\n\n## 改动与验证\n\n- 组装与生命周期：`cmd/sitehub/serve.go`、`serve_workers.go`、`serve_git.go`、`serve_search.go`；测试 `cmd/sitehub/serve_test.go`（worker 先退库后关、异常 worker 仍排空在途请求、默认内容处理器注册）、`domains_startup_test.go`（域名同步失败先于监听、按配置错误退出码 2）、`main_signal_unix_test.go`（SIGTERM 取消语义）。\n- 请求边界：`internal/httpapi/handler.go`、`middleware.go`、`validate.go`；测试 `handler_test.go`（Host 分流、任意 Host 探针、问题响应）、`domains_routing_test.go`、`path_hosting_test.go`。\n- 认证与错误：`internal/httpapi/auth.go`、`session.go`、`problem.go`；测试 `auth_test.go`、`auth_invariant_test.go`（所有写操作认证先于请求体读取）、`anonymous_read_test.go`、`session_test.go`。\n- 探针：`internal/httpapi/probes.go`；`handler_test.go` 的 `TestReadiness` 覆盖 ok/degraded/unavailable 三态。\n\n发布 worker 与恢复细节见[发布流程](../workflows/releases.md)；存储与内容代次见[存储](storage.md)；配置字段见[配置](../operations/configuration.md)；搜索降级与回填见[搜索](../concepts/search.md)；常见改动导航见[导航](../quickstart.md)。\n",
+      "size": 8110,
+      "links": [
+        "workflows/releases",
+        "architecture/storage",
+        "operations/configuration",
+        "concepts/search",
+        "quickstart"
+      ],
+      "backlinks": [
+        "architecture/index",
+        "concepts/search",
+        "development/frontend-quality",
+        "quickstart"
+      ]
+    },
+    {
+      "id": "architecture/storage",
+      "title": "SQLite 状态与文件代次",
+      "type": "architecture",
+      "description": "数据库与文件存储的职责边界：状态表全景、三种代次不可混用、current/content 指针语义，以及 finishProcessing 晋升事务与失败恢复。",
+      "tags": [
+        "sqlite",
+        "persistence",
+        "generations",
+        "migrations"
+      ],
+      "body": "\n# SQLite 状态与文件代次\n\n## 数据库与文件的职责\n\n`internal/store/store.go` 的 `Open` 打开 `data_dir/sitehub.db`（`FileName` 常量），使用 modernc.org/sqlite 纯 Go 驱动，并通过内嵌 goose provider（禁用全局注册表、不读磁盘）把迁移执行到最新版本。DSN 在每个新连接上启用 WAL、外键、NORMAL synchronous 与 5 秒 busy_timeout，并把连接池设为 `max(4, GOMAXPROCS(0))`；路径中的 `%`、`?`、`#` 按 URI 规则转义。\n\n写事务 `InTx` 依赖 DSN 默认 `_txlock=immediate` 以 BEGIN IMMEDIATE 开始：先拿写锁，避免读事务升级为写事务时的 SQLITE_BUSY。`ReadTx` 在独立连接上显式 BEGIN DEFERRED，只建立读快照、不阻塞 WAL 写入，回调必须只执行读查询。`CheckWritable` 开启并回滚一个写事务，供 `/readyz` 判定可写；`SchemaVersion` 读 `goose_db_version`。时间统一存 UTC Unix 毫秒（`Millis`/`FromMillis`）；`IsUniqueViolation`、`IsForeignKeyViolation`、`IsNotFound` 把 SQLite 扩展错误码归类为 409/404 语义。\n\n产物在 `data_dir/sites/<site>/releases/<id>`（`Directory`），不存入 SQLite。成功生成内容使用 release 目录旁的 `<id>.content`；候选目录由 Job 指定为 `<id>.content.candidate.<generation>`；被替换的目录先改名成 `.backup` 或 `.partial.<uuid>.retired`，再在锁外删除。文件改名和数据库提交不能视为一个天然原子操作，`internal/release/content_promotion.go` 与 `content_install.go` 因而维护安装、备份、失败恢复和清理步骤；站点级读写锁（`locks.go`）只串行化同站点提交与激活，物理清理一律在锁外进行。\n\n```mermaid\nerDiagram\n    SITES ||--o{ RELEASES : \"站点外键\"\n    SITES |o--o| RELEASES : \"current 与 content 指针\"\n    RELEASES ||--|| RELEASE_PROCESSING_REQUESTS : \"处理 generation\"\n    RELEASES ||--|| RELEASE_CONTENT_CANDIDATES : \"候选 generation 与 version\"\n    RELEASES ||--|| RELEASE_CONTENT_SUCCESSES : \"成功 version\"\n    RELEASES ||--|| RELEASE_CONTENT_MANIFESTS : \"生成元数据\"\n    RELEASES ||--|| RELEASE_MANIFESTS : \"发布清单\"\n    RELEASES ||--|| RELEASE_FILE_SNAPSHOTS : \"文件快照\"\n    RELEASES ||--o{ SEARCH_GENERATIONS : \"site 与 release_id 逻辑关联 无外键\"\n    SEARCH_GENERATIONS ||--o{ SEARCH_TASKS : \"generation_key 外键\"\n    SITES |o--o| SITE_SOURCES : \"Git 来源\"\n    TOKENS ||--o{ SESSIONS : \"会话来源\"\n```\n\n图：核心状态表关系——两个站点指针、三张内容身份表与搜索代次都在 release 之上分层；会话与 Git 来源各自独立。\n\n## 状态全景\n\n| 状态所有者 | 关键表 | 作用 |\n| --- | --- | --- |\n| 站点与发布 | sites、releases、site_activation_history | 当前静态发布、公开成功内容指针、激活回滚历史 |\n| 发布元数据 | release_manifests、release_file_snapshots、release_files | 持久清单、文件身份及 diff 输入 |\n| 处理请求 | release_processing_requests | generation、重试账本、retry_current_only、renderer_override |\n| 内容产物 | release_content_candidates、release_content_successes、release_content_manifests | 本次候选身份、最后成功身份、生成统计 |\n| 搜索远端 | search_generations、search_tasks、search_repair_requests、search_bundled_state | 远端代次、异步任务、修复请求、bundled 镜像状态机 |\n| 认证与会话 | tokens、sessions | token 哈希、管理台浏览器会话摘要 |\n| 站点访问 | sites.visibility、site_tickets、site_sessions | 私有站点访问凭据与过期/空闲清理 |\n| Git 来源 | site_sources | 同步配置、结果、退避与配置代次 |\n| 域名与预览 | site_domains、preview_channels | 域名归属、带过期时间的预览指针 |\n\n`sites.current_release_id` 与 `content_release_id` 是不同指针，都以复合外键约束到本站 release（`(name, id) REFERENCES releases(site, id)`，刻意用 NO ACTION 而非 RESTRICT，使 `IsForeignKeyViolation` 只需识别一种错误码）。静态发布切换不等于内容处理成功；读取路径必须按自身语义选择快照——`ReadSite` 在一个 ReadTx 内同时装载站点、Git 来源、当前 release、成功内容指针与生成统计。\n\n## 迁移地图\n\n| 迁移 | 引入的状态 | 说明 |\n| --- | --- | --- |\n| 00001 init | sites、releases、tokens | 登记基础；`current_release_id` 复合外键 |\n| 00002 content_release | sites.content_release_id | 成功内容指针分离 |\n| 00003 release_manifests | release_manifests | 持久发布清单 |\n| 00004 processing_requests | release_processing_requests | 处理 generation |\n| 00005 retry_and_uploader | retry_attempts、retry_at、uploader_name、index_error_kind | 重试账本与安全错误分类 |\n| 00006 content_history | content_built_at、site_activation_history | 成功时间与激活历史 |\n| 00007 content_manifests | release_content_manifests | 生成统计 |\n| 00008 content_generations | release_content_candidates、release_content_successes | 候选与成功身份分表 |\n| 00009 search_generations | search_generations、search_tasks、search_repair_requests、retry_current_only | 搜索代次与远端任务 |\n| 00010 release_files | release_file_snapshots、release_files | 文件级 diff |\n| 00011 site_domains | site_domains、sites.primary_domain | 自定义域名 |\n| 00012 preview_channels | preview_only、preview_files_deleted、preview_channels | 预览通道与触发器保护 |\n| 00013 sessions | sessions | 管理台浏览器会话 |\n| 00014 site_visibility | sites.visibility、site_tickets、site_sessions | 站点访问凭据与撤销触发器 |\n| 00015 site_sources | site_sources | Git 同步来源与配置代次 |\n| 00016 git_failed_sha | site_sources.last_failed_sha | 已知确定性失败 SHA |\n| 00017 bundled_search | search_generations.source_kind、search_bundled_state | bundled 镜像索引状态机 |\n| 00018 renderer_override | release_processing_requests.renderer_override | 历史版本渲染器覆盖 |\n\n## 00013–00018 新表与既有代次表的边界\n\n00013 之后的迁移扩出了会话、站点访问、Git 来源与 bundled 搜索四类状态。它们与内容/搜索代次表互不外键关联：会话与访问凭据只存摘要并按 token/站点级联；Git 来源有自己的「配置代次」；bundled 状态通过引用 `search_generations` 的键加入既有退休与墓碑生命周期，而不是另立一套身份。\n\n### 会话与站点访问（00013/00014）\n\n`sessions` 只保存摘要：`id_hash`、`csrf_hash` 与 admin 来源 `admin_fingerprint` 都是 32 字节摘要，CHECK 约束要求身份来源恰好为签发 token 或配置 admin 之一；token 删除经 ON DELETE CASCADE 清掉会话。`Login` 在与吊销共享的写事务内建会话，避免「吊销已删会话后又插入新会话」；`AuthenticateSession` 每次回查会话与来源 token，不缓存权限；`TouchSessionLastSeen` 原子复检过期、空闲与来源后再做每分钟一次的节流写入。空闲边界 `auth.SessionIdleTimeout` 为 2 小时，绝对期限 12 小时；发布 worker 的清理循环按到期或空闲删除（`DeleteExpiredSessions`）。\n\n`site_tickets`（一次性消费）与 `site_sessions` 绑定站点与 host，凭据同样只存摘要且来源互斥。`sites.visibility` 仅允许 `public`/`private`；触发器 `revoke_public_site_access` 在 private→public 时删除本站凭据，重新设回私有也不能复活旧凭据，过期与空闲由 `cleanupSiteAccess` 周期清理。\n\n### Git 来源（00015/00016）\n\n`site_sources` 每站一行（主键即站点名，随站点级联删除），保存 url/branch/path/credential/enabled 与同步结果。`revision` 是服务生成的不可预测 UUID 配置代次：`CompleteSiteSource` 以 `WHERE revision = ? AND enabled = true` 做 CAS，旧作业无法把结果写进新配置；暂停/恢复与重新 upsert 都会更换 revision。upsert 仅在 url/branch/path 身份变化时重置同步历史，但总是清空 `last_error`、`last_failed_sha` 与 `failures`；`SetSiteSourceEnabled` 保留历史与退避，恢复时把下次尝试提前到现在。00016 增加 `last_failed_sha`：gitsync 仅对确定性发布配置/树内容错误记录失败 SHA，成功后清空，同步循环遇到同一 SHA 直接短路，不再重复下载已知会失败的提交；失败按站点级退避（封顶 6 小时），关停时用 3 秒窗口落库完成意图。\n\n### bundled 搜索（00017）\n\n`search_generations` 增加 `source_kind`（`release` 或 `bundled`），单行表 `search_bundled_state`（`id = 1`）保存 fingerprint、candidate_key、success_key 与 keyword_only。bundled 代次的 generation_key 由 `(bundled, site, version)` 推导，候选行与保护指针在同一事务出现；`PromoteBundledSearch` 是单条受保护 UPDATE，要求候选已 indexed 且 source_kind 为 bundled 才把 candidate_key 升为 success_key。退休扫描同时保护这两个键；候选遇到未受理任务时保留退休墓碑并置 `keyword_only=true`，下一候选只写关键词。bundled 代次因此与 release 代次共用 writing/indexed/retired 状态与任务墓碑，只是没有 release_id 外键链。\n\n### 渲染器覆盖（00018）\n\n`release_processing_requests.renderer_override` 只允许 `go-template` 或 NULL。`ReindexWithRenderer` 在推进 generation 的同一事务里校验清单（需存在无渲染器的 markdown 分区）并保存覆盖；worker 领取任务时通过 `GetProcessingRequest` 与 generation 一起原子读取，之后的新请求不影响已领取的本轮（`ReadProcessingManifest` 在读取清单时应用覆盖）。\n\n## current 与 content 指针\n\n- 复合外键拒绝跨站点指针：激活或推进内容指针只能指向属于本站的 release。\n- `AdvanceSiteContentRelease` 要求 release 为 ready、`index_status = 'ready'`、`activated_at` 非空且 `current_release_id` 已指向该版本；`MarkReleaseActivated` 拒绝 preview_only。\n- 保留清理与 prune 都会复查两个指针（`MarkReleasePruned` 的 NOT EXISTS 条件），running 任务也阻止 prune；`SetSiteContentRelease` 只接受 ready 版本。\n- 测试锚点在 `internal/store/queries_test.go`：`TestContentPointerRequiresCurrentActivation`、`TestPrunedReleaseCannotBecomeContentPointer`、`TestProcessingClaimAndContentPointerProtection`。\n\n## 三种代次不能混用\n\n**处理 generation** 是 `release_processing_requests.generation` 请求序号。`AdvanceProcessingRequest` 在 reindex 时插入 1 或自增并重置重试字段；`RequestReleaseProcessing` 对 running 版本保持 running，靠完成时比较代次来重跑。worker 在领取事务里捕获 generation，完成事务里 `GetProcessingGeneration`：期间有更新请求则本轮转回 pending（superseded）并重新入队；相等且成功才晋升。\n\n**内容 version** 由内容生成器产生的随机 UUID 标识。候选行记录 generation 与 version，成功行单独保存 version，因此失败重建不能覆盖上次成功身份。安装时把 envelope（`source_release_id` + `version`）写进候选目录的 `.sitehub-install.json`；晋升事务内重新核对目录身份（`os.SameFile`）与 envelope。\n\n**搜索 generation_key** 是 `(site, release_id, version)`（bundled 为 `(bundled, site, version)`）的 SHA-256；文档数不参与身份。`search_generations` 以 `UNIQUE (site, release_id, version)` 去重，状态为 writing、indexed 或 retired；`uncertain` 与 `task_uid` 表达远端受理的不确定性。搜索代次不随 release 级联删除——迟到的远端任务需要可清理墓碑；`search_tasks` 外键引用搜索代次。`InsertSearchGeneration` 拒绝为 preview_only release 建代次；`MarkSearchGenerationIndexed` 把 `uncertain` 置为「仍有未完成任务」。\n\n除这三种外，`site_sources.revision` 是第四类独立代次（配置代次），同样用于拒绝过期写入，但与内容/搜索身份无任何外键关系。\n\n```mermaid\nstateDiagram-v2\n    [*] --> pending : 上传激活或恢复登记处理请求\n    pending --> running : 事务领取并捕获 generation\n    running --> ready : 本轮 generation 仍最新且晋升成功\n    running --> failed : 处理失败按 content 或 transient 分类\n    running --> pending : 完成前 generation 已被 reindex 推进\n    failed --> pending : 数据库内到期重试晋级\n    ready --> pending : reindex 推进 generation 重跑\n```\n\n图：`releases.index_status` 生命周期——领取、完成、被更新请求压回与瞬态重试都在 SQL 状态机内完成，不依赖内存状态。\n\n搜索代次侧的状态与退休保护见[搜索](../concepts/search.md)；`retirementCandidates` 在同一写事务内核对成功/候选内容保护、bundled 指针、writers 与查询租约，退休失去保护的代次，已删净且确定的墓碑才可跳过。\n\n## finishProcessing 晋升事务与失败恢复\n\n`finishProcessing` 把成功正文、统计、状态与指针一起提交；数据库重试不重跑处理器。\n\n1. 站点锁外 `prepareSuccessfulPromotion`：仅成功链校验候选——候选 generation 必须等于 Job generation（否则视为 noop），校验目录树与 envelope。\n2. 取站点写锁后 `processingRelease` 复查：release 已被清理则撤销所有权（`AbandonPrunedPreview` + 删除候选）并直接返回；`status != ready` 时延期删除候选目录。\n3. `prepareContentBackup` 核对落盘 envelope 与 SQLite 已提交身份（成功 version 或内容 manifest），只做短 rename：已提交身份与 final 一致则退休 backup；backup 与已提交身份一致则退休 final、恢复 backup；无法证明有效备份时保留目录并拒绝继续——坏 final 不得压过有效 backup。\n4. `InTx` 内先读最新 generation：大于本轮则置 pending（superseded）；处理器失败则置 failed 并写入安全原因与错误分类；相等则 `promoteContentTx`——事务内再次核对候选 generation、release running、同一文件身份与 envelope，然后 `final → final.backup`、`候选 → final` 两次 rename，写生成元数据与成功身份。\n5. 同一事务内 `FinishReleaseProcessing`（WHERE `index_status = 'running'` 防竞态）、`saveProcessingRetry`；仅当状态 ready 且非 preview_only 才 `AdvanceSiteContentRelease` 推进成功内容指针；最后删除本轮候选登记。\n6. 事务失败时 `restoreFailedInstall` 把已改名目录改回：installed 则 final 回退为候选目录，`final.backup` 恢复为 final。\n\n```mermaid\nsequenceDiagram\n    participant WK as Worker\n    participant FS as releases 目录\n    participant DB as SQLite 事务\n    WK->>WK: 锁外校验候选身份与 envelope\n    WK->>WK: 取站点写锁并复查 release\n    WK->>FS: prepareContentBackup 核对已提交身份并备份旧目录\n    WK->>DB: 读取最新 generation\n    alt generation 已更新\n    DB->>DB: 状态转回 pending 不晋升\n    else 处理器失败\n    DB->>DB: 状态置 failed 并登记安全原因与重试\n    else generation 一致\n    DB->>FS: 两次 rename 晋升候选目录\n    DB->>DB: 写成功身份与生成元数据\n    DB->>DB: 非预览且仍 current 时推进 content 指针\n    end\n    DB->>DB: 删除本轮候选登记\n    WK->>FS: 事务失败时 restoreFailedInstall 回滚目录改名\n```\n\n图：finishProcessing 的晋升事务——generation 比较、目录晋升、成功身份与指针推进在同一 InTx 内，失败路径按「文件改名非天然原子」分别回滚。\n\n进程在两次 rename 之间中断时，数据库要么已提交要么未提交，目录与库可能短暂不一致：启动恢复与下次安装用 `prepareContentBackup` 修复（envelope 与已提交身份对齐的那份目录获胜）。被替换目录退休为 `.partial.<uuid>.retired`，由 `deleteLease` 在锁外删除，备份快照可等待这批删除排空。\n\n## 启动恢复与备份快照\n\n`Recover` 必须在接收请求或启动 worker 前执行，且拒绝运行中的 worker、活跃上传或备份：清理受管临时目录与残留站点目录、`DeleteAllReleaseContentCandidates`、`ResetRunningProcessing` 把中断的 running 重置为 pending，`recoverContentEntry` 修复 `.content.backup` 与 `.content` 目录，随后扫描入队。取消任务走 `discardProcessingCandidate`：以 5 秒独立 deadline 拿站点锁、删除候选登记并退休候选目录，公开成功内容始终可读。\n\n瞬态失败的重试意图与最终状态一起提交（`saveProcessingRetry`）：`retry_attempts` 指数退避（`retryBase * 2^n`，封顶 1 分钟，第 7 次起 15 分钟），`retry_current_only` 由受信处理器标记，`PromoteDueProcessingRetries` 晋级时要求该 release 仍是站点 current。content 类错误不自动重试；`retryDatabase` 只重试数据库阶段。\n\n在线备份 `BeginBackup` 先通过删除租约拒绝并发备份并等待在途删除排空，再 `VACUUM INTO` 固定数据库时间点，最后在短站点读锁内固定目录代次；快照 `.content` 与库内成功身份核对，跨同 UUID 晋升时扫描退休目录。`Restore` 只写同级 staging，校验归档、哈希、`PRAGMA integrity_check`/外键与 schema 版本（拒绝新于二进制的 `LatestSchemaVersion`），全部通过后才 rename 到空目标。\n\n## 修改入口与验证\n\n表结构改 `internal/store/migrations/`，查询改 `internal/store/queries/*.sql`，然后运行 `pnpm gen`（漂移检查 `pnpm gen:check`）。不要手改 `internal/store/sqlcgen/` 生成代码；查询 SQL 只能写 ASCII——sqlc 的 sqlite 引擎按字节/字符混算偏移，多字节字符会生成损坏的 Go 代码。已有 migration 中的中文注释不应复制进查询文件。可空列生成指针类型，`nil` 即 NULL。\n\n关系与代次约束的测试入口在 `internal/store`：`content_generations_test.go`（候选/成功约束与级联）、`search_test.go`（未知受理、墓碑与不确定性）、`site_sources_test.go`（配置代次 CAS 与退避）、`previews_test.go`（预览隔离）、`site_access_test.go` 与 `site_visibility_transition_test.go`、`migration_test.go`（升降级与回滚）、`queries_test.go`（指针保护）、`backup_test.go`（VACUUM INTO 与只读快照）。跨文件安装恢复还要看 `internal/release/content_promotion_test.go`、`content_install_test.go`、`content_recovery_test.go`，不能只验证数据库查询。\n\n关联：[发布流程](../workflows/releases.md)、[搜索](../concepts/search.md)、[内容](../concepts/content.md)、[配置](../operations/configuration.md)、[导航](../quickstart.md)。\n",
+      "size": 11981,
+      "links": [
+        "concepts/search",
+        "workflows/releases",
+        "concepts/content",
+        "operations/configuration",
+        "quickstart"
+      ],
+      "backlinks": [
+        "architecture/index",
+        "architecture/runtime",
+        "concepts/content",
+        "concepts/search",
+        "operations/configuration",
+        "quickstart",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "concepts/content",
+      "title": "内容适配与公开读取",
+      "type": "concept",
+      "description": "分区清单到统一内容模型的提取与成功快照的公开读取：AssignFiles 最长前缀分配、各类型适配器与 Starlight 管线、artifactfs/boundedparser 预算读取、候选生成安装，以及 contentreader 的 Reader/Overlay 选择器、目录阅读与 bundled 镜像投影。",
+      "tags": [
+        "content",
+        "markdown",
+        "hosting",
+        "llms",
+        "contentreader"
+      ],
+      "body": "\n# 内容适配与公开读取\n\n内容流水线把一次发布分区成统一内容模型，生成候选目录，由搜索建立候选代次索引，最后由 `internal/contentreader` 的 Reader 在成功快照上公开读取。提取与生成位于 `internal/content`（`processor.go`、`sections.go`、`generate.go` 及适配器），公开选择与读取位于 `internal/contentreader`（`reader.go`、`select.go`、`markdown_select.go`、`directory_reading.go`）；两者通过 `internal/content/model` 的纯数据合同连接。\n\n```mermaid\nflowchart TD\n    J[\"release Job\"] --> M[\"ReadProcessingManifest 读取持久清单\"]\n    M --> AF[\"artifactfs 列出文件并执行条目预算\"]\n    AF --> AS[\"AssignFiles 最长规范目录前缀独占分配\"]\n    AS --> AD[\"extractInput 分派 Starlight 管线或五类适配器\"]\n    AD --> RS[\"model.Result 有界聚合与输出预算\"]\n    RS --> BM[\"buildManifest 校验文档与页面身份\"]\n    BM --> WG[\"writeGenerated 写 partial 临时目录\"]\n    WG --> IC[\"InstallContentWithMetadata 候选安装\"]\n    IC --> SI[\"search 读取候选 IndexInput 建索引\"]\n    SI --> FN[\"发布完成事务晋升公开成功指针\"]\n```\n\n图 1：内容处理链从 Job 持久清单到候选安装与搜索读取；内容 Processor 自身不推进公开成功指针。\n\n<!-- openwiki: broken internal link [rendering.md] file \"rendering.md\" does not exist. Fix the href or restore the target, then delete this comment. -->\n相关：[渲染协议与 llms 生成](rendering.md)、[搜索代次与语义查询](search.md)、[SQLite 状态与文件代次](../architecture/storage.md)、[发布、激活与恢复](../workflows/releases.md)、[CLI 与 MCP 接入边界](../integrations/cli-mcp.md)。\n\n## 从产物到统一内容\n\n### 分区分配与适配器\n\n`content.Processor.Process` 先用 `releases.ReadProcessingManifest(ctx, job)` 读取本 Job 对应的持久发布清单，不能用站点当前激活版本代替；`Extract` 是同一提取路径的只读入口，不写内容目录或队列状态。`extract` 重新校验 `job.Dir` 必须等于 `releases.Directory(site, releaseID)`，并校验 renderer 导航声明。\n\n`AssignFiles` 按最长规范目录前缀把文件独占分配给分区：`/a/` 不覆盖 `/ab/`，未覆盖文件忽略，非法分区路径不参与分配，根分区接收未被更具体分区拥有的文件。分派入口 `extractInput` 先看 `repopolicy.EffectiveRenderer`：Markdown 分区缺省走 Starlight 管线，`go-template` 走 `extractSection`；后者按 `Section.Type` 分派 html、markdown、starlight、openapi、storybook 适配器，未知类型报固定错误。\n\n适配器只依赖纯 `internal/content/model`（`Document`、`Page`、`MarkdownSectionResult`），避免反向依赖 content 形成循环。`model.Input` 只暴露本分区已分配文件的读取闭包，`Input.Read`/`ReadHeader` 拒绝未分配路径；OpenAPI 显式 spec 可以跨分区追加授权单个站内文件（`authorizeSectionSpec`），外部引用始终禁止。读取预算（单文件 `MaxInputBytes` 8MiB、任务正文 `MaxReadBytes` 64MiB）与输出总量预算（`Result.Append` 的 10 万条/128MiB）在聚合层再次执行，内部调用或未来新适配器不能绕过。\n\n### artifactfs 与 boundedparser 的受限读取\n\n`internal/content/artifactfs` 是发布与公开读取共用的有界只读产物层。`OpenRoot` 拒绝非目录根、根链接以及打开期间被替换的目录（lstat 与 `root.Stat(\".\")` 必须 SameFile）；`Files` 不读正文、逐层用独立 `os.Root` 固定目录身份、按词典序返回全部普通文件，条目与深度预算外即失败，链接和特殊文件直接报错。`Read`/`ReadHeader` 逐层 lstat、子 Root、打开后再 SameFile 校验，Unix 上最终 open 为 `NONBLOCK|NOFOLLOW`；单文件解析预算 8MiB，整个提取任务的正文预算 64MiB 在成功读取后按实际字节扣减，`ReadHeader` 只读 512B 类型嗅探头且不占正文预算。\n\n`internal/content/boundedparser` 包装 goldmark：`Parse` 以与默认完全相同的 parser/priority 构造，但在每个块/行内/段落转换器与 Reader 的分配入口计步（步数预算 `max(200000, 2×输入字节数)`），超限用私有 panic 值立即中止并恢复为 `ErrBudget`，其它 panic 继续上抛；`ParseMarkdown` 仅追加表格与任务列表扩展，并在调用上游插件前对表格补格和转义竖线扫描预付成本。链接图、链接投影和纯文本提取都复用这一预算边界，而不是各写一套解析器。\n\n### Starlight 管线与链接图\n\n`extractStarlight` 有两条输入路径：分区声明了 `renderer_artifact` 时 `loadPublishedRenderer` 读取发布包内 `.sitehub-renderer/` 前缀下的预构建结果（校验协议版本，并把逻辑 PageURL 重建到当前可信站点根）；否则 `buildRawStarlight` 把保留过滤后的源码复制进临时工作目录，交给 `renderermodel.Builder`（受管理 Node 进程或测试替身）。两条路径都汇入 `ExtractRendered`：从框架最终 HTML 提取 Agent/搜索正文，逐页校验规范路径归属本分区且唯一，synthetic 目录页可读但不伪造源文档或搜索条目；框架静态输出复制到散列前缀 `starlight/<hash>/public/`，并写 `starlight-route`（页面 HTML 与 Markdown 的同代映射）与 `starlight-asset`（源别名到输出路径）的不透明 JSON 元数据。\n\n`linkRenderedPages` 只消费已清理正文导出的 Markdown 链接，且目标必须解析到真实渲染页；边数上限 100000，反链追加到存储页正文（`ReadingBytes` 不含反链，保证范围读取不把生成文本计入原正文）。无效与外站链接保留正文，只是不成为图边。公开关系图 JSON 由 `markdown_graph.go` 从完整反链构造（不用截断诊断，无首页目录不算页面节点），`WriteMarkdownGraph` 按可选站点前缀投影地址。\n\n### 结构化适配器与 text 投影\n\nOpenAPI、storybook 等结构化适配器通过共享的 `internal/content/text` 包投影：`text.Writer` 从结构字段同步生成 Markdown 页面与纯文本搜索正文（单页 8MiB 预算，超限静默停写并在 `Error()` 报预算错误），`text.Escape` 把用户文本降为单行字面量，`text.Source` 安全写发布注释；描述字段用 `PlainDescription` 在预算内经 goldmark/HTML AST 提取，props 类型、默认值等不作为 Markdown 渲染。\n\n## 候选生成与安装\n\n`generate` 先校验 `job.ContentDir` 必须是本代次候选目录，然后 `buildManifest` 做第二层验证：文档 `MarkdownURL` 必须映射到已生成页面且身份（站点、代次、分区、canonical）一致，Markdown 图与页面路径、分区挂载路由逐一检查冲突；成功统计记录实际引擎并剥离发布专用构建字段。随后 `buildDirectoryGeneration` 生成目录清单与 llms 文本，`writeGenerated` 把页面、`documents.jsonl`、llms、外壳、Markdown 模型与 1MiB 上限的 `manifest.json` 写入 `Job.ContentDir + \".partial.<uuid>\"` 临时目录（全部 O_EXCL 新建，输出名经 `validateGeneratedNames` 校验冲突），最后关闭 Root 并调用 `releases.InstallContentWithMetadata` 按 Job.Generation 原子安装候选。\n\n安装只登记候选与候选元数据，不修改公开目录、成功元数据或成功指针；晋升由发布完成事务（`Finish`）在核对最新 generation 后执行，见[存储](../architecture/storage.md)。搜索 Processor 在内容之后运行，`content.OpenCandidateIndexInput` 读取本 Job 已安装候选，绝不回落上一成功正文；`IndexInput.Documents` 按 128MiB 总量与单行预算遍历 JSONL，逐条校验稳定 ID、正文哈希与同源 URL，并核对总数与各分区计数后才允许写完整标记。manifest `Version` 每轮生成独立（随机 UUID），用于区分同版本重处理；`GeneratorVersion` 单独标识生成格式。\n\n## 公开读取的选择器\n\n### 快照绑定\n\n`contentreader.Reader` 位于 `internal/contentreader`，被 HTTP 页面 API、MCP 和托管共用。`WithSite` 实现 `hosting.Provider`：`releases.WithSiteFiles` 在短站点锁内提供当前产物、可选 `.content` 生成层与成功代次产物三个 Root，`withSnapshot` 校验 Root 仍对应预期目录（`verifyPublicRoot`），把 `DecodeManifest` 解出的成功统计与各 Root 绑定为 `hosting.Snapshot`。回调只选择并预开文件，正文 Prepare 与传输在锁外进行，调用方关闭文件；无统计的历史目录不作为生成层，坏统计按原错误（`ContentError`）隔离生成文件，不影响普通当前产物托管。`WithPreview` 走 `WithPreviewFiles`，只读取 alias 在同一租约中绑定的版本，不使用正式站点成功指针。\n\n`Open`/`OpenPage` 把规范站内地址映射为 Markdown 资源：目录地址追加 `index.html.md`，普通页面追加 `.md`，路径不再二次 URL 解码；`/.md` 是虚拟根短地址，绝不落到产物的隐藏 `.md` 文件。`ReadPage` 与托管 `.md` 地址逐字节相同（`readPublicText` 上限 128MiB）；HTTP `getPage` handler 直接 `OpenPage` + `hosting.ServeAsset`，MCP `read_page`/`site_overview`/`section_overview` 复用同一 Reader。\n\n### Overlay 一次选择\n\n```mermaid\nflowchart TD\n    N[\"agent 地址\"] --> DR{\"目录 llms 地址\"}\n    DR -->|命中| DF[\"目录清单或锁外全文重组\"]\n    DR -->|未命中| MO{\"Markdown 分区地址\"}\n    MO -->|是| SA[\"selectMarkdownAsset 只读成功代次\"]\n    MO -->|否| OV[\"overlayAgentAsset\"]\n    OV --> PR{\"producer llms=artifact 清单\"}\n    PR -->|命中| PA[\"当前产物直接读取\"]\n    PR -->|未命中| GA{\"短 Markdown 地址\"}\n    GA -->|产物自带| AA[\"当前产物资源\"]\n    GA -->|产物缺失| GC[\"成功内容 pages 或生成清单\"]\n    GC -->|全部缺失| FB[\"当前产物回落\"]\n    OV -->|选择后缺失| EN[\"ErrOverlayNotFound\"]\n```\n\n图 2：Overlay 的选择顺序；选择一旦完成即禁止外层按原名回落。\n\n`Overlay` 在 Provider 回调内一次选择完毕，禁止 handler 再按原名打开文件旁路：`overlayAgentAsset` 把选择后的 `fs.ErrNotExist`（`ErrRepositoryNotFound` 除外）统一改写为 `hosting.ErrOverlayNotFound`；`ErrRepositoryNotFound` 进一步禁止用当前产物的 `404.html` 替代仓库分区的成功页面。非 Markdown、非清单地址直接 404。\n\n生成内容的 producer、生成与回落顺序：\n\n- `llms=artifact` 的 producer 清单按分区地址直接读当前产物；唯一非根 producer 分区可在同一选择器中提供根 llms alias。\n- 仓库（repository 路由）的 llms 地址绑定成功代次：producer 清单读 `SuccessfulArtifactRoot`，生成清单读生成层；候选切换分区类型时不能借回落公开新文件。\n- 普通短 Markdown 地址优先保留 producer 自带文件；生成页面从成功内容的 `pages/` 读取，并兼容旧目录首页别名（`<stem>/index.html.md`）。\n- 生成清单地址经 `generatedListAddress` 确认（`/_root/` 被占用时根清单挂 `/_root/root/llms.txt`）。\n\n生成内容可来自不同于 current 的最后成功发布：`generatedVersion` 由成功内容 version、成功 release、当前 release 与处理状态拼接（预览再加 alias 与过期时间），作为 ETag 输入；`ContentVersion` 为空的旧目录不伪造基于 release UUID 的版本。`fallbackNotice` 在正文首个换行后注入 HTML 注释，注明处理中/失败并使用某 release 的最后成功代次。\n\n### Markdown 与目录阅读\n\nMarkdown 分区通过 `markdown_select.go` 的专用逻辑处理，不能套用 HTML 的地址假设：`selectMarkdownAsset` 只用成功统计与 `SuccessfulArtifactRoot`，普通短地址先保留 producer 自带 Markdown，缺失时只读真实成功生成的页面（README 目录别名需同代晋升标记确认），绝不混入 current 字节或回落原始源 Markdown；go-template 页面读同代外壳 HTML（散列文件名），仓库路由额外支持 `_sitehub/files/` 预览外壳与已发布资源流式读取（不套生成文本预算）。Starlight 分区先查 `starlight-route`/`starlight-asset` 元数据，再在同代 `public/` 前缀下找页面、资源与框架 404 页。\n\n目录阅读独立成层：`directoryReading` 只处理真实生成目录（非分区根、非 artifact 模式）的 `llms.txt`/`llms-full.txt`。`llms.txt` 直接服务 descriptor 对应清单；`llms-full.txt` 需要全文标记，并在锁外 `Prepare` 用 descriptor + 共享正文包按每页偏移重组（偏移越界即失败），限额取 `agent.full_text_max_bytes`，结果按内容 version+目录+限额键缓存在 64 条/8MiB 的进程内缓存，缓存键为空（旧目录）不缓存。\n\n### llms 与 design 投影\n\n根分区清单地址按 `/_root/` 是否被占用选择 `/_root/llms.txt` 或 `/_root/root/llms.txt`；站点入口 `llms.txt` 是有界目录，公开读取时按可信规范域名（`DefaultOrigin` → `PublicOrigin`）投影链接并重算 8KiB 预算，超限只省略完整分区行并追加固定提示，producer 清单不套用生成预算也不被改写。`configureMarkdownList` 把产物中已保留的 Markdown 短地址纳入清单适配；`configureDesignList` 对比生成清单与产物的 `design.md` 存在性，把差异适配进 llms 正文并把设计状态并入缓存身份；仓库根的 `design.md` 按普通文档处理，不能经设计入口绕过搜索排除。\n\n## 托管传输约束\n\n`hosting.Handler.ServeSite` 只接受 GET/HEAD，复用 `http.ServeContent` 提供 Range、HEAD 与条件请求；ETag 由 `Asset.Version` 与实际资源名共同散列，`Version` 为空则不发 ETag。Overlay 选择出的资源带 `NoCache`，Markdown 外壳 HTML 套用仅放宽门户 `md-shell/` 与主题资源的 CSP；路径托管把 `MountPrefix` 与转换规则并入缓存身份，`mountBody` 在读取租约外重写 html/css 引用，失败回退原文件。`selectAsset` 先走 Overlay，`Asset.RedirectPath`/目录斜杠归一化产生 301；Overlay 未命中才回落产物 `404.html`。路径、隐藏文件（首段点号除 `.well-known`）、符号链接与受限根由 hosting/content 的安全打开逻辑处理，不在 HTTP handler 新增直接拼接路径的旁路；名字类错误（ENOTDIR、ENAMETOOLONG、路径逃逸）归一为 404，不刷 ERROR 日志。\n\n预览入口强制 `no-store`，快照层把 release、alias 与过期时间并入版本身份，生成链接投影到预览 URL，绝不混入正式站点的成功正文或地址。\n\n## bundled 只读投影\n\n内置文档以固定站点名 `sitehub-dev`（`hosting.BundledDocsSite`）随镜像交付：`OpenBundledDocs` 读取可执行文件旁 `bundled-docs/` 的 `version.json` 与 `sitehub.json` 并计算整目录摘要，目录缺失时保留普通二进制行为，读取失败阻止启动。`BundledDocs.WithSnapshot` 在短回调内提供只读文件能力；`Reader.WithSite` 仅在站点未登记或无激活版本、且站点为 `sitehub-dev` 时回落到 bundled 快照，可见性沿用站点快照，非公开一律 404。`BundledMetadataFor` 只为无正式发布的公开站点投影内置元数据（标题等取站点登记值），管理员也不绕过私有限制。\n\n构建期 `content.ExtractBundledArtifact` 复用真实处理器的分区归属与适配器（注入已完成的 Markdown 渲染，避免构建期再启动 Node）；`OpenBundledIndexInput` 校验版本匹配、`documents.jsonl` 的 SHA-256、文档数上限并重新解码 manifest 后才返回 `IndexInput`，文档 URL 用占位地址 `BundledOrigin` 建立并在读取时投影到当前门户地址；`BuildBundledManifest` 复用发布生成的验证但去除发布身份与随机构建时间。搜索把该 nonce 作为 bundled 代次 version，在与其他站点同一 ReadTx 的成功选择中参与查询，未晋升镜像不影响正式来源。\n\n## 扩展入口与测试\n\n新增分区类型应联动：`api/schemas/sitehub.schema.json`（清单 schema）、`internal/publishcfg`（配置校验与组装）、适配器与 `internal/content/model`、`extractSection` 分派、生成（`generate.go`、目录/外壳/图输出）与读取选择器（`select.go`、`markdown_select.go`）；涉及公开枚举时还需同步 `api/openapi.yaml` 并运行 `pnpm gen` 重新生成代码。调整 llms 形状或预算时同步 `internal/llms` 与读取侧投影。\n\n样例提取用适配器的 golden 测试；跨层行为看：\n\n- 提取与生成：`internal/content/sections_test.go`、`processor_test.go`、`generate_test.go`、`index_input_test.go`、`llms_test.go`、`starlight_pipeline_test.go`、`starlight_links_test.go`、`markdown_graph_test.go`、`shell_generation_test.go`、`markdown_generation_test.go`、`pr49_manifest_budget_test.go`；\n- 受限读取：`internal/content/artifactfs/files_test.go`、`read_test.go`、`pr49_header_test.go`、`internal/content/boundedparser/parse_test.go`、`markdown_test.go`；\n- 公开读取：`internal/contentreader/reader_test.go`、`reader_security_test.go`、`root_layering_test.go`、`agent_addresses_test.go`、`markdown_review_test.go`、`shell_select_test.go`、`repository_routes_test.go`、`preview_test.go`、`directory_reading_test.go`、`project_links_test.go`；\n- 托管：`internal/hosting/static_test.go`、`static_security_test.go`、`portable_mime_test.go`、`mount_body_test.go`、`shell_test.go`。\n\n<!-- openwiki: broken internal link [rendering.md] file \"rendering.md\" does not exist. Fix the href or restore the target, then delete this comment. -->\n关联：[快速开始](../quickstart.md)、[搜索](search.md)、[渲染协议与 llms 生成](rendering.md)、[发布、激活与恢复](../workflows/releases.md)。\n",
+      "size": 10665,
+      "links": [
+        "concepts/search",
+        "architecture/storage",
+        "workflows/releases",
+        "integrations/cli-mcp",
+        "quickstart"
+      ],
+      "backlinks": [
+        "architecture/storage",
+        "concepts/index",
+        "concepts/search",
+        "integrations/cli-mcp",
+        "operations/configuration",
+        "quickstart",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "concepts/index",
+      "title": "Concepts",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [内容适配与公开读取](content.md) - 分区清单到统一内容模型的提取与成功快照的公开读取：AssignFiles 最长前缀分配、各类型适配器与 Starlight 管线、artifactfs/boundedparser 预算读取、候选生成安装，以及 contentreader 的 Reader/Overlay 选择器、目录阅读与 bundled 镜像投影。\n- [搜索代次与语义查询](search.md) - 定位成功代次索引、聚合查询与析取分面、语义降级、后台修复与 bundled 镜像来源。\n",
+      "size": 265,
+      "links": [
+        "concepts/content",
+        "concepts/search"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "concepts/search",
+      "title": "搜索代次与语义查询",
+      "type": "concept",
+      "description": "定位成功代次索引、聚合查询与析取分面、语义降级、后台修复与 bundled 镜像来源。",
+      "tags": [
+        "search",
+        "meilisearch",
+        "semantic",
+        "generations"
+      ],
+      "body": "\n# 搜索代次与语义查询\n\n## 索引属于内容流水线\n\n搜索 Service 实现 release.Processor，在内容处理器之后运行。`Process` 读取 Job 的候选 IndexInput，使用候选 manifest.version 建立 Generation，只写本 nonce 的索引；公开晋升仍由发布完成事务决定。预览 Job 直接跳过聚合索引，不依赖 Meilisearch 可用。\n\n`indexInput` 获取代次写保护，恢复未决向量写入，然后在条数（`MaxBatchRecords` 1000）和字节（`MaxBatchBytes` 16 MiB）预算内分批写入文档。最后写 generation marker 并标记 indexed。marker 只有在整个代次向量完整、设置身份未变化时才带 embedding fingerprint。远端 task 的接受与完成必须持久追踪；终态向量失败可以改用关键词重提，不确定受理不能直接当作失败吞掉。\n\n代次状态与远端任务见[存储](../architecture/storage.md)。后台修复、退休与清理由 `runtime.go`、`generation_store.go` 等维护；新增重试逻辑要保留 retired 墓碑与查询租约保护。\n\n## 一次查询的边界\n\nHTTP `internal/httpapi/search.go` 将契约参数映射为 SearchQuery；MCP 直接复用服务。核心 `Search`：\n\n1. prepareQuery 校验并合并结构化语法。\n2. acquireSuccesses 在一个 ReadTx 内捕获公开成功代次并取得租约。\n3. checkQueryGenerations 检查远端健康及代次完整性，再由 selectTagSuccesses 应用 tag 范围。\n4. BuildSearchPlan 构造主查询和析取分面，executeSearchPlan 在同一代次范围执行 MultiSearch。\n5. aggregateSearch 校验结果身份、计数和片段，preparePublicHits 准备公开 Markdown 地址，最后 projectURLs 投影规范域名。\n\n即使成功快照为空也检查远端健康，不能将依赖故障报告为精确的零。aggregateSearch 一旦发现响应与计划、成功快照不一致（计数、分面键、代次归属），会 signalRepair 唤醒后台并以 `invalid_response` 依赖故障失败，绝不悄悄丢弃可疑命中。\n\n```mermaid\nsequenceDiagram\n    participant C as 调用方 HTTP 与 MCP\n    participant S as Search Service\n    participant D as SQLite\n    participant M as Meilisearch\n    C->>S: Search SearchQuery\n    S->>S: prepareQuery 校验与语法解析\n    S->>D: ReadTx 读取公开成功快照并登记 lease\n    S->>M: Health 加 CheckGenerations\n    M-->>S: 健康与每代次完成标记\n    S->>D: selectTagSuccesses 按 tag 收窄快照\n    S->>M: semanticDecision 用 CheckEmbeddings 核对 fingerprint 预算 5 秒\n    alt 语义可用且通过成本准入\n        S->>M: MultiSearch 整份计划按 hybrid 或 semantic 执行\n    else 未配置 不完整 超时 限流或失败\n        S->>S: setPlanMode 清空全部子查询的模式\n        S->>M: MultiSearch 关键词重跑整份计划\n    end\n    S->>S: aggregateSearch 一致性校验与片段转义\n    S->>S: preparePublicHits 加 projectURLs\n    S-->>C: SearchResult 附 mode_used 与 degraded_reason\n    S->>D: 释放全部代次 lease\n```\n\n图：一次 Search 的租约-计划-降级时序——快照与 lease 同源，语义决策与整份计划降级都发生在同一租约内。\n\n`Stats` 用无 hits 的每站 section 分面查询求精确计数：aggregateStats 将每个分面值与成功 manifest 的分区期望逐项对账，任何缺失、重复或溢出都返回 ErrUnavailable 并 signalRepair，不伪造统计。随后 embeddingStats 在 5 秒预算内用 CheckEmbeddings 逐代次核对 fingerprint，按站点与总量给出 ready、incomplete 或 unavailable 的向量覆盖。\n\nSearchQuery 同字段多选为 OR，不同字段为 AND；支持 sites、tags、types、kinds、section，以及 match、group、mode、ratio 和分页。q 按 Unicode 字符校验，limit 为 1–100，offset 为 0–1000。语法白名单包括 site、tag、type、kind、section、in:title；未知前缀保留为文本，不把用户输入直接当 Meili filter。\n\n分面使用独立查询实现析取语义：BuildSearchPlan 为主查询保留全部用户筛选，并为 sectionType、kind 及按 64 站点分块的 site 分面各自生成移除对应字段的 NoHits 查询，例如选定站点后仍能看到其他可用站点计数。片段由 `snippet.go` 的 SafeSnippet 生成：每请求 256 位随机高亮分隔符，先整体 HTML 转义再替换成对且不嵌套的受控标记；前端只应消费约定标记，不能直接信任远端 HTML。HTTP 响应层还强制 bundled 命中与 release 命中互斥：带 `bundled_version` 的命中不得有 release_id，其余命中必须能解析为 UUID。\n\n## 语义是整份计划的选择\n\nkeyword、hybrid、semantic 共用搜索计划。`semanticDecision` 核对 embedder 配置、当前 fingerprint 和每个成功代次的向量覆盖，并产生固定降级原因：未配置返回 `embedder_not_configured`，索引不支持语义或指纹不可用返回 `embedder_unavailable`，任一代次 marker fingerprint 不匹配返回 `vectors_incomplete`。semantic 的 ratio 固定为 1；hybrid 默认 0.5（`DefaultSemanticRatio`），显式 ratio 只能用于 hybrid。\n\n`executeSearchPlan` 在同一租约中整体切换主查询与分面：setPlanMode 把 mode 与 ratio 写入计划中每一条子查询，语义请求预算为 5 秒（`semanticRequestBudget`），并先经查询成本准入。超时返回 `embedding_timeout`；其余语义失败以关键词重跑整份计划并在 `degraded_reason` 保留原因，取消请求直接返回取消。Meilisearch 本身不可用时仍报搜索不可用，不能保证关键词兜底。\n\n成本准入由全部公开查询共享的 `semanticQueryGuard` 实现：令牌桶容量 64、每秒补充 2，并发上限 4，一次语义计划按子查询数扣费（hybrid 严格比例 0<r<1 因可能触发探测再加 1）；冷却中拒绝 `semantic_cooling_down`，配额不足拒绝 `semantic_rate_limited`，两种拒绝都把请求降级为关键词而不排队等待。批处理失败还会开启 30 秒熔断冷却，且在途旧请求不能延长新周期。\n\n`Related` 在同一成功快照与租约中定位源文档、校验候选代次和结果；候选范围默认本站，源即使不在筛选范围也必须把其所在代次加入向量完整性检查。语义路径调用 Similar（服务端物理 ID 加受快照约束的过滤器，排除同 id 与同 markdownUrl 记录），失败按同一规则降级为 relatedKeyword 关键词重跑。公开结果沿用命中校验与地址投影。\n\n## bundled 镜像作为搜索来源\n\n随镜像交付的文档站点固定名为 `sitehub-dev`（`hosting.BundledDocsSite`），通过 `WithBundledDocs` 注入只读镜像能力，不联网、不启动任务。`search_generations` 的 `source_kind` 取 `release` 或 `bundled`（migration 00017）；单行表 `search_bundled_state`（id=1）保存 fingerprint、candidate_key、success_key 与 keyword_only，是把镜像索引纳入同一生命周期里的状态机：\n\n- `ensureBundled` 先按镜像 fingerprint 准备状态行；已有 success_key 时走 `repairBundledSuccess` 重证远端 marker，需要时回填。\n- 无 success 时创建候选 Generation（版本为随机 UUID），候选行与保护指针在同一事务出现，退休扫描没有保护空窗；`retirementCandidates` 同时保护 candidate_key 与 success_key。\n- 索引完整后 `PromoteBundledSearch` 用单条受保护 UPDATE 把 candidate_key 升为 success_key，条件包括行已 indexed 且 source_kind 为 bundled。\n- 候选遇到未受理（TaskUid 为空）或取消终态的任务时，`abandonBundledCandidate` 保留退休墓碑并置 keyword_only=true：下一候选只写关键词，绝不重复未知受理的收费正文。\n\n读取侧 `bundledSuccess` 与正式站点选择处于同一 ReadTx（由 appendBundledSuccess 追加），要求 fingerprint 与当前镜像一致且 success_key 已晋升；若数据库已登记同名站点，则仅在该站点无 current release 且公开时采用登记的标题与 tags，否则整体排除。bundled 命中的 origin 是 `bundledURL`——`TrimRight(PublicURL, \"/\") + \"/s/sitehub-dev/\"`，projectURLs 用它替换 scheme/host，命中携带 `bundled_version` 而非 release_id，preparePublicHits 跳过其 Markdown 规范化。`BundledStatus` 只报告本地 pending、indexing、ready、failed，不访问远端。reconcileBundled 在主协调循环内运行，局部失败按 1 分钟退避并把状态置为 failed，不阻断正式来源修复。\n\n## 后台协调与修复\n\n`Run` 是唯一的串行协调循环：初始化故障不阻止 HTTP 启动，每轮失败记录固定原因并把延迟从 100ms 有界翻倍到 30s，成功后回落到 `scanEvery`（默认 5s）；失败轮次禁用 wake 唤醒，避免写入释放绕过退避。每轮 `reconcile` 固定顺序执行：\n\n1. 未就绪时 EnsureSettings（创建索引、校验主键、应用设置，stage `index_settings`）。\n2. Health（stage `index_health`）。\n3. 可选语义索引 EnsureEmbedding（5 秒预算）；失败只记 `error_kind`/`error_reason` 警告并延迟，不使关键词 readiness 失效。\n4. 置 ready 后先 reconcileBundled，再 repairPublicGenerations（stage `generation_repair`）。\n5. 仅当本轮 embedding 初始化成功时执行 repairPublicEmbeddings，避免第二条路径重复证明或提交同一代次。\n6. 首轮恢复 resumeCurrentSearchFailures：把 current 发布中 transient 索引失败重新提交处理。\n7. retirementCandidates 在 mu 与一个写事务内核对内容保护、bundled 指针、writers 与 leases，退休失去保护的代次；cleanGeneration 逐个排空意图后远端删除并清除相关缓存。\n\nrepairPublicGenerations 经 ReadTx 读取各站当前成功快照；无法读取输入的站点走 requestLegacyRepair（认领 search_repair_requests 并请求重新处理），CheckGenerations 失败时 checkOrInitializeGenerations 先 EnsureSettings 再重证。backfillSource 在处理器已持有写保护时跳过，完成时记录 site、generation、result、duration_ms 等固定属性；读取冲突用 sourceSuperseded 区分过期快照（静默放弃）与真实损坏。\n\n向量补齐是独立提交路径（`embedding_repair.go`）：repairPublicEmbeddings 在成功租约内跳过有不确定写入或待处理候选的站点，避免为新旧代次各付一次嵌入费用。每个代次的状态绑定 embedder 版本：页面证明用 readEmbeddingRepairPage 按 `RetrieveVectors` 读取，只把确认为空向量的正文交给补齐；提交前同一事务 MarkSearchGenerationUncertain 并登记 search_task，AddDocuments 确定未发出时用 DiscardUnsentSearchTask 撤销意图，受理后即使请求取消也以 WithoutCancel 上下文持久化 UID。远端历史缺失转为只读重证模式（provingMissing），不再重提该 UID 的收费正文；终态失败、不确定受理或重试达 `embeddingRepairAttempts`（8 次）上限则放弃，退避从 1 分钟翻倍到 1 小时封顶，全程记录 started/succeeded/abandoned 及 duration_ms。\n\n## 错误分类与诊断\n\n`failure.go` 的 failureError 只携带固定 kind、reason 与 stage，公开错误统一表现为 ErrUnavailable；withFailureStage 只保留首个 stage。failureDetails 把终态任务分类为 task_failed/task_canceled/task_missing，超时为 timeout，其余为 unavailable。Meili 适配器的 meiliError/meiliSDKFailure 把 SDK 错误收敛为固定诊断（authentication、invalid_index、timeout、invalid_response、upstream_unavailable），原始 URL、响应与 SDK 消息不外泄。日志字段由 FailureLogAttrs（error_kind、error_reason、stage）与 QueryLogAttrs（search_operation、requested_mode、mode_used、degraded_reason）提供，均来自固定枚举。\n\n`AdminStatus` 提供不访问远端的搜索运行态：Ready 布尔与 Embedder 状态（disabled、deferred、initializing、ready、failed）。Meili 适配器直接读内存快照；其余实现按 SemanticIndex 指纹判 ready。诊断文本经 safeAdminEmbeddingIssue 白名单过滤——只有 `bad uri: Rejected URI` 等固定原因可透出，其余映射为 provider unreachable、provider authentication failed、provider rate limited、embedding probe timed out 或 embedder failure。HTTP `GetAdminStatus` 在其上补充 pending search_tasks 计数，并用 5 秒预算调用 Stats 暴露文档统计与向量覆盖，Stats 失败时搜索状态回落为 unavailable 而不是伪造零。\n\n## 修改与验证\n\n加参数联动 OpenAPI、HTTP 映射、SearchQuery/prepareQuery/BuildSearchPlan、CLI query scope、MCP 参数和前端 URL 状态；不要只在 API 添加字段。改排序或分面重点看 `service_query.go`、`filter.go`、`group.go`；改语义看 `semantic_query.go`、`meili_semantic*.go` 和 `semantic_guard.go`；改后台与补齐看 `runtime.go`、`embedding_repair.go`、`bundled.go`。bundled 状态查询在 `internal/store/queries/search.sql`，迁移在 `internal/store/migrations/`。\n\n单元测试包括 `service_query_test.go`（空快照健康检查、聚合一致性、租约无泄漏）、`processor_semantic_test.go`（终态失败才关键词重提、可选 embedding 失败保持 readiness）、`semantic_*_test.go`（决策、准入与降级）与 `runtime_test.go`、`bundled_test.go`、`embedding_repair_test.go`。真实 Meili 测试使用 integration build tag（`integration_fixture_test.go` 提供共享夹具）：需要可丢弃实例及 SITEHUB_TEST_MEILI_URL（可选 SITEHUB_TEST_MEILI_KEY），语义 stub 还要求 Meili 能访问测试进程并按 SITEHUB_TEST_EMBEDDER_HOST 放行网络。完整门禁入口见[前端与质量](../development/frontend-quality.md)。\n\n关联：[内容](content.md)、[存储](../architecture/storage.md)、[运行时](../architecture/runtime.md)、[CLI/MCP](../integrations/cli-mcp.md)、[配置](../operations/configuration.md)。\n",
+      "size": 8378,
+      "links": [
+        "architecture/storage",
+        "development/frontend-quality",
+        "concepts/content",
+        "architecture/runtime",
+        "integrations/cli-mcp",
+        "operations/configuration"
+      ],
+      "backlinks": [
+        "architecture/runtime",
+        "architecture/storage",
+        "concepts/content",
+        "concepts/index",
+        "development/frontend-quality",
+        "integrations/cli-mcp",
+        "quickstart",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "development/frontend-quality",
+      "title": "前端扩展与质量门禁",
+      "type": "development",
+      "description": "定位 React 门户（含控制台页面）、共享组件与主题、API 类型生成链、构建嵌入，以及分层验证命令与 pnpm qa 门禁。",
+      "tags": [
+        "frontend",
+        "testing",
+        "codegen",
+        "quality"
+      ],
+      "body": "\n# 前端扩展与质量门禁\n\n## 门户与组件的依赖方向\n\n`web/src/main.tsx` 组装 React、TanStack Query、`PortalUiProvider` 与 RouterProvider。查询默认复用 30 秒缓存（`staleTime: 30_000`）、不因窗口聚焦重取、失败重试一次；会话 401 的全局处理也在这里注册。`web/src/router.tsx` 使用代码路由（页面数量有限，不引入文件路由插件和额外生成物），当前路由集：\n\n| 路径 | 页面 | 说明 |\n| --- | --- | --- |\n| `/` | PortalPage | `validatePortalSearch` 只认 `tag` / `site` / `view=tags` |\n| `/search` | SearchPage | `validateSearchState` 把地址归一为 `SearchState` |\n| `/sites/$site` | SitePage | 公开站点详情 |\n| `/agents` | AgentsPage | Agent 接入（MCP 地址、CLI 下载、llms 结构） |\n| `/console/login` | LoginPage | 只认 `redirect` 参数（经 `safeRedirect` 校验） |\n| `/console` | ConsolePage | 当前身份（whoami）与退出 |\n| `/console/sites` | ConsoleSitesPage | 只列当前身份有权限的站点 |\n| `/console/sites/$site` | ConsoleSitePage | 激活/重新处理/回滚、预览、域名、元数据、Git 来源、删除站点 |\n| `/console/tokens` | ConsoleTokensPage | token 签发与吊销（仅 admin） |\n| `/console/status` | ConsoleStatusPage | 实例状态（仅 admin，15 秒轮询） |\n\n未匹配路径由 `NotFoundPage` 渲染。地址参数用标准 `URLSearchParams` 编解码（`parseSearch` / `stringifySearch`，数组按同名参数重复，与 Go 端解析一致），不用 TanStack Router 默认的 JSON 编码；router 另开 `defaultPreload: 'intent'` 与 scrollRestoration。改搜索参数时要同步 `web/src/searchParams.ts`（地址编解码与 `validateSearchState`）、`web/src/search/queryState.ts`（文本/标签映射）、`searchParameters`（API 参数映射）与查询 key——漏掉任何一处都会让地址状态与请求不一致。\n\n## 控制台路由与会话\n\n<!-- openwiki: broken internal link [../concepts/site-access.md] file \"../concepts/site-access.md\" does not exist. Fix the href or restore the target, then delete this comment. -->\n控制台页面共用 `ConsoleLayout`：门户外壳 + `RequireSession` 会话守卫 + 二级导航（`aria-current`）。`RequireSession` 未登录时带当前地址跳 `/console/login?redirect=…`；`safeRedirect` 只接受以单个 `/` 开头、不含 `//`、反斜杠与控制字符的站内路径，其余回落 `/console`，防止开放重定向。会话过期、token 被吊销或收紧模式下的公开读取收到 401 时，`main.tsx` 注册的 `createUnauthorizedHandler` 把会话查询置 null、移除其余缓存并跳登录；`forgetSession` 刻意不用 `queryClient.clear()`，避免 `RequireSession` 收不到后续更新。`/console/tokens` 与 `/console/status` 只对 admin 显示；权限始终由服务端判定，前端 `canActOn` / `visibleSites` / `describeScope` 只决定显示什么。登录提交的 token 只出现在那一次请求里，提交后立即清空输入，不写任何浏览器存储。cookie/CSRF/Origin 的服务端语义见[站点可见性与访问控制](../concepts/site-access.md)。\n\n## API 客户端与查询层\n\n门户只经 `web/src/api/client.ts` 的同源 openapi-fetch 读 API，类型来自契约生成的 `schema.gen.ts`；`sessionMiddleware` 为非 GET/HEAD/OPTIONS 请求附加 `X-Sitehub-CSRF`（token 只在模块内存，刷新后由 `GET /api/v1/session` 重取），并把会话端点以外的 401 交给全局处理。非 2xx 响应经 `unwrap` 归一为 `ApiError`（HTTP 状态、problem 错误码、字段级错误），页面据此决定提示。所有查询 key 集中在 `queryKeys.ts`，失效与预取都从这里取。\n\n搜索查询语义（`web/src/api/queries.ts`）：\n\n- `SEARCH_LIMIT = 50`，门户不分页。\n- `searchParameters` 把 URL 筛选值收窄为契约枚举，无效值抛 `ApiError(400, 'validation_failed')` 而不是静默丢掉筛选；`q` 由 `apiQueryText` 从文本与标签推出（只有 type/kind 标签时写成语法，保证空文本也能浏览）。\n- `group=page` 是门户的展示方式：在返回结果里按 `markdown_url` 折叠（`mergeHitsByPage`），不发给 API——后端的 `group=page` 会在检索时去掉同页的其他标题命中，折叠区就没有内容可展开。query key 同样只含影响请求的字段（`view` / `group` 被剔除），切换混排或按页合并不触发重新请求。\n- `placeholderData` 保留上一份结果，连续输入时列表不闪空。\n- `cliDownloadsQuery` 对 404 返回 null（源码运行没有归档），且只保留 linux/darwin × amd64/arm64、URL 形如 `/downloads/cli/sitehub_<os>_<arch>.tar.gz` 的资产。\n- `untaggedFacetQuery` 补一次去掉 tag 范围的分面请求（API 的站点分面受 tag 范围约束，只有范围里只剩项目时才需要）；`searchStatsQuery` 缓存 60 秒；`themesQuery` 视为运行期不变（无限 staleTime）；`releasesQuery` 过滤 `preview_only` 版本。\n\n## 组件包与主题\n\n`packages/ui` 是门户共享组件入口，`src/index.ts` 导出全部共享组件、`messages`、query tokenizer/serializer、types 与 utils。组件库不依赖门户路由实现：`UiProvider` 以 Context 注入链接组件与内容链接打开偏好，门户注入 `RouterLinkAdapter`（相对站内地址走 TanStack Router，协议、协议相对地址与锚点保留浏览器行为）和 localStorage 的 `new-tab`/`same-tab` 偏好（跨标签页经 storage 事件同步）及 `ToastProvider`。门户 `search/queryState.ts` 直接复用 `tokenizeQuery` / `serializeQuery` 做结构化语法识别——客户端只识别不校验，服务端是唯一权威。新增组件沿用 `src/components/<Name>/` 目录，配套行为测试与 Storybook 示例并从 `index.ts` 导出。`packages/docs-ui` 提供文档侧展示组件，与门户组件包分开；`packages/content-ui` 是渲染器侧的数据查看/渐进增强组件；`packages/go-template-ui` 产出 go-template 外壳静态资源，`pnpm go:prereq` 会构建它与 renderer（Go 测试依赖这些产物）。\n\n门户样式入口 `web/src/styles/app.css` 只引入 Tailwind 的 theme 与 utilities 两层，不引入 preflight（原型在浏览器默认样式上调好）。语义类与 `--ui-*` 变量来自 `@ui-kit/tokens/theme.css`；各主题预设的实际取值由服务端 `/themes.css` 按 `:root[data-theme-preset=\"…\"]` 作用域提供，优先级更高。`web/tests/visual-literals.test.ts` 逐行扫描 routes/components/theme/styles，禁止颜色、字号、行高、圆角等视觉字面量（`design-literal-ok: <理由>` 注释可豁免）。运行期切换走 `themePreference.ts`：只改 `<html>` 两个属性与 localStorage，组件树不重渲染，规则与首帧脚本一致。\n\n主题一致性由生成链保证：`web/scripts/theme-gen.mjs` 从 `@ui-kit/tokens` 生成 `internal/theme/builtin/ui-kit.json`（Go go:embed 的内置预设）与 `internal/theme/testdata/*.golden.css`（参考 CSS）；`internal/theme` 的 `TestGolden` 逐字比较 Go 渲染与 golden，ui-kit 升级未重新生成时测试与 `pnpm gen:check` 同时失败。\n\n## 前后端边界与构建嵌入\n\n`internal/httpapi` 启动时用主题预设名单组装 `web.New`，`dispatch` 按 Host 把门户 Host 请求交给 `internal/web.Portal`：启动时一次性替换 index.html 中 `<!-- sitehub:theme-boot -->` 首帧脚本（按服务端预设名单生成）与 `<html data-default-preset>`，之后每个请求直接写预渲染字节。\n\n```mermaid\nflowchart TD\n    SRC[\"api/openapi.yaml + sqlc.yaml + @ui-kit/tokens\"] --> GEN[\"pnpm gen scripts/codegen.mjs + design-md.mjs\"]\n    GEN --> GO[\"internal/httpapi/apigen internal/apiclient internal/store/sqlcgen\"]\n    GEN --> TS[\"web/src/api/schema.gen.ts 前端 API 类型\"]\n    GEN --> THEME[\"internal/theme 内置预设与 golden CSS\"]\n    WEB[\"web/src React 门户 vite build\"] --> DIST[\"web/dist/app 带内容哈希 assets\"]\n    DIST --> EMBED[\"web/embed.go go:embed\"]\n    EMBED --> PORTAL[\"internal/web.Portal 启动时替换首帧主题脚本\"]\n    PORTAL -->|\"页面路径 200\"| INDEX[\"index.html 交给 React Router\"]\n    PORTAL -->|\"其余路径 404\"| INDEX\n    PORTAL -->|\"/assets/ immutable 长缓存\"| ASSETS[\"静态资源\"]\n```\n\n图：契约与令牌输入经生成链进入 Go 与前端；门户构建产物由 go:embed 内嵌，`internal/web` 按路径返回 200/404 的同一份 index.html 与 immutable 资源。\n\n新增门户 URL 不只改 React router，还要同步 `internal/web/web.go` 的 `isPagePath`（含全部 `/console/...` 页面与合法站点名前缀）：页面路径返回 200，其余路径仍返回 index.html 但状态码 404。`TestPortalRoutes` 逐条核对公开与控制台路径、非法站点名的 404，改其中一处而忘了另一处会在这里失败。\n\n开发时 Vite 按路径把 `/api`、`/themes.css`、`/themes/`、`/llms.txt`、`/llms-full.txt`、`/agents/setup.md`、`/downloads/cli/`、`/mcp`、`/healthz`、`/readyz`、`/version` 代理到 Go 服务；后端目标默认 `http://localhost:8080`，可用 `SITEHUB_DEV_BACKEND` 覆盖（只在本机开发时读取，不进入构建产物）。生产构建输出 `web/dist/app`（`emptyOutDir` 只清空 dist/app，保留随仓库提交的 `dist/.gitkeep`），由 `web/embed.go` 的 `go:embed all:dist` 嵌入；`/assets/` 带内容哈希、immutable 长缓存，缺失资源不回落 HTML。只执行 Go build 而没构建前端时，门户退化为说明页，二进制照样可用。\n\n## 生成链\n\n生成物都提交入库，改输入后必须重新生成（`pnpm gen`），不要手改生成 Go/TS 或 sqlc 输出：\n\n| 输入 | 生成目标 | 入口 |\n| --- | --- | --- |\n| api/openapi.yaml + api/oapi-codegen-server.yaml / -client.yaml | internal/httpapi/apigen/apigen.gen.go（chi strict server）、internal/apiclient/client.gen.go、web/src/api/schema.gen.ts | scripts/codegen.mjs |\n| sqlc.yaml（internal/store/migrations + queries） | internal/store/sqlcgen | scripts/codegen.mjs |\n| @ui-kit/tokens | internal/theme/builtin/ui-kit.json、internal/theme/testdata/*.golden.css | web/scripts/theme-gen.mjs |\n| @ui-kit/tokens 默认令牌 | DESIGN.md 受管 ui-* 令牌组 | scripts/design-md.mjs |\n\n`pnpm gen:check` 只读校验漂移：oapi-codegen 与 openapi-typescript 的输出写入临时目录后与仓库文件逐字节比较，sqlc 用 `sqlc diff`，主题与 DESIGN.md 各自 check；全部一致才通过，进 `pnpm qa`。Go 生成器版本由 go.mod 的 tool 指令固定，经 `go tool` 调用。openapi-typescript 运行时依赖 TypeScript 编译器 API，根包用具名 catalog `codegen` 固定 TypeScript 5；web 的类型检查用默认 catalog 的 TypeScript 7，不要无差别统一这两个版本。\n\n`scripts/dev-site-build.mjs`（`pnpm dev-site:build`）另行组装开发站：dev-docs 根分区、Storybook、API reference、原型、OpenWiki 页面（`/wiki/`，markdown 分区）与原样导出（`/openwiki/`）六个分区写入 `dev-site-dist`，并检查 design-system 页到 Storybook 的文档链接有效；它只本地组装，不执行发布。本次 Wiki 不读取被 .openwikiignore 排除的文档或原型正文。\n\n## 测试与门禁\n\n| 改动范围 | 聚焦验证 |\n| --- | --- |\n| Go 业务与并发 | `go test ./internal/<package>`；`pnpm go:test`（先 `go:prereq` 构建外壳/renderer，再 `-race ./...`） |\n| 门户 URL、查询与页面行为 | `pnpm web:typecheck`、`pnpm web:test`（web/tests 下的 vitest，含视觉字面量门禁） |\n| 共享组件、工具与查询输入 | `pnpm ui:typecheck`、`pnpm ui:test`、`pnpm ui:storybook` |\n| content-ui、go-template-ui、renderer | 各自的 `:typecheck` / `:test`（qa 并发跑） |\n| 构建/发布脚本 | `pnpm test:scripts` |\n| 契约与 SQL | `pnpm gen:check` |\n| 全仓库交付 | `pnpm qa`；需要构建时 `pnpm verify` |\n\n`pnpm qa` 先跑 `go:prereq`（构建 go-template-ui 与 renderer，Go 测试需要其产物），再执行 `qa:run`：`qa:base` 顺序做 CI scope、格式、lint 与 ui:test，然后并发（GOMAXPROCS 4）跑主机私网地址检查、CI concurrency、脚本测试、锁文件、Go lint/tidy、生成漂移、门户/UI 类型与测试、go-template-ui、content-ui、renderer、Storybook、设计与文档/API 检查，同时并发 `go:vuln`；随后 `go test -race ./...`。`pnpm verify` 在 qa 之后执行 `build`，build 先构建门户再构建 go-template-ui、renderer 与 Go 二进制。注意 qa 的 `ui:storybook` 步骤会真实构建 Storybook 输出并归一化，不是纯只读检查。\n\n真实搜索集成测试带 integration tag，不包含在默认 go:test 中（普通 qa 用假 Index 与 httptest，不需要 Meilisearch）。用一次性 Meilisearch 实例设置 `SITEHUB_TEST_MEILI_URL`（未设置则跳过）、专用实例启用 key 时加 `SITEHUB_TEST_MEILI_KEY`，运行 `go test -tags=integration ./internal/search`；语义测试的 embedder stub 要求 Meili 能反向访问 runner——默认取 runner 到 Meili 的路由源地址，可用 `SITEHUB_TEST_EMBEDDER_HOST` 覆盖，并按 `MEILI_EXPERIMENTAL_ALLOWED_IP_NETWORKS=<该地址>/32` 放行。\n\n<!-- openwiki: broken internal link [../concepts/rendering.md] file \"../concepts/rendering.md\" does not exist. Fix the href or restore the target, then delete this comment. -->\n<!-- openwiki: broken internal link [../concepts/site-access.md] file \"../concepts/site-access.md\" does not exist. Fix the href or restore the target, then delete this comment. -->\n相关：[运行时](../architecture/runtime.md)、[渲染协议与 llms 生成](../concepts/rendering.md)、[搜索](../concepts/search.md)、[站点可见性与访问控制](../concepts/site-access.md)、[配置加载与发布清单](../operations/configuration.md)、[CLI 与 MCP 接入边界](../integrations/cli-mcp.md)、[代码导航与改动入口](../quickstart.md)。\n",
+      "size": 9269,
+      "links": [
+        "architecture/runtime",
+        "concepts/search",
+        "operations/configuration",
+        "integrations/cli-mcp",
+        "quickstart"
+      ],
+      "backlinks": [
+        "concepts/search",
+        "development/index",
+        "integrations/cli-mcp",
+        "quickstart"
+      ]
+    },
+    {
+      "id": "development/index",
+      "title": "Development",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [前端扩展与质量门禁](frontend-quality.md) - 定位 React 门户（含控制台页面）、共享组件与主题、API 类型生成链、构建嵌入，以及分层验证命令与 pnpm qa 门禁。\n",
+      "size": 108,
+      "links": [
+        "development/frontend-quality"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "index",
+      "title": "Home",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "\n# 文件\n\n- [代码导航与改动入口](quickstart.md) - 面向编码 Agent 的 sitehub 模块地图与任务路由，连接发布、读取、搜索、配置、CLI 和前端验证入口。\n\n# 目录\n\n- [architecture](architecture/)\n- [concepts](concepts/)\n- [development](development/)\n- [integrations](integrations/)\n- [operations](operations/)\n- [workflows](workflows/)\n",
+      "size": 275,
+      "links": [
+        "quickstart"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "integrations/cli-mcp",
+      "title": "CLI 与 MCP 接入边界",
+      "type": "integration",
+      "description": "区分管理 HTTP 客户端、公开查询、服务端 MCP 工具与 stdio 桥接三条路径，定位错误边界、会话预算与 setup 宿主接入。",
+      "tags": [
+        "cli",
+        "mcp",
+        "agents"
+      ],
+      "body": "\n# CLI 与 MCP 接入边界\n\n## 三条调用路径\n\n| 路径 | 入口 | 状态所有者 |\n| --- | --- | --- |\n| 管理写入 | publish、site、token、release、backup、restore、admin、preview、whoami 等认证命令 → 生成 Go client → 管理 HTTP API | 服务端领域服务 |\n| 公开查询 | sites、search、read、related、search-stats → 生成 Go client → 公开 HTTP；overview → 一次性 MCP 会话 | 服务端成功内容和搜索服务 |\n| 宿主 Agent | setup 写宿主配置；sitehub mcp → stdio relay → 远端 /mcp | 远端工具注册表与依赖 |\n\nCLI 不是第二套发布或索引实现。`main.go` 将成功、运行期错误、配置/用法错误分别映射为退出码 0、1、2；healthcheck 是例外——Docker 保留退出码 2，探针不健康与配置错误都按 1 退出。新命令沿用 root 注册、Cobra 参数检查、可注入输出与 context；未知命令按用法错误退出，flag 错误只回显通过校验的 flag 名。\n\n## 管理客户端与错误边界\n\n`client.go` 用 `config.LoadClient` 加载独立 ClientConfig（用户默认实例 < 环境变量 < 显式 flag），写命令要求 token。响应统一经 `request` 读取，上限 `responseBytes`（4 MiB），超限与解码失败都报固定错误。底层 URL/JSON 原始错误可能反射认证值，`safeRequestError` 只折叠为取消、超时或固定失败三种文案；HTTP 状态错误由 `apiStatusError` 只保留状态码、契约内 Problem code 与白名单字段诊断——清单校验的固定原因加已知路径段、域名校验的固定原因，最多 16 条。token 不进入 stdout：`output` 写出前把 token 替换为 `[redacted]`。\n\ngzip 上传设置 Expect: 100-continue，让认证拒绝先于本地打包错误返回。上传走独立 HTTP/1.1 client（关闭 H2 多路复用，避免其他流掩盖 body 停滞），不设总时限：响应头时限 `uploadResponseHeaderTimeout`（10 分钟）覆盖服务端排槽、解包与摘要的全部时间，归档写入由 `progressWriteConn` 按每次 socket 写入续期的 30 秒写时限兜底；普通管理请求保留 30 秒总预算，重定向一律不跟随。\n\n`publish.go` 负责选择显式目录/归档或 sitehub.yaml 配置、收集 Git 元数据、上传及等待处理结果；`pack*.go` 和 `pack_config.go` 负责安全打包。上传与等待是两个阶段：`completePublish` 在 `--wait`（默认开）时按 `--wait-timeout`（默认 5 分钟）轮询处理状态，`--no-wait` 上传完成即结束。\n\n## 公开查询的默认范围\n\nsites/search/read/related/search-stats 用同一生成 client 发公开 HTTP 请求；`overview` 例外——它通过一次性 MCP 会话（`connectMCP`，带总请求预算）调用 site_overview/section_overview，读取路径与 MCP 工具完全一致。`defaultQuerySite`（`query_scope.go`）从工作目录向上找最近的 sitehub.yaml 并在 `.git` 边界停止：sites 在无 `--tag` 且非 `--all` 时按默认站点过滤；search 仅在无显式 `--site`/`--tag` flag、查询语法也没有 site:/tag: 时注入默认站点，存在显式范围时不注入默认，非法默认站点按用法错误拒绝。\n\n## MCP 服务端共享什么\n\n`internal/agent/mcp.go` 集中注册 list_sites、site_overview、section_overview、read_page；仅当 `Deps.Search` 非 nil 才注册 search_docs 和 related_docs。所有工具声明 ReadOnlyHint，InputSchema 是手写的准确副本：低层 `AddTool` 保留公开 schema，参数语义校验交给 handler，错误一律作为 IsError 返回，不泄漏 SDK schema 校验中的原始输入。内容工具复用共享 Reader，搜索工具复用共享 Search Service，因此 HTTP 与 MCP 使用相同成功来源。\n\nsearch_docs 的 InputSchema 是 api/openapi.yaml search 参数的手写副本：MCP 路径不经过 openapi 校验中间件，参数语义由 `search.SearchQuery.Validate` 兜底；枚举与上限的对齐由 `TestSearchDocsSchemaMatchesContract` 用 go:embed 契约逐字段比对守护，契约演进时防止工具对 Agent 静默暴露过期能力面。\n\n工具自行校验参数及可用站点/分区：参数错误返回固定原因并附可用站点（最多 64）或分区列表；内部原始错误只经 Logger 进入服务端日志，工具结果固定为临时不可用文案，取消时返回固定文案且不记错误日志。\n\n`agent.NewHandler` 创建无状态、JSON 响应的 Streamable HTTP handler，传播请求取消；严格检查门户 Host（不匹配返回 403）并使用 CrossOriginProtection，保留 SDK 默认 4 MiB 请求体限额。`serve.go` 把注册后的同一 mcpServer 交给 httpapi 的 MCP 路由。这里只提供公开只读工具；不要把管理写操作悄悄挂进同一个工具列表。\n\n## stdio 桥接的生命周期\n\n```mermaid\nsequenceDiagram\n    participant H as 宿主 Agent\n    participant R as sitehub mcp relay\n    participant S as 远端 /mcp\n    H->>R: stdio initialize\n    R->>S: Connect 初始化预算默认 30 秒\n    loop 工具发现 每页一个预算\n        R->>S: ListTools 按 NextCursor 分页并对游标去重\n    end\n    R-->>H: 仅转发 ReadOnlyHint 工具定义\n    H->>R: tools/call\n    R->>S: CallTool 单次 RPC 预算默认 30 秒\n    alt 调用被取消\n        R->>S: notifications/cancelled 异步通知\n        R->>R: mcpRelayCancellation 等通知进入远端再关闭会话\n    end\n    S-->>R: 工具结果原样返回\n    S--xR: 远端会话终止 session.Wait 返回\n    R-->>H: relay 退出 取消在途 RPC 并等待 watcher\n```\n\n图：`sitehub mcp` stdio 桥接的预算与取消时序——初始化、工具发现与每次 RPC 各有默认 30 秒预算，长驻会话无总时限；取消通知先于会话关闭进入远端。\n\n`cmd/sitehub/mcp.go` 连接远端 `<server>/mcp`，分页枚举工具并对游标去重，只转发带 ReadOnlyHint 的定义。远端是工具能力来源，本地不再固定复制工具 schema；工具结果的文本、结构化内容和 IsError 保留。stdio 行长、SSE 事件与响应正文各有 responseBytes（4 MiB）约束；`mcp_response.go` 的 `mcpResponseBody` 超限明确报错，不能伪装为 EOF。\n\n预算模型：初始化与每次 RPC 各有预算，默认 30 秒；`managementTimeouts.relay` 把 HTTP client 总时限清零，长驻 stdio/SSE 会话不套总请求时限。远端会话终止由 `session.Wait` watcher 观察并取消本地 relay，退出错误区分 \"MCP remote session closed\" 与 \"MCP stdio transport failed\"；关闭时等待 watcher 收尾。\n\n取消等待：SDK 在 RPC 返回后异步发送取消通知，`mcpRelayCancellation` 只在调用确因取消失败时等通知进入远端，再放行会话关闭；成功调用即使 ctx 到期也不多等一个预算；通知体解析失败照常转发，不变成请求错误。桥接退出经 `context.AfterFunc` 取消在途 RPC；转发失败转换为固定 IsError \"MCP service unavailable.\"，不透出上游原文。\n\n## setup 与扩展\n\nsetup 支持 `--client claude/codex/cursor` 与 `--mode mcp/skill/both`；`--dry-run` 打印 JSON 计划、`--check` 只校验不写入，二者互斥且与 replace-* 互斥；`--save-default` 把解析出的 server 存入用户级 client.json，已有不同默认须 `--replace-default`。宿主条目固定为 `sitehub mcp --server <server>`，不含凭据：codex 追加独立 mcp_servers TOML 表，其余客户端写 mcpServers JSON，都保留宿主既有配置；已存在不同 sitehub 条目拒绝覆盖，要求人工复核。skill 模式从发现索引取 sha256 digest 并只接受固定路径 /skill/SKILL.md，下载后校验 digest 与 SKILL.md 结构；已有不同 Skill 需 `--replace-skill`。写入解析软链、写临时文件并保留原权限，rename 前比对快照（文件身份、权限、mtime 与字节），并发修改报错并提示 stop the client and retry setup。\n\nAgent 客户端在未显式给 server 时可从服务端 TOML 仅提取 public_url（`--config`/SITEHUB_CONFIG 指向文件的前 1 MiB），不加载 secret、监听设置或执行其中路径。\n\n加只读工具：扩展 internal/agent 注册和实现，复用已有 Reader/Search，测试参数错误、取消与 HTTP/MCP 一致性；relay 通过远端发现即可。加 CLI 查询字段还需同步 API 参数、query scope 与输出。生成客户端改动见[质量门禁](../development/frontend-quality.md)，客户端配置优先级见[配置](../operations/configuration.md)，上传与等待语义见[发布、激活与恢复](../workflows/releases.md)。\n\n代表测试：`cmd/sitehub/mcp_lifecycle_test.go`、`mcp_response_boundary_test.go`、`setup_write_test.go`、`query_scope_explicit_test.go`；服务端工具测试在 `internal/agent/`。\n\n关联：[内容](../concepts/content.md)、[搜索](../concepts/search.md)、[导航](../quickstart.md)。\n",
+      "size": 5183,
+      "links": [
+        "development/frontend-quality",
+        "operations/configuration",
+        "workflows/releases",
+        "concepts/content",
+        "concepts/search",
+        "quickstart"
+      ],
+      "backlinks": [
+        "concepts/content",
+        "concepts/search",
+        "development/frontend-quality",
+        "integrations/index",
+        "operations/configuration",
+        "quickstart",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "integrations/index",
+      "title": "Integrations",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [CLI 与 MCP 接入边界](cli-mcp.md) - 区分管理 HTTP 客户端、公开查询、服务端 MCP 工具与 stdio 桥接三条路径，定位错误边界、会话预算与 setup 宿主接入。\n",
+      "size": 108,
+      "links": [
+        "integrations/cli-mcp"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "operations/configuration",
+      "title": "配置加载与发布清单",
+      "type": "operations",
+      "description": "区分服务端 TOML、CLI 客户端设置、仓库 sitehub.yaml 与产物 sitehub.json，并定位字段与校验来源。",
+      "tags": [
+        "configuration",
+        "manifests",
+        "secrets"
+      ],
+      "body": "\n# 配置加载与发布清单\n\n## 四种输入不要混用\n\n| 输入 | 所有者 | 用途 |\n| --- | --- | --- |\n| 服务 TOML、SITEHUB_*、serve flags | internal/config | 监听、数据目录、域名、搜索、认证、主题 |\n| server/token 客户端变量及 flags | internal/config/client.go | CLI 到远端服务的连接与认证 |\n| 仓库 sitehub.yaml | internal/publishcfg | 把多个本地构建目录组装为发布归档 |\n| 产物根 sitehub.json | internal/release + api/schemas/sitehub.schema.json | 服务端持久化和内容处理使用的公开分区清单 |\n\n## 服务配置的合并与校验\n\n优先级为默认值 < TOML < 环境变量 < 显式 flag。只有 Changed flag 参与合并；--config 优先于 SITEHUB_CONFIG，均未提供则不自动发现 TOML。\n\n每层在合并前独立严格检查键和类型，高优先级的正确值不能掩盖低层错误。各层已按字段目录完成类型转换，合并完成后 decodeStrict 仍以 mapstructure 关闭 WeaklyTypedInput、开启 ErrorUnused 解码到最终 Config，作为键名与类型的最后一道防线；mapstructure 错误只保留字段名（\"invalid type\"），不回显值。最终 normalize、读取 secret、业务校验全部完成才返回 Config；错误以 ErrInvalid 汇总。Config 的 koanf 标签派生目录、普通环境变量与来源报告，新增字段先改结构体，再补默认值与业务校验。\n\n普通键 a.b_c 映射为 SITEHUB_A__B_C：双下划线分层，单下划线保留。未知配置变量会报错；SITEHUB_SERVER、SITEHUB_TOKEN 等合法客户端变量不进入服务配置树。\n\n| 配置组 | 关键字段与后果 |\n| --- | --- |\n| 顶层与 log | listen、data_dir、public_url、log.level/format；data_dir 要求绝对路径 |\n| hosting | base_domain、site_domains、immutable_prefixes；base_domain 无安全默认值 |\n| limits / retention | upload_bytes、extracted_bytes、files、releases；解包预算包括新增目录成本 |\n| meilisearch | url、api_key_file；URL 为空禁用聚合搜索 |\n| search.embedder | source、url、model、dimensions、api_key_file、document_template、max_bytes |\n| auth / themes / agent | admin_token_file；default/presets；full_text_max_bytes |\n\n配置域名在启动时同步；API 不能删除 config 来源的域名。Config.SiteURL 提供基础站点地址，规范域名选择由 domains 服务负责。不要从入站 Host 推导公开链接。\n\n## secret 与来源报告\n\n三类固定服务 secret 分别为 SITEHUB_MEILISEARCH__API_KEY、SITEHUB_AUTH__ADMIN_TOKEN、SITEHUB_SEARCH__EMBEDDER__API_KEY，也可由对应 api_key_file/admin_token_file 指向文件；git.credentials.<name>.token 与 git.credentials.<name>.token_file 走同一机制（readSecrets 委托 readGitSecrets）。直接值与文件来源互斥，明文不能写入 TOML 或普通合并树；secret 结构体字段带 koanf:\"-\"，不参与配置目录与严格解码。\n\nreadSecrets 按固定顺序处理三组 secret，并把结果写入 SecretEntry{Key, Configured, Source, WeakFileMode}：环境值与对应 *_file 同时给出即报错；只给环境值直接写入目标字段并记 Source=env；只给文件则读取后记为 `<路径键来源>_file`（例如 env_file）。值本身不进入合并树与来源报告。\n\nsecret 文件上限 maxSecretFileBytes=64 KiB，只 TrimRight 掉末尾 CR/LF，空文件拒绝；权限对 group/other 开放只标 WeakFileMode 告警而不拒绝（Kubernetes 0644、swarm 0444 是合法挂载默认），由启动日志提示收紧到 0600。来源报告只输出配置与否和来源类别；普通配置报告包含最终值与来源。读取错误可能标明配置文件路径，但不应泄漏凭据正文。\n\n管理客户端独立按环境 < 显式 flag 加载 server/token；显式 --token-file 覆盖环境认证来源，否则 SITEHUB_TOKEN 与 SITEHUB_TOKEN_FILE 互斥。URL 不允许凭据、query、fragment；token 不进入 JSON。Agent 命令的 public_url 回退例外见[CLI/MCP](../integrations/cli-mcp.md)。\n\n## 发布配置如何变成清单\n\nsitehub.yaml 顶层为 site、title、description、tags、sections、nav；每个 section 可用 path、type、title、description、spec、llms、search、from、routing、publish、search_exclude、components、renderer、astro_config、index_files、directory_pages。from 是相对配置目录的本地目录映射，编码 manifest 时被删除（json:\"-\"），服务端不接收本地路径。\n\npublishcfg.Load 严格读取不超过 1 MiB 的单文档 YAML：拒绝未知键、重复字段、anchor/alias 与错误节点类型，要求 1–64 个分区；错误用 ValidationError 携带字段与 YAML 行号，未知键名经有界转义（截断到 100 rune 并 QuoteToASCII），从不回显 YAML 字段值。Load 返回 Plan{Site, Directory, Manifest, Mappings, Nav}；每个 Mapping{From, Prefix, Type, Title, Routing, Publish, SearchExclude, Renderer, AstroConfig, IndexFiles, DirectoryPages} 把配置目录相对 From 的内容映射到产物相对 Prefix（根分区 Prefix 为空）。from 只接受配置目录内的相对目录路径（filepath.IsLocal、无反斜杠与 NUL），Load 本身不复制产物；打包阶段 publishpack 经 Plan.OpenDirectory 重新打开配置目录并用 os.SameFile 核对身份，防止 Load 之后目录被替换导致路径逃逸。\n\n生成清单先用共享的 api/schemas/sitehub.schema.json 校验：sections 1–64；$defs 中 path_patterns 约束最多 64 个 1–1024 字符模式，repository_publish 支持 mode auto|allowlist 加 include/exclude/prototype_paths，repository_components 支持 backtop.enabled 与 table[{match,columns}]（仅 markdown 分区）。分区 type 限 starlight/storybook/openapi/html/markdown，llms 限 generated|artifact（缺省 generated），components 与 renderer/astro_config/index_files/directory_pages 的 if/then 交叉约束也在 schema 中声明。\n\n服务端 release 从 api.ManifestSchema() 编译内嵌 schema（urn:sitehub:manifest），清单字节上限 manifestBytes=1 MiB；读取时补充 schema 之外的服务端检查——path 唯一性、path/spec 的 2048 UTF-8 字节限额（新写入生效）与 repopolicy 跨字段仓库策略复核。spec 指向站内资源，上传校验不检查引用存在性；openapi 分区在内容处理阶段经 authorizeSectionSpec 授权后由适配器读取，缺失引用使该次发布处理失败。\n\n归档未携带 sitehub.json 时，ReadManifest 回退为单个 html 根分区（分区与站点标题取调用者传入的登记标题；生产上传路径传空字符串）。release.Manifest 的 Title/Description/Tags 是 *string/*[]string 指针，保留\"缺省\"与\"显式值\"的差别；Section 是 manifest.Section 的类型别名，与打包、提取、托管共享同一分区声明。激活时 mergeMetadata 只用非 nil 字段覆盖登记元数据，nil 字段保留登记值；显式声明的字段从此成为\"产物管理\"，控制台 UpdateSiteMetadata 修改它们会得到 FieldManagedByArtifactError。不要在解码阶段把缺省字段自动补为空值。\n\n```mermaid\nflowchart TD\n    Y[\"sitehub.yaml\"] --> L[\"publishcfg.Load 严格校验\"]\n    L --> P[\"Plan 携带 Mappings 与 Manifest 字节\"]\n    P --> O[\"publishpack.OpenPlan 经 OpenDirectory 核对目录身份\"]\n    O --> A[\"可复现 tar.gz 附加 sitehub.json\"]\n    A --> U[\"服务端解包与上传准备\"]\n    U --> Q{\"sitehub.json 存在\"}\n    Q -->|\"缺失\"| F[\"回退单一 html 根分区\"]\n    Q -->|\"存在\"| R[\"ReadManifest 按 schema 与 repopolicy 校验\"]\n    R --> M{\"激活时的元数据合并\"}\n    M -->|\"清单显式提供\"| OV[\"覆盖登记 title 与 tags\"]\n    M -->|\"清单缺省\"| KP[\"保留站点登记值\"]\n```\n\n图：仓库 sitehub.yaml 经 publishcfg 生成无本地路径清单，打包上传后由 release 服务端校验并在激活时合并元数据。\n\n清单与归档的落盘位置和目录布局见[存储](../architecture/storage.md)。\n\n## 改动入口与验证\n\n新增服务键看 config.go/load.go/report.go 及 config 测试；新增发布字段看 publishcfg/config.go、manifest schema、release/manifest.go 及 CLI 打包。公开契约变化后 `pnpm gen`。\n\n重点测试：`internal/config/` 的严格加载、secret、来源与客户端测试；`internal/publishcfg/` 的配置验证测试；`cmd/sitehub/publish_config_test.go`、`pack_config_test.go`；`internal/release/` 清单与元数据测试。\n\n关联：[发布](../workflows/releases.md)、[内容](../concepts/content.md)、[存储](../architecture/storage.md)、[CLI/MCP](../integrations/cli-mcp.md)、[快速开始](../quickstart.md)。\n",
+      "size": 5436,
+      "links": [
+        "integrations/cli-mcp",
+        "architecture/storage",
+        "workflows/releases",
+        "concepts/content",
+        "quickstart"
+      ],
+      "backlinks": [
+        "architecture/runtime",
+        "architecture/storage",
+        "concepts/search",
+        "development/frontend-quality",
+        "integrations/cli-mcp",
+        "operations/index",
+        "quickstart",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "operations/index",
+      "title": "Operations",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [配置加载与发布清单](configuration.md) - 区分服务端 TOML、CLI 客户端设置、仓库 sitehub.yaml 与产物 sitehub.json，并定位字段与校验来源。\n",
+      "size": 106,
+      "links": [
+        "operations/configuration"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "quickstart",
+      "title": "代码导航与改动入口",
+      "type": "navigation",
+      "description": "面向编码 Agent 的 sitehub 模块地图与任务路由，连接发布、读取、搜索、配置、CLI 和前端验证入口。",
+      "tags": [
+        "navigation",
+        "architecture",
+        "development"
+      ],
+      "body": "\n# 代码导航与改动入口\n\n本页帮助从「要改什么」找到调用链和验证入口。Wiki 基于源码与契约，不覆盖使用指南、设计取舍或任务历史；生成范围遵守 .openwikiignore，未读取被排除的手写文档、原型和生成实现。\n\n## 先按任务选页\n\n| 要做的改动 | 先读 | 关键落点 |\n| --- | --- | --- |\n| 增加 HTTP API 或鉴权规则 | [运行时](architecture/runtime.md) | api/openapi.yaml、httpapi 对应实现、auth.go、problem.go |\n| 修改发布、激活、回滚、预览、reindex | [发布流程](workflows/releases.md) | release/service.go、queue.go、content_promotion.go、preview.go |\n| 新增分区类型或改 Markdown/llms | [内容](concepts/content.md) | manifest schema、publishcfg、content/adapter、model、select.go、agent/render |\n| 加搜索参数、分面、语义或关联文档 | [搜索](concepts/search.md) | search/query.go、syntax.go、service_query.go、semantic_query.go；联动 API/CLI/MCP/URL 状态 |\n| 增加表、查询或修改内容身份 | [存储](architecture/storage.md) | store/migrations、store/queries；联动 release 成功晋升和 search 登记 |\n| 加服务配置或发布配置字段 | [配置](operations/configuration.md) | config、publishcfg、api/schemas/sitehub.schema.json |\n| 加 CLI 命令、MCP 工具或修改宿主接入 | [CLI/MCP](integrations/cli-mcp.md) | cmd/sitehub/root.go、client.go、mcp.go、setup.go、internal/agent |\n| 加门户页面、组件、主题或改生成链 | [前端与门禁](development/frontend-quality.md) | web/src、packages/ui、internal/web、internal/theme、scripts/codegen.mjs |\n| 调整自定义域名或站点地址 | [运行时](architecture/runtime.md)、[内容](concepts/content.md) | internal/domains、hosting、Reader 和搜索地址投影 |\n| 改备份与离线恢复 | [发布流程](workflows/releases.md) | release/backup.go、internal/backup、httpapi/backup.go、cmd/sitehub/restore.go |\n\n## 模块地图与依赖方向\n\n| 模块 | 职责与下游 |\n| --- | --- |\n| cmd/sitehub | Cobra 入口；serve 组装领域服务，管理 CLI 调生成 client，mcp 桥接远端 |\n| api | OpenAPI 与产物清单 schema；编译嵌入供校验，驱动 Go/TS 生成 |\n| internal/httpapi | Host 分流、中间件、strict server 适配和 problem 响应；委托领域服务 |\n| internal/auth | token 认证与 principal/作用域；依赖存储 |\n| internal/release | 产物文件、站点指针、队列、成功晋升、预览、回滚、读取与备份租约 |\n| internal/content、contentreader | 分区提取与生成；成功快照的公开读取 Reader；adapter 依赖纯 model，安装委托 release |\n| internal/search | Meilisearch 索引、成功代次、查询、语义与修复；复用内容候选及发布快照 |\n| internal/store | SQLite、嵌入迁移与生成查询；不持有产物正文 |\n| internal/domains / hosting | 域名归属及规范地址 / 快照静态传输与缓存；内容 Overlay 由 Reader 提供 |\n| internal/agent | 只读 MCP 工具；render 子包生成 Agent 文本 |\n| internal/config / publishcfg | 服务与客户端配置 / 仓库发布计划 |\n| internal/theme / web / logging | 主题预设与响应 / 内嵌门户服务 / slog |\n| web | React 门户，依赖 API 类型、公开读接口及 @sitehub/ui |\n| packages/ui、packages/docs-ui | 门户通用组件 / 文档展示组件 |\n| apps/api-docs、apps/dev-docs | 离线 Scalar API reference / 手写开发文档站；后者正文不在本次研究范围 |\n| scripts、actions、deploy | 生成、质量与构建脚本；发布 Action；部署配置 |\n\n生成目录如 httpapi/apigen、apiclient、store/sqlcgen、web API schema 与 internal/theme/builtin/ui-kit.json 是产物，不是手写扩展入口。\n\n## 三条最常见的调用链\n\nserve（cmd/sitehub/serve.go）是运行时组合根：newServerWithIndex 按固定顺序组装 theme.Load → 建 data_dir 并 store.Open（data_dir/sitehub.db）→ domains.New+SyncConfig → auth.New（AdminToken 转哈希后清空）→ release.New → contentreader.NewReader（先于 search 构造，避免自定义站点域名下 URL origin 分叉）→ newServeSearch（meilisearch.url 为空即未启用搜索）→ registerServeProcessors（默认注册内容 processor，搜索启用时追加）→ releases.Recover；HTTP 门户/API 与 MCP agent 共用这批 Reader、releases、store、search 与域名服务。HTTP 单域托管与「通配绑定且无 admin token」只告警不拒绝。worker 集 = releases.Run 恒启 + 非 nil 的 searchRun + 各启用 gitsync 的 gitRun；任一监听器或 worker 退出即整组关闭，runHTTP 返回后 server.Close 才关闭存储。\n\n发布：CLI 组装归档 → HTTP 参数与身份 → Upload 安全落盘/解包 → 事务提交并按需激活静态版本 → worker 内容候选 → 搜索索引 → 成功晋升。静态激活可以先于异步内容成功。\n\n读取：探针优先于 Host 分流；站点请求经 domains → hosting → Reader 快照 → Overlay 或普通静态文件。HTTP 页面 API 和 MCP 复用 Reader，不能另选来源。\n\n搜索：HTTP/MCP 参数 → SearchQuery → 公开成功代次租约 → 计划与分面 → Meili → 身份/计数/片段校验 → 规范地址投影。语义失败允许整份计划退回关键词，索引本身失败仍报不可用。\n\n修改上述任一链路前，区分 current_release_id、content_release_id、processing generation、content version 和 search generation_key。它们的职责不同，不能用单一「当前版本」变量代替。\n\n## 生成与验证入口\n\n公开 API 先改 api/openapi.yaml，SQL 先改 internal/store/migrations 与 queries，主题令牌改 @ui-kit/tokens，然后 `pnpm gen`；`pnpm gen:check` 验证漂移。`pnpm gen` = scripts/codegen.mjs generate + scripts/design-md.mjs generate：oapi-codegen 从契约生成 internal/httpapi/apigen（chi strict server）与 internal/apiclient 的 Go client，openapi-typescript 生成 web/src/api/schema.gen.ts，sqlc 从迁移与查询生成 internal/store/sqlcgen，web/scripts/theme-gen.mjs 从 @ui-kit/tokens 生成 internal/theme/builtin/ui-kit.json 与 internal/theme/testdata 的 golden CSS，design-md 同步 DESIGN.md 的受管令牌组。生成物全部提交入库；check 把重新生成结果写到临时目录逐字节比较，sqlc 用 `sqlc diff`。不要修改生成物。\n\n按变更先运行对应 Go package、web 或 UI 的聚焦测试（如 pnpm web:test、ui:test、renderer:test:run）；全仓库门禁 `pnpm qa` = go:prereq（构建 go-template-ui 与 renderer 产物，Go 测试依赖它们）+ qa:run：qa:base 并发聚合 format:check、lint、ui:test、test:scripts、lockfile:check、go:lint、go:tidy、gen:check、各包 typecheck 与 test、design:lint、docs:typecheck、api-docs:test 等（qa:run 附加并发 go:vuln），随后在 GOMAXPROCS=4 下 `go test -race ./...`（go:test:run）。需要验证最终二进制时用 `pnpm verify`（= qa + build）；`go:build` 产出 .bin/sitehub。真实 Meili integration tag 测试需额外环境，不在默认 go:test 内。\n\n具体命令、生成输入输出和门户路径同步点见[前端与质量门禁](development/frontend-quality.md)；发布跨层回归优先看 cmd/sitehub/publish_e2e_test.go、internal/httpapi/content_e2e_test.go 与 internal/search/integration_test.go。\n",
+      "size": 4854,
+      "links": [
+        "architecture/runtime",
+        "workflows/releases",
+        "concepts/content",
+        "concepts/search",
+        "architecture/storage",
+        "operations/configuration",
+        "integrations/cli-mcp",
+        "development/frontend-quality"
+      ],
+      "backlinks": [
+        "architecture/runtime",
+        "architecture/storage",
+        "concepts/content",
+        "development/frontend-quality",
+        "index",
+        "integrations/cli-mcp",
+        "operations/configuration",
+        "workflows/releases"
+      ]
+    },
+    {
+      "id": "workflows/index",
+      "title": "Workflows",
+      "type": "Section",
+      "description": "",
+      "tags": [],
+      "body": "# 文件\n\n- [发布、激活与恢复](releases.md) - 追踪 CLI 上传到发布事务、内容搜索处理、成功晋升、预览与回滚，以及备份恢复边界。\n",
+      "size": 77,
+      "links": [
+        "workflows/releases"
+      ],
+      "backlinks": []
+    },
+    {
+      "id": "workflows/releases",
+      "title": "发布、激活与恢复",
+      "type": "workflow",
+      "description": "追踪 CLI 上传到发布事务、内容搜索处理、成功晋升、预览与回滚，以及备份恢复边界。",
+      "tags": [
+        "releases",
+        "publishing",
+        "recovery",
+        "backup"
+      ],
+      "body": "\n# 发布、激活与恢复\n\n## 上传与激活先于异步内容完成\n\n调用链为 `cmd/sitehub/publish.go → 生成 Go client → httpapi.UploadRelease → release.Service.Upload`。HTTP 认证中间件先建立 principal，UploadRelease 用 principal 的前缀和名称填充上传者，并映射 activate/preview 等参数。\n\nUpload 先做静态校验：path 托管模式拒绝 preview；preview 选项要求 activate=false 且 TTL 在 1 秒至 30 天之间（缺省 7 天）。随后登记上传生命周期（并发活动上传上限 8），生成 UUIDv7，把请求流完整落到 tmp/uploads。压缩大小按实际读到的字节限额，超限靠限额后再读一字节探测，不依赖 Content-Length。完整落盘后才 acquirePreparation 等待全局解包准备槽位（容量 4），避免慢上传占用解包名额。\n\n解包与校验在站点锁外进行。prepareUpload 只写全新 partial 目录，使用 os.Root 限制访问；路径、条目、解压字节及 tar 包络受预算约束；无 base 时全量解包，带 base 时增量组装并复核复用文件的摘要。随后读取 sitehub.json 清单、计算内容摘要和文件快照，并按仓储规则校验文件。\n\ncommitUpload 只在站点写锁内串行化最终身份检查、提交与保留标记：非预览上传若与当前产物 ArtifactDigest 相同直接返回 unchanged 复用，不落新目录；预览不走此复用分支。否则 rename partial 到正式目录，commitRelease 在单事务内写 release 行、持久清单与文件快照，并按选项继续：预览 upsert preview channel；不激活则登记处理请求；激活则走 activateTx。事务失败会清除已就位目录。\n\n激活路径为 activateTx：旧 current（与目标不同 id 时）推入 activation history；activateTargetTx 在同一事务完成 MarkReleaseActivated（影响行数非 1 即 ErrConflict）、SetSiteCurrentRelease、目标已有成功内容（ContentBuiltAt 非空且 `.content` 目录经 Lstat 确认存在）时 SetSiteContentRelease 恢复内容指针、requestProcessing 重置处理状态，以及 mergeMetadata 更新清单元数据。Activate 拒绝 pruned 与 preview_only 版本。\n\nfinishActivation 在持锁窗口内 enqueue 并失效站点快照缓存，然后以 5 秒超时执行 markPruned 保留标记；unlock 之后才物理删除 pruned 目录。因此默认正式发布先切换静态 current，内容与搜索由 worker 随后异步完成：\"上传成功/已激活\"不表示内容/索引 ready；CLI 默认再等待处理完成，可由 --no-wait 跳过。切勿把调用链写成搜索成功之后才首次激活静态站点。\n\n```mermaid\nsequenceDiagram\n    participant CLI as CLI publish\n    participant API as httpapi.UploadRelease\n    participant S as release.Service\n    participant DB as SQLite\n    participant W as 处理 worker\n    CLI->>API: 发布包上传\n    API->>S: Upload\n    S->>S: 流式落盘 tmp/uploads\n    S->>S: 准备槽位内、站点锁外解包校验\n    S->>S: 站点写锁内 commitUpload\n    S->>DB: 单事务写 release 并按选项切换 current\n    S-->>CLI: 返回上传与激活结果\n    S->>W: finishActivation 入队处理\n    W->>DB: claim pending 为 running\n    Note over W: 内容候选与搜索索引异步完成\n    CLI->>API: 默认轮询处理完成（no-wait 可跳过）\n```\n\n图：静态激活与指针切换先于异步内容搜索完成。\n\n## 队列以数据库为事实来源\n\n内存队列容量 64；enqueue 满时非阻塞丢弃，不阻塞发布请求，数据库 pending 是事实来源。Run 同步运行单个 worker：必须先完成 Recover 且同一 Service 只允许启动一次；处理器须在 Run 前注册，无处理器时退化为 NoopProcessor，按注册顺序串行执行，任一失败停止本轮。\n\nworker 用 ticker（默认 1 秒）周期 scanPending：先执行 PromoteDueProcessingRetries 把到期的 failed(transient) 恢复为 pending，再按 index_status=pending 补扫数据库入队，覆盖队列满时的丢弃与重启后的恢复。\n\nprocessQueued 在单个事务内用 ClaimReleaseProcessing 把 pending 领取为 running（影响行数为 0 表示已被处理，直接跳过），EnsureProcessingRequest 与 GetProcessingRequest 在同一事务读取 generation 与 rendererOverride，避免本轮使用后来请求的选项。随后按 generation 构造 Job：Dir 为只读产物目录，ContentDir 为本轮候选内容目录，PreviewOnly 取自领取后的 release 行；release 行已不存在则丢弃候选目录。内容 Processor 先生成候选，搜索 Processor 再写候选 version 的索引。\n\nretryDatabase 只重试数据库阶段（scan、claim、读取、finish），100ms 起指数退避封顶 2 秒，取消时返回 ctx.Err；处理器不会因数据库重试而重复执行。完成失败时 release 保留 running 及本轮 generation/result，直到提交成功或取消，避免漏扫 running 与清理窗口；取消时同样保留 running 供下次启动恢复（Recover 将 running 重置为 pending），并删除本轮候选，旧成功正文继续可读。\n\n处理错误只持久化安全原因和 content/transient 分类：ContentError 提供去控制字符、512 字符上限的公开原因，原文不进数据库；瞬态错误在数据库登记 retry_attempts 与 retry_at（1 秒起倍增、封顶 1 分钟，此前已重试 6 次及以上则固定 15 分钟），与最终状态同事务提交，重启不丢失，也不让单 worker 为某任务阻塞睡眠；content 类错误不自动重试。目录晋升、统计、成功身份和公开内容指针的关系见[存储](../architecture/storage.md)。\n\n```mermaid\nstateDiagram-v2\n    [*] --> pending: 上传登记处理\n    pending --> running: ClaimReleaseProcessing\n    running --> ready: 成功晋升候选\n    running --> failed: 处理失败\n    running --> pending: 完成时 generation 已过期\n    running --> pending: Recover 重置中断任务\n    failed --> pending: 到期瞬态重试\n```\n\n图：releases.index_status 的处理生命周期；superseded 与到期重试都经由 pending 重跑。\n\n## 激活、回滚和保留\n\nActivate 持站点写锁校验目标：pruned 或 preview_only 版本返回 ErrConflict，然后走与上传相同的 activateTx。\n\nRollback 在同一站点写锁内先核可选 expected_current：不匹配返回 ErrCurrentMismatch，站点没有 current 返回 ErrRollbackUnavailable。rollbackTargetTx 循环 PopActivationHistory 从曾激活历史中选目标，跳过当前版本、preview_only、非 ready 及目录缺失的候选——existingDirectory 用 os.Lstat 拒绝符号链接和损坏文件；被跳过的已清理目标随事务持久弹出，即使本轮没有剩余目标也提交弹出，下次不再重复扫描；历史耗尽返回 ErrRollbackUnavailable。目标经 activateTargetTx 恢复已有成功内容指针并重新请求处理，因此索引失败仍允许回滚静态产物。\n\n```mermaid\nflowchart TD\n    A[\"Rollback 持站点写锁\"] --> B{\"expected_current 匹配\"}\n    B -- \"否\" --> E[\"ErrCurrentMismatch\"]\n    B -- \"是\" --> C{\"存在 current\"}\n    C -- \"否\" --> F[\"ErrRollbackUnavailable\"]\n    C -- \"是\" --> D[\"PopActivationHistory\"]\n    D --> G{\"ready 非预览且目录存在\"}\n    G -- \"是\" --> H[\"activateTargetTx 切换目标\"]\n    G -- \"否\" --> D\n    D -- \"历史耗尽\" --> F\n    H --> I[\"finishActivation 入队与保留清理\"]\n```\n\n图：回滚目标的乐观并发校验与历史弹出选择。\n\n保留清理 markPruned 先在事务内把超出 retention.releases（见[配置](../operations/configuration.md)）的候选持久标为 pruned 并删除内容候选登记，再返回保护检查后的列表：current/content 指针或 running 的 pruned 行受保护并报 ErrConflict。removePruned 在释放站点锁后经 deletes.deferRemoval 物理删除（目录、`.content`、`.content.backup` 与候选残留）；删除失败不会把状态回滚成 ready，后续发布/激活会重试清理。读取和备份租约必须保护尚在使用的目录身份，不能新增无保护的 RemoveAll。\n\n## 预览是独立来源\n\n预览要求 activate=false，TTL 为 1 秒至 30 天，默认 7 天。preview_channels 把 site/alias 指到 ready、preview_only 版本；读取时在同一租约内核对过期时间与绑定版本，不改正式 current/content 指针。\n\n公开地址使用 alias--site 子域名，HTTP 强制 no-store；内容可处理但不入聚合搜索。到期或删除先撤销引用并标记孤儿，再锁外清盘。晚到的 worker 完成不能复活已经清理的预览。\n\n## 启动恢复与实例备份\n\nRecover 必须在接收请求和 Run 之前执行：拒绝运行中的 worker、进行中的恢复、活跃上传，并要求 deleteLease 空闲（busy 同时覆盖活动备份与在途删除）。它清理受管临时目录与残留（上传临时文件、partial、无 ready 行/保护指针的 UUID 版本及 content）、删除候选登记，将中断的 running 重置为 pending，再 scanPending 扫描入队，最后才置 recovered 允许 Run 启动。它不是对任意数据目录的通用清理器。\n\n在线备份入口由 release.BeginBackup 固定时间点：先在队列锁内 deleteLease.begin 取租约（与 Recover 互斥），等待在途删除排空，再 VacuumInto 到 tmp 下专属 UUID 数据库固定数据库时间点，只读打开读取 SchemaVersion；随后 prepareBackupDirectories 在短站点读锁内固定 ready 版本目录与匹配的内容代次目录，用 os.Root 打开并以 os.SameFile 复核身份，防止同 UUID 内容晋升切换期间归档撕裂。BackupSnapshot{Database, Directories []BackupDirectory(os.Root), SchemaVersion, SiteCount, ReleaseCount} 持有删除租约，调用方写完归档必须 Close；backup.Write 流式写 tar.gz 和校验清单，不关闭调用方 writer 或快照。\n\nBackupSnapshot.Close 用 sync.Once 幂等执行：关闭全部 Root、删除快照数据库、释放 deleteLease 并排空延后删除。deleteLease.begin 在已有活动备份时返回 ErrBackupInProgress，恢复进行中返回 ErrBackupUnavailable；deferRemoval 只在短锁内登记，备份活动期间删除延后，否则立即执行；磁盘操作不占租约锁或队列锁，deleteLease.release 先把延后删除转为在途计数再释放租约，使下一次备份能等到这批删除完成。\n\n离线 Restore 只写目标同级 staging：校验归档完整性（单 gzip member、tar 结束包络、无尾随数据）、hash 清单、数据库结构及版本，拒绝新于二进制的 schema；全部验证并同步后，先复查目标为空再用 Rmdir+rename 发布完整实例，不覆盖并发填充的目标。不要用原地逐文件覆盖实现恢复。入口适配在 `internal/httpapi/backup.go`、`cmd/sitehub/backup.go`、`restore.go`。\n\n## 修改入口与测试\n\n上传/幂等/激活看 service.go、upload.go、digest.go、metadata.go；重试和重建看 queue.go、content_promotion.go；预览看 preview.go；恢复看 recovery.go、content_recovery.go；diff 看 diff.go 与文件快照。\n\n代表验证：`internal/release/queue_test.go`、`content_generation_test.go`、`content_recovery_test.go`、`rollback_test.go`、`backup_promotion_test.go`、`backup_deletion_test.go`、预览测试；`cmd/sitehub/publish_e2e_test.go` 与 `publish_wait_test.go`；`internal/backup/backup_test.go`。\n\n关联：[内容](../concepts/content.md)、[搜索](../concepts/search.md)、[CLI/MCP](../integrations/cli-mcp.md)、[快速开始](../quickstart.md)。\n",
+      "size": 6748,
+      "links": [
+        "architecture/storage",
+        "operations/configuration",
+        "concepts/content",
+        "concepts/search",
+        "integrations/cli-mcp",
+        "quickstart"
+      ],
+      "backlinks": [
+        "architecture/runtime",
+        "architecture/storage",
+        "concepts/content",
+        "integrations/cli-mcp",
+        "operations/configuration",
+        "quickstart",
+        "workflows/index"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "architecture/index",
+      "target": "architecture/runtime"
+    },
+    {
+      "source": "architecture/index",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "architecture/runtime",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "architecture/runtime",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "architecture/runtime",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "architecture/runtime",
+      "target": "concepts/search"
+    },
+    {
+      "source": "architecture/runtime",
+      "target": "quickstart"
+    },
+    {
+      "source": "architecture/storage",
+      "target": "concepts/search"
+    },
+    {
+      "source": "architecture/storage",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "architecture/storage",
+      "target": "concepts/content"
+    },
+    {
+      "source": "architecture/storage",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "architecture/storage",
+      "target": "quickstart"
+    },
+    {
+      "source": "concepts/content",
+      "target": "concepts/search"
+    },
+    {
+      "source": "concepts/content",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "concepts/content",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "concepts/content",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "concepts/content",
+      "target": "quickstart"
+    },
+    {
+      "source": "concepts/index",
+      "target": "concepts/content"
+    },
+    {
+      "source": "concepts/index",
+      "target": "concepts/search"
+    },
+    {
+      "source": "concepts/search",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "concepts/search",
+      "target": "development/frontend-quality"
+    },
+    {
+      "source": "concepts/search",
+      "target": "concepts/content"
+    },
+    {
+      "source": "concepts/search",
+      "target": "architecture/runtime"
+    },
+    {
+      "source": "concepts/search",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "concepts/search",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "development/frontend-quality",
+      "target": "architecture/runtime"
+    },
+    {
+      "source": "development/frontend-quality",
+      "target": "concepts/search"
+    },
+    {
+      "source": "development/frontend-quality",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "development/frontend-quality",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "development/frontend-quality",
+      "target": "quickstart"
+    },
+    {
+      "source": "development/index",
+      "target": "development/frontend-quality"
+    },
+    {
+      "source": "index",
+      "target": "quickstart"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "development/frontend-quality"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "concepts/content"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "concepts/search"
+    },
+    {
+      "source": "integrations/cli-mcp",
+      "target": "quickstart"
+    },
+    {
+      "source": "integrations/index",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "operations/configuration",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "operations/configuration",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "operations/configuration",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "operations/configuration",
+      "target": "concepts/content"
+    },
+    {
+      "source": "operations/configuration",
+      "target": "quickstart"
+    },
+    {
+      "source": "operations/index",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "quickstart",
+      "target": "architecture/runtime"
+    },
+    {
+      "source": "quickstart",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "quickstart",
+      "target": "concepts/content"
+    },
+    {
+      "source": "quickstart",
+      "target": "concepts/search"
+    },
+    {
+      "source": "quickstart",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "quickstart",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "quickstart",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "quickstart",
+      "target": "development/frontend-quality"
+    },
+    {
+      "source": "workflows/index",
+      "target": "workflows/releases"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "architecture/storage"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "operations/configuration"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "concepts/content"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "concepts/search"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "integrations/cli-mcp"
+    },
+    {
+      "source": "workflows/releases",
+      "target": "quickstart"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+# API 文档
+[OpenAPI specification](https://mudssky.github.io/sitehub/api-docs/openapi.yaml)
+
+[Full Markdown](https://mudssky.github.io/sitehub/api-docs/llms-full.txt)
+
+## admin
+
+- [GET /api/v1/admin/backup](https://mudssky.github.io/sitehub/api-docs/operations/downloadBackup.md) — 下载在线一致备份
+- [GET /api/v1/admin/config](https://mudssky.github.io/sitehub/api-docs/operations/getAdminConfig.md) — 脱敏有效配置与来源报告
+- [GET /api/v1/admin/status](https://mudssky.github.io/sitehub/api-docs/operations/getAdminStatus.md) — 实例就绪、处理和搜索内部状态
+
+## agent
+
+- [GET /downloads/cli/{file}](https://mudssky.github.io/sitehub/api-docs/operations/downloadCliFile.md) — 下载索引列出的 CLI 归档或 SHA256SUMS
+- [GET /agents/setup.md](https://mudssky.github.io/sitehub/api-docs/operations/getAgentSetup.md) — 获取本实例的 Agent 接入说明
+- [GET /downloads/cli/index.json](https://mudssky.github.io/sitehub/api-docs/operations/getCliDownloadIndex.md) — 获取与服务器同一构建的 CLI 下载索引
+- [GET /llms.txt](https://mudssky.github.io/sitehub/api-docs/operations/getLlmsTxt.md) — 总目录（三层 llms.txt 的第一层）
+- [GET /api/v1/sites/{site}/pages/{path}](https://mudssky.github.io/sitehub/api-docs/operations/getPage.md) — 页面 Markdown
+
+## dev
+
+- [GET /api/v1/dev/sessions/{session}/revisions/{revision}](https://mudssky.github.io/sitehub/api-docs/operations/getDevRevision.md) — 查询本地批次接收与应用状态
+- [PUT /api/v1/dev/sessions/{session}/revisions/{revision}](https://mudssky.github.io/sitehub/api-docs/operations/submitDevRevision.md) — 接收本地渲染批次
+
+## probes
+
+- [GET /healthz](https://mudssky.github.io/sitehub/api-docs/operations/getHealthz.md) — 存活探针
+- [GET /readyz](https://mudssky.github.io/sitehub/api-docs/operations/getReadyz.md) — 就绪探针
+- [GET /version](https://mudssky.github.io/sitehub/api-docs/operations/getVersion.md) — 构建信息
+
+## releases
+
+- [POST /api/v1/sites/{site}/releases/{releaseId}/activate](https://mudssky.github.io/sitehub/api-docs/operations/activateRelease.md) — 激活一个版本（回滚）
+- [DELETE /api/v1/sites/{site}/previews/{alias}](https://mudssky.github.io/sitehub/api-docs/operations/deletePreview.md) — Delete a named preview \(admin or site publish scope\)
+- [GET /api/v1/sites/{site}/releases/diff](https://mudssky.github.io/sitehub/api-docs/operations/diffReleases.md) — 比较本站点两个版本的文件快照
+- [GET /api/v1/sites/{site}/releases/{releaseId}](https://mudssky.github.io/sitehub/api-docs/operations/getRelease.md) — 查询本站点单个发布版本与处理状态
+- [GET /api/v1/sites/{site}/releases/{release}/files](https://mudssky.github.io/sitehub/api-docs/operations/getReleaseFiles.md) — List a ready release's bounded file snapshot in path order
+- [GET /api/v1/sites/{site}/previews](https://mudssky.github.io/sitehub/api-docs/operations/listPreviews.md) — List unexpired named previews \(admin or site publish scope\)
+- [GET /api/v1/releases](https://mudssky.github.io/sitehub/api-docs/operations/listRecentReleases.md) — 跨站点最近发布
+- [GET /api/v1/sites/{site}/releases](https://mudssky.github.io/sitehub/api-docs/operations/listReleases.md) — 站点的发布历史
+- [POST /api/v1/sites/{site}/releases/{releaseId}/reindex](https://mudssky.github.io/sitehub/api-docs/operations/reindexRelease.md) — 重新处理一个版本的内容与索引
+- [POST /api/v1/sites/{site}/rollback](https://mudssky.github.io/sitehub/api-docs/operations/rollbackSite.md) — 原子回滚到上一个曾激活版本
+- [POST /api/v1/sites/{site}/releases](https://mudssky.github.io/sitehub/api-docs/operations/uploadRelease.md) — 上传并发布一个版本
+
+## search
+
+- [GET /api/v1/search/stats](https://mudssky.github.io/sitehub/api-docs/operations/getSearchStats.md) — 公开成功索引的文档统计
+- [GET /api/v1/sites/{site}/related](https://mudssky.github.io/sitehub/api-docs/operations/relatedDocuments.md) — 读取公开成功文档的相关文档
+- [GET /api/v1/search](https://mudssky.github.io/sitehub/api-docs/operations/searchDocuments.md) — 跨站点聚合搜索
+
+## session
+
+- [POST /api/v1/session](https://mudssky.github.io/sitehub/api-docs/operations/createSession.md) — 使用 token 登录门户
+- [DELETE /api/v1/session](https://mudssky.github.io/sitehub/api-docs/operations/deleteSession.md) — 退出当前会话
+- [GET /api/v1/session](https://mudssky.github.io/sitehub/api-docs/operations/getSession.md) — 当前身份（whoami）
+
+## sites
+
+- [POST /api/v1/sites/{site}/domains](https://mudssky.github.io/sitehub/api-docs/operations/addSiteDomain.md) — 绑定额外域名
+- [GET /api/v1/hosting/allowed](https://mudssky.github.io/sitehub/api-docs/operations/checkHostingAllowed.md) — 按需证书域名许可检查
+- [POST /api/v1/sites](https://mudssky.github.io/sitehub/api-docs/operations/createSite.md) — 登记站点
+- [DELETE /api/v1/sites/{site}](https://mudssky.github.io/sitehub/api-docs/operations/deleteSite.md) — 删除站点及其全部版本
+- [DELETE /api/v1/sites/{site}/source](https://mudssky.github.io/sitehub/api-docs/operations/deleteSiteSource.md) — Manage the configured Git source
+- [GET /api/v1/sites/{site}](https://mudssky.github.io/sitehub/api-docs/operations/getSite.md) — 站点详情
+- [GET /api/v1/sites/{site}/access](https://mudssky.github.io/sitehub/api-docs/operations/getSiteAccess.md) — Enter a private site through a one-use host-bound ticket
+- [GET /api/v1/sites/{site}/admin](https://mudssky.github.io/sitehub/api-docs/operations/getSiteAdmin.md) — 含元数据来源的站点管理详情
+- [GET /api/v1/sites/{site}/source](https://mudssky.github.io/sitehub/api-docs/operations/getSiteSource.md) — Manage the configured Git source
+- [GET /api/v1/sites/{site}/domains](https://mudssky.github.io/sitehub/api-docs/operations/listSiteDomains.md) — 列出站点额外域名
+- [GET /api/v1/sites](https://mudssky.github.io/sitehub/api-docs/operations/listSites.md) — 列出全部站点
+- [POST /api/v1/sites/{site}/source:pause](https://mudssky.github.io/sitehub/api-docs/operations/pauseSiteSource.md) — Change Git synchronization scheduling
+- [DELETE /api/v1/sites/{site}/domains](https://mudssky.github.io/sitehub/api-docs/operations/removeSiteDomain.md) — 删除 API 来源域名
+- [POST /api/v1/sites/{site}/source:resume](https://mudssky.github.io/sitehub/api-docs/operations/resumeSiteSource.md) — Change Git synchronization scheduling
+- [PUT /api/v1/sites/{site}/domains/primary](https://mudssky.github.io/sitehub/api-docs/operations/setSitePrimaryDomain.md) — 选择规范域名或恢复默认地址
+- [PUT /api/v1/sites/{site}/source](https://mudssky.github.io/sitehub/api-docs/operations/setSiteSource.md) — Manage the configured Git source
+- [PATCH /api/v1/sites/{site}](https://mudssky.github.io/sitehub/api-docs/operations/updateSiteMetadata.md) — 编辑未由当前产物管理的站点元数据
+
+## themes
+
+- [GET /themes/{preset}/fonts/{file}](https://mudssky.github.io/sitehub/api-docs/operations/getThemeFont.md) — 主题预设附带的字体
+- [GET /themes.css](https://mudssky.github.io/sitehub/api-docs/operations/getThemesCss.md) — 全部主题预设的 CSS 变量
+- [GET /api/v1/themes](https://mudssky.github.io/sitehub/api-docs/operations/listThemes.md) — 主题预设列表与默认值
+
+## tokens
+
+- [POST /api/v1/tokens](https://mudssky.github.io/sitehub/api-docs/operations/createToken.md) — 签发 token
+- [GET /api/v1/tokens](https://mudssky.github.io/sitehub/api-docs/operations/listTokens.md) — 列出 token（不含明文）
+- [POST /api/v1/tokens/{tokenId}/revoke](https://mudssky.github.io/sitehub/api-docs/operations/revokeToken.md) — 吊销 token

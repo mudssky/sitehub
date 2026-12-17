@@ -1,0 +1,33 @@
+{
+  "site": "sitehub-dev",
+  "title": "sitehub 开发文档",
+  "base_path": "/sitehub",
+  "engine": "pagefind",
+  "document_count": 372,
+  "sections": [
+    {
+      "path": "/",
+      "title": "讲解与指南",
+      "type": "starlight",
+      "count": 185
+    },
+    {
+      "path": "/storybook/",
+      "title": "组件目录",
+      "type": "storybook",
+      "count": 48
+    },
+    {
+      "path": "/api-docs/",
+      "title": "API 文档",
+      "type": "openapi",
+      "count": 53
+    },
+    {
+      "path": "/wiki/",
+      "title": "代码 Wiki",
+      "type": "markdown",
+      "count": 86
+    }
+  ]
+}

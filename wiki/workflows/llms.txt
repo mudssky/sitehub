@@ -1,0 +1,7 @@
+# 流程
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/workflows/llms-full.txt)
+- [流程](https://mudssky.github.io/sitehub/wiki/workflows/index.html.md)
+- [发布、激活与恢复](https://mudssky.github.io/sitehub/wiki/workflows/releases/index.html.md) — 调用链为 cmd/sitehub/publish.go → 生成 Go client → httpapi.UploadRelease → release.Service.Upload 。

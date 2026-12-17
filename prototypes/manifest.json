@@ -1,0 +1,89 @@
+{
+  "$comment": "已评审原型的页面清单：文档站「已评审原型」页据此渲染卡片，scripts/capture-prototype-thumbnails.mjs 据此截取缩略图。新增版本或页面时同时更新这里并重新截图。 同一文件出现多次（只是参数不同）时用 id 区分缩略图文件名。",
+  "versions": [
+    {
+      "id": "portal-v1",
+      "pages": [
+        {
+          "file": "index.html",
+          "query": "",
+          "title": "站点目录",
+          "description": "搜索框、标签筛选与分组、分区图例、最近发布。"
+        },
+        {
+          "file": "search.html",
+          "query": "?q=主题",
+          "title": "搜索",
+          "description": "分面筛选、按站点分组或混排、高亮片段、键盘走完结果。"
+        },
+        {
+          "file": "site.html",
+          "query": "?site=lifeops-dev",
+          "title": "站点详情",
+          "description": "版本概况、分区表、发布历史与索引状态、Agent 入口。"
+        },
+        {
+          "file": "agents.html",
+          "query": "",
+          "title": "Agent 接入",
+          "description": "MCP 地址、各客户端配置、工具表与 llms.txt 分层示例。"
+        },
+        {
+          "file": "404.html",
+          "query": "?host=xdl",
+          "title": "未知站点 404",
+          "description": "被划掉的请求地址、两种原因与名字相近的站点。"
+        }
+      ]
+    },
+    {
+      "id": "search-v2",
+      "pages": [
+        {
+          "file": "index.html",
+          "query": "",
+          "title": "首页范围条",
+          "description": "点目录标签联动搜索范围，范围方案一键切换，回车把范围带到搜索页。"
+        },
+        {
+          "file": "search.html",
+          "query": "?q=主题",
+          "title": "搜索页",
+          "description": "斜杠命令菜单、框内标签、语法帮助卡、匹配与合并选项、项目分面。"
+        },
+        {
+          "file": "site.html",
+          "query": "?site=lifeops-dev",
+          "title": "站点页 For Agents",
+          "description": "「复制给 Agent」主操作与可展开的提示词原文。"
+        }
+      ]
+    },
+    {
+      "id": "markdown-shell-v1",
+      "pages": [
+        {
+          "file": "index.html",
+          "query": "?p=/wiki/modules/content-pipeline/",
+          "title": "wiki 页面",
+          "description": "目录树、本页目录、Mermaid、宽表格、断链标记，页尾的页面关系与本页关系图。",
+          "id": "page"
+        },
+        {
+          "file": "graph.html",
+          "query": "",
+          "title": "分区关系图",
+          "description": "按类型着色的全部页面与链接，筛选、查找、悬停看相邻页，点击进入页面。",
+          "id": "graph"
+        },
+        {
+          "file": "index.html",
+          "query": "?p=/wiki/modules/",
+          "title": "目录页",
+          "description": "没有 index 的目录只列子页面的标题、地址与摘要。",
+          "id": "directory"
+        }
+      ]
+    }
+  ]
+}

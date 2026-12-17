@@ -1,0 +1,5907 @@
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/releases/{releaseId}/activate
+
+激活一个版本（回滚）
+
+把站点的当前版本指针指向该 release（一次数据库更新），随后重新入队内容处理。需要 \`admin\` 或 \`site:&lt;site&gt;:publish\`。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| releaseId | path | true | string (uuid) |  |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+已激活
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| activated\_at | string (date-time) | false | 最近一次激活时间；从未激活时缺省。 |
+| active | boolean | true | 是否是站点当前激活的版本。 |
+| artifact\_digest | string | true | 产物摘要（sha256:&lt;hex&gt;）。 |
+| content\_version | string | false | 本版本最近一次成功处理的代次；首次成功前省略，重建中或失败时可能属于旧成功。 |
+| content\_warnings | array&lt;PublishWarning&gt; | false | 与 content\_version 绑定的成功内容警告，不代表当前运行中的候选。 |
+| created\_at | string (date-time) | true |  |
+| dirty | boolean | true |  |
+| file\_count | integer (int64) | true |  |
+| id | string (uuid) | true |  |
+| index\_error | string | false | 内容处理失败的原因；只在 index\_status 为 failed 时出现。 |
+| index\_error\_kind | IndexErrorKind | false | 处理错误分类；content 需修正内容或手动重试，transient 将自动退避重试。 |
+| index\_status | IndexStatus | true | 内容处理（提取、llms.txt、搜索索引）状态；失败不影响托管。 |
+| indexed\_at | string (date-time) | false |  |
+| message | string | true |  |
+| preview\_only | boolean | true | Preview-only releases cannot be activated or rolled back to (409). |
+| revision | string | true |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| status | ReleaseStatus | true | \`ready\` 文件就位可激活；\`pruned\` 已按保留策略删除文件，只保留记录。 |
+| total\_bytes | integer (int64) | true |  |
+| uploaded\_by | string | true | 上传者 token 名称（缺省 token，admin token 为 admin），不公开认证前缀。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/domains
+
+绑定额外域名
+
+需要 admin 或 site:&lt;name&gt;:manage；配置来源只读，删除返回 409。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| domain | DomainName | true | ASCII DNS hostname，规范化为小写；不含端口、通配符或末尾点，禁止 IP、门户主机和默认站点域名空间。 |
+
+## Responses
+
+### 201
+
+操作成功
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| created\_at | string (date-time) | true |  |
+| created\_by | string | true | 创建者显示身份；不包含 token 前缀或 secret。 |
+| domain | DomainName | true | ASCII DNS hostname，规范化为小写；不含端口、通配符或末尾点，禁止 IP、门户主机和默认站点域名空间。 |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| source | string enum(config, api) | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/hosting/allowed
+
+按需证书域名许可检查
+
+公开且不泄露站点身份。已绑定或合法且存在的默认站点返回 200；未知或非法域名返回 404。响应无正文，Cache-Control 为 no-store；每实例共享限流（每秒 100 次，突发 200 次），不信任转发头。缺失、重复或非法 domain 均为 404。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| domain | query | false | string |  |
+
+## Responses
+
+### 200
+
+允许
+
+### 404
+
+不允许（无正文）
+
+### 429
+
+请求过多（无正文）
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/session
+
+使用 token 登录门户
+
+唯一公开写操作。Origin 必须精确等于 public\_url 的 origin（协议、主机、端口），不接受缺省或子域来源。 token 不存在、已吊销或过期均返回相同的 401。登录限速每分钟 5 次、突发 5 次；默认按 RemoteAddr 分桶（IPv4 单个地址、IPv6 按 /64 前缀），忽略转发头；最多跟踪 1024 个来源桶，满表且无已补满的桶可回收时新来源走共享溢出桶（同速率与突发），不会让全部新来源被拒。 配置 auth.trusted\_proxies 后，仅可信直接对端可使用 X-Forwarded-For，自右向左跳过可信代理取首个不可信 IP，其左侧由客户端控制的条目不采信也不校验；扫描到的可信段非法、缺失或全部可信时回退 RemoteAddr。不信任其它转发头；仅影响登录限流。 https 使用 \_\_Host-sitehub\_session，http 使用 sitehub\_session；均为 host-only、HttpOnly、SameSite=Strict、Path=/，https 额外 Secure。 会话绝对上限 12 小时、空闲上限 2 小时，并受来源 token 到期与吊销约束。不要保留登录 token；CSRF token 仅存内存。
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| token | string | true | admin secret 或签发 token；空值与其它无效凭据统一返回 401。 |
+
+## Responses
+
+### 200
+
+已登录；响应携带 Set-Cookie，Cache-Control 为 no-store。
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| csrf\_token | string | true |  |
+| expires\_at | string (date-time) | true |  |
+| principal | SessionPrincipal | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 429
+
+登录来源 IP 超过限额（rate\_limited）。
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites
+
+登记站点
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| description | string | false |  |
+| name | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| tags | array&lt;string&gt; | false |  |
+| title | string | false |  |
+
+## Responses
+
+### 201
+
+已登记
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| bundled\_search\_status | string | false | 内置来源的索引状态；不表示发布状态。 |
+| bundled\_version | string | false | 只读内置文档的镜像版本；缺省表示普通登记站点。内置文档无数据库 release，索引就绪后可参与跨站搜索；未登记的内置投影 created\_at/updated\_at 为构建源码时间，已登记站点保留登记时间；sections 来自内置清单。 |
+| content\_generated\_at | string (date-time) | false | 成功生成清单中的生成时间；旧无清单生成物时缺省。 |
+| content\_release | allOf(Release) | false | 成功内容来源版本，与 content\_release\_id 一致；index\_status 是该 release 最新处理状态，可能为 pending/running/failed，而以下内容统计仍属于其上一成功代次。 |
+| content\_release\_id | string (uuid) | false | 最近一次作为当前激活版本处理成功的 release ID；尚无成功版本时缺省，当前处理失败回落到原指针，被回滚版本重新处理不推进。 |
+| content\_sections | array&lt;Section&gt; | false | 已公开成功生成代次的完整分区和统计，是成功统计的权威来源；与当前 sections 可以不同，旧无生成清单时缺省。 |
+| content\_version | string | false | 已公开成功生成代次的缓存身份；同 UUID 成功重处理也会变化，旧无身份生成物时缺省。 |
+| created\_at | string (date-time) | true |  |
+| current\_release | Release | false |  |
+| description | string | true |  |
+| domains | array&lt;DomainName&gt; | false | 已绑定额外域名（按名称排序），匿名可读；不包含创建者、时间或来源审计。 |
+| git\_sync | GitSyncStatus | false | Synchronization status included only for callers with site manage or admin permission; repository configuration requires the source endpoint. |
+| incremental\_upload | boolean | false | This server supports file snapshots and incremental release uploads. |
+| metadata\_sources | MetadataSources | false |  |
+| name | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| sections | array&lt;Section&gt; | true | 当前激活版本的 sections（来自 sitehub.json）；内置文档取镜像清单，其余没有激活版本时为空数组。仅当前版本最新处理成功且分区 path/type 与成功清单完全一致时附文档统计，其余情况 document\_count 缺省。 |
+| tags | array&lt;string&gt; | true |  |
+| title | string | true |  |
+| updated\_at | string (date-time) | true |  |
+| url | string (uri) | true | 当前规范站点地址；沿用 public\_url 的协议与端口，主域名未设置时使用默认站点地址。 |
+| visibility | SiteVisibility | false |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/tokens
+
+签发 token
+
+明文只在本响应中出现一次；数据库只保存 SHA-256 与前缀。需要 \`admin\`。
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| expires\_at | string (date-time) | false | 过期时间；缺省表示不过期。 |
+| name | string | true | 名称将公开显示在发布记录中；不可使用保留身份 admin。 |
+| scopes | array&lt;Scope&gt; | true |  |
+
+## Responses
+
+### 201
+
+已签发
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| secret | string | true | token 明文，只显示这一次。 |
+| token | Token | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DELETE /api/v1/sites/{site}/previews/{alias}
+
+Delete a named preview (admin or site publish scope)
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| alias | path | true | string |  |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 204
+
+Preview deleted
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DELETE /api/v1/session
+
+退出当前会话
+
+Cookie 认证要求 canonical Origin 与 X-Sitehub-CSRF，删除当前会话并清除 cookie。 Bearer 认证不要求 CSRF，只清除客户端 cookie，不读取或删除同时携带的 cookie 身份，不吊销 Bearer token。所有响应均 no-store。
+
+## Responses
+
+### 204
+
+已退出；响应携带过期 Set-Cookie。
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DELETE /api/v1/sites/{site}
+
+删除站点及其全部版本
+
+仅 admin；confirm 必须与站点名一致。配置文件仍声明本站域名时拒绝删除。搜索代次异步退休，备份持有的目录延后删除。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| confirm | string | true |  |
+
+## Responses
+
+### 200
+
+已删除，返回清理摘要
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| deleted\_releases | integer (int64) | true |  |
+| retiring\_search\_generations | integer (int64) | true |  |
+| revoked\_tokens | integer (int64) | true |  |
+| stripped\_tokens | integer (int64) | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DELETE /api/v1/sites/{site}/source
+
+Manage the configured Git source
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 204
+
+Git source removed
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/releases/diff
+
+比较本站点两个版本的文件快照
+
+需要 admin 或 site:&lt;site&gt;:publish。to 缺省为 active，from 缺省为 to 按 UUIDv7 时间顺序的前一个版本。 仅返回新增、删除和内容变化的文件，按 path 升序分页；继续分页时固定响应中的 from/to。 offset 最大 1000000；若下一页超出此窗口，truncated 仍为 true，但省略 next\_offset。 新版本清理后仍可比较已保存快照；旧版本无可恢复快照、无 active 或无前一版本返回 409。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| from | query | false | string (uuid) |  |
+| limit | query | false | integer |  |
+| offset | query | false | integer |  |
+| to | query | false | string (uuid) |  |
+
+## Responses
+
+### 200
+
+有界且按路径稳定排序的文件差异
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| from | string (uuid) | true |  |
+| items | array&lt;ReleaseFileChange&gt; | true |  |
+| next\_offset | integer | false |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| to | string (uuid) | true |  |
+| truncated | boolean | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/admin/backup
+
+下载在线一致备份
+
+仅admin可用；VACUUM INTO快照及其ready产物/成功内容以tar.gz流式输出，期间物理清理延迟但发布与读取继续。
+
+## Responses
+
+### 200
+
+完整一致备份；backup.json位于归档末尾。中途失败将中断传输，不返回不完整的成功归档。
+
+#### application/gzip
+
+Schema: string (binary)
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 503
+
+无法准备一致备份。
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /downloads/cli/{file}
+
+下载索引列出的 CLI 归档或 SHA256SUMS
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| file | path | true | string |  |
+
+## Responses
+
+### 200
+
+CLI 归档或与索引相符的校验文件
+
+#### application/gzip
+
+Schema: string (binary)
+
+#### text/plain
+
+Schema: string
+
+### 206
+
+下载文件部分内容
+
+#### application/gzip
+
+Schema: string (binary)
+
+#### multipart/byteranges
+
+Schema: string
+
+#### text/plain
+
+Schema: string
+
+### 304
+
+下载文件未变化
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 416
+
+Range 无法满足
+
+#### text/plain
+
+Schema: string
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/admin/config
+
+脱敏有效配置与来源报告
+
+## Responses
+
+### 200
+
+cfg.Report()，secret 仅报告 configured 与 source
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| fields | array&lt;object&gt; | true |  |
+| file | string | false |  |
+| secrets | array&lt;object&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/admin/status
+
+实例就绪、处理和搜索内部状态
+
+仅 admin。依赖不可用仍返回 200 诊断状态；搜索统计不可用时省略 stats，不伪造零值。
+
+## Responses
+
+### 200
+
+实例诊断快照
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| embedder | EmbedderStatus | true |  |
+| processing | ProcessingStatus | true |  |
+| readiness | Readiness | true |  |
+| search | AdminSearchStatus | true |  |
+| version | BuildInfo | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /agents/setup.md
+
+获取本实例的 Agent 接入说明
+
+## Responses
+
+### 200
+
+使用规范实例地址生成的 Markdown 接入说明
+
+#### text/markdown
+
+Schema: string
+
+### 206
+
+接入说明部分内容
+
+#### multipart/byteranges
+
+Schema: string
+
+#### text/markdown
+
+Schema: string
+
+### 304
+
+接入说明未变化
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 416
+
+Range 无法满足
+
+#### text/plain
+
+Schema: string
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /downloads/cli/index.json
+
+获取与服务器同一构建的 CLI 下载索引
+
+## Responses
+
+### 200
+
+同源平台归档、构建标识和校验信息
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| assets | array&lt;CLIDownloadAsset&gt; | true |  |
+| commit | string | true |  |
+| date | string | true |  |
+| version | string | true |  |
+
+### 304
+
+下载索引未变化
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/dev/sessions/{session}/revisions/{revision}
+
+查询本地批次接收与应用状态
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| revision | path | true | integer (int64) |  |
+| session | path | true | string |  |
+
+## Responses
+
+### 200
+
+当前批次状态
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| digest | string | false |  |
+| revision | integer (int64) | true |  |
+| session | string | true |  |
+| status | string enum(accepted, applied, failed) | true |  |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /healthz
+
+存活探针
+
+进程能处理请求即 200，不检查下游。
+
+## Responses
+
+### 200
+
+存活
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| status | string enum(ok) | true |  |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /llms.txt
+
+总目录（三层 llms.txt 的第一层）
+
+提供 Agent 接入说明、MCP 地址与用法，以及站点标题、一句话描述、站点地址和站点目录 \`&lt;site&gt;.&lt;base&gt;/llms.txt\` 的链接；不列页面。 站点目录与 section 清单由站点 Host 上的托管层提供，不在本契约中。 支持 HEAD、Range 与 ETag 条件请求。
+
+## Responses
+
+### 200
+
+llms.txt 文本
+
+#### text/plain
+
+Schema: string
+
+### 206
+
+llms.txt 部分文本
+
+#### multipart/byteranges
+
+Schema: string
+
+#### text/plain
+
+Schema: string
+
+### 304
+
+目录内容未变化
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 412
+
+If-Match 前置条件未满足（无正文）
+
+### 416
+
+Range 无法满足，沿用标准文件传输的文本响应。
+
+#### text/plain
+
+Schema: string
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/pages/{path}
+
+页面 Markdown
+
+公开成功生成代次中该页面去掉外壳后的 Markdown 正文；当前处理未完成或失败时回退到上一成功代次并注明来源。 生成地址缺失时读取当前产物同址文件；支持 HEAD、Range 与 ETag 条件请求。 Agent 通常直接访问同一内容的站点地址 \`&lt;site&gt;.&lt;base&gt;/&lt;页面路径&gt;.md\`（托管层生成内容叠加层）。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| path | path | true | string | 相对站点根的页面路径，例如 \`guide/intro.md\`。服务端以通配路由匹配剩余路径，接受 \`/\` 或 \`%2F\`，仅解码一次。 映射到 Markdown 文件后，路径最多 1024 个 UTF-8 字节、64 段，每段最多 255 字节；空段、点段、反斜杠、百分号与控制字符等非法路径字符会被拒绝。 |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+Markdown 文本
+
+#### text/markdown
+
+Schema: string
+
+### 206
+
+Markdown 部分文本
+
+#### multipart/byteranges
+
+Schema: string
+
+#### text/markdown
+
+Schema: string
+
+### 304
+
+页面内容未变化
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 412
+
+If-Match 前置条件未满足（无正文）
+
+### 416
+
+Range 无法满足，沿用标准文件传输的文本响应；领域与参数错误仍为 problem+json。
+
+#### text/plain
+
+Schema: string
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /readyz
+
+就绪探针
+
+检查 SQLite 可写、data\_dir 可写（关键依赖，失败返回 503）与 Meilisearch（非关键，失败只把 status 记为 degraded）。 响应只有固定的状态字段，失败原因只写服务端日志。
+
+## Responses
+
+### 200
+
+就绪（可能处于降级状态）
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| checks | object | true |  |
+| status | string enum(ok, degraded, unavailable) | true | \`ok\` 全部正常；\`degraded\` 非关键依赖失败（仍接收流量）；\`unavailable\` 关键依赖失败（503）。 |
+
+### 503
+
+关键依赖不可用
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| checks | object | true |  |
+| status | string enum(ok, degraded, unavailable) | true | \`ok\` 全部正常；\`degraded\` 非关键依赖失败（仍接收流量）；\`unavailable\` 关键依赖失败（503）。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/releases/{releaseId}
+
+查询本站点单个发布版本与处理状态
+
+公开站点正式版本默认匿名可读；私有站点需要本站读取权限，否则404。auth.anonymous\_read=false 时门户需要任意有效身份。预览版本始终仅 admin 或本站 publish 身份可读，未提供凭据返回401，作用域不足返回403。本操作不适用「无效门户会话 cookie 回退匿名」的通用例外：携带无效 cookie 等同提供无效凭据，一律401，保证预览版本的 401/403 语义不被过期会话掩盖。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| releaseId | path | true | string (uuid) |  |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+发布版本
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| activated\_at | string (date-time) | false | 最近一次激活时间；从未激活时缺省。 |
+| active | boolean | true | 是否是站点当前激活的版本。 |
+| artifact\_digest | string | true | 产物摘要（sha256:&lt;hex&gt;）。 |
+| content\_version | string | false | 本版本最近一次成功处理的代次；首次成功前省略，重建中或失败时可能属于旧成功。 |
+| content\_warnings | array&lt;PublishWarning&gt; | false | 与 content\_version 绑定的成功内容警告，不代表当前运行中的候选。 |
+| created\_at | string (date-time) | true |  |
+| dirty | boolean | true |  |
+| file\_count | integer (int64) | true |  |
+| id | string (uuid) | true |  |
+| index\_error | string | false | 内容处理失败的原因；只在 index\_status 为 failed 时出现。 |
+| index\_error\_kind | IndexErrorKind | false | 处理错误分类；content 需修正内容或手动重试，transient 将自动退避重试。 |
+| index\_status | IndexStatus | true | 内容处理（提取、llms.txt、搜索索引）状态；失败不影响托管。 |
+| indexed\_at | string (date-time) | false |  |
+| message | string | true |  |
+| preview\_only | boolean | true | Preview-only releases cannot be activated or rolled back to (409). |
+| revision | string | true |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| status | ReleaseStatus | true | \`ready\` 文件就位可激活；\`pruned\` 已按保留策略删除文件，只保留记录。 |
+| total\_bytes | integer (int64) | true |  |
+| uploaded\_by | string | true | 上传者 token 名称（缺省 token，admin token 为 admin），不公开认证前缀。 |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/releases/{release}/files
+
+List a ready release's bounded file snapshot in path order
+
+Requires admin or site publish scope. Responses support gzip and use private, no-store. Unavailable bases return 409 base\_unavailable.
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| release | path | true | string |  |
+| site | path | true | string | 站点名（即子域名）。 |
+| preview | query | false | string | Resolve current against this preview alias; only accepted with release=current. |
+
+## Responses
+
+### 200
+
+Complete file snapshot, bounded by limits.files
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| files | array&lt;ReleaseFile&gt; | true |  |
+| release\_id | string (uuid) | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/search/stats
+
+公开成功索引的文档统计
+
+只统计已公开的成功生成代次；无成功站点时返回零总数和空数组。Meilisearch 不可用时返回 503 \`search\_unavailable\`，不以零计数代替依赖故障。
+
+## Responses
+
+### 200
+
+精确总数、站点计数与站点分区计数
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| embedding | EmbeddingStats | false |  |
+| sections | array&lt;SearchSectionStats&gt; | true |  |
+| sites | array&lt;SearchSiteStats&gt; | true |  |
+| total\_documents | integer (int64) | true | 全部公开成功代次的精确文档总数。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 503
+
+依赖暂时不可用（例如 \`search\_unavailable\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/session
+
+当前身份（whoami）
+
+任何有效 token 均可查询自己的身份，无需 admin scope。Bearer 不读取 cookie，不返回 csrf\_token。 cookie 认证返回 csrf\_token 和会话 expires\_at；Bearer expires\_at 为来源 token 的到期时间，无到期时间时省略。 HEAD 具有同样的认证和响应头，但不返回正文。所有响应均 no-store。
+
+## Responses
+
+### 200
+
+当前身份
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| csrf\_token | string | false | 仅 cookie 认证返回，前端只在内存保留。 |
+| expires\_at | string (date-time) | false | cookie 认证为会话到期时间；Bearer 为 token 到期时间，无到期时间时省略。 |
+| kind | SessionKind | true | 身份来源；数据库签发的 admin scope token 仍属于 token。 |
+| name | string | true |  |
+| scopes | array&lt;string&gt; | true |  |
+| token\_prefix | string | false |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}
+
+站点详情
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+站点
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| bundled\_search\_status | string | false | 内置来源的索引状态；不表示发布状态。 |
+| bundled\_version | string | false | 只读内置文档的镜像版本；缺省表示普通登记站点。内置文档无数据库 release，索引就绪后可参与跨站搜索；未登记的内置投影 created\_at/updated\_at 为构建源码时间，已登记站点保留登记时间；sections 来自内置清单。 |
+| content\_generated\_at | string (date-time) | false | 成功生成清单中的生成时间；旧无清单生成物时缺省。 |
+| content\_release | allOf(Release) | false | 成功内容来源版本，与 content\_release\_id 一致；index\_status 是该 release 最新处理状态，可能为 pending/running/failed，而以下内容统计仍属于其上一成功代次。 |
+| content\_release\_id | string (uuid) | false | 最近一次作为当前激活版本处理成功的 release ID；尚无成功版本时缺省，当前处理失败回落到原指针，被回滚版本重新处理不推进。 |
+| content\_sections | array&lt;Section&gt; | false | 已公开成功生成代次的完整分区和统计，是成功统计的权威来源；与当前 sections 可以不同，旧无生成清单时缺省。 |
+| content\_version | string | false | 已公开成功生成代次的缓存身份；同 UUID 成功重处理也会变化，旧无身份生成物时缺省。 |
+| created\_at | string (date-time) | true |  |
+| current\_release | Release | false |  |
+| description | string | true |  |
+| domains | array&lt;DomainName&gt; | false | 已绑定额外域名（按名称排序），匿名可读；不包含创建者、时间或来源审计。 |
+| git\_sync | GitSyncStatus | false | Synchronization status included only for callers with site manage or admin permission; repository configuration requires the source endpoint. |
+| incremental\_upload | boolean | false | This server supports file snapshots and incremental release uploads. |
+| metadata\_sources | MetadataSources | false |  |
+| name | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| sections | array&lt;Section&gt; | true | 当前激活版本的 sections（来自 sitehub.json）；内置文档取镜像清单，其余没有激活版本时为空数组。仅当前版本最新处理成功且分区 path/type 与成功清单完全一致时附文档统计，其余情况 document\_count 缺省。 |
+| tags | array&lt;string&gt; | true |  |
+| title | string | true |  |
+| updated\_at | string (date-time) | true |  |
+| url | string (uri) | true | 当前规范站点地址；沿用 public\_url 的协议与端口，主域名未设置时使用默认站点地址。 |
+| visibility | SiteVisibility | false |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/access
+
+Enter a private site through a one-use host-bound ticket
+
+校验站点 Host 与站内 return 路径。公开站点直达，未登记站点与私有站点的匿名浏览器访问统一跳往门户登录。 访问这两类站点时，无效 Bearer 返回 401，有效身份访问未登记站点返回 404，私有站点授权后跳往绑定 Host 的票据回调。 所有响应 no-store、no-referrer。 票据经重定向传递，访问日志记录路由模板。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| host | query | true | string | 单个规范化主机名，必须归属本站。 |
+| retry | query | false | integer enum(1) | 缺省或单个值 1。 |
+| return | query | true | string | 单个以 / 开头的站内路径，可含查询串，最多 8192 个 UTF-8 字节。 |
+
+## Responses
+
+### 302
+
+Continue to the public site, portal login or site callback
+
+#### text/html
+
+Schema: string
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+身份缺少站点读取权限。Accept 包含 text/html 时返回访问提示页，其他请求返回 Problem。
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+#### text/html
+
+Schema: string
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/admin
+
+含元数据来源的站点管理详情
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+站点及 metadata\_sources
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| bundled\_search\_status | string | false | 内置来源的索引状态；不表示发布状态。 |
+| bundled\_version | string | false | 只读内置文档的镜像版本；缺省表示普通登记站点。内置文档无数据库 release，索引就绪后可参与跨站搜索；未登记的内置投影 created\_at/updated\_at 为构建源码时间，已登记站点保留登记时间；sections 来自内置清单。 |
+| content\_generated\_at | string (date-time) | false | 成功生成清单中的生成时间；旧无清单生成物时缺省。 |
+| content\_release | allOf(Release) | false | 成功内容来源版本，与 content\_release\_id 一致；index\_status 是该 release 最新处理状态，可能为 pending/running/failed，而以下内容统计仍属于其上一成功代次。 |
+| content\_release\_id | string (uuid) | false | 最近一次作为当前激活版本处理成功的 release ID；尚无成功版本时缺省，当前处理失败回落到原指针，被回滚版本重新处理不推进。 |
+| content\_sections | array&lt;Section&gt; | false | 已公开成功生成代次的完整分区和统计，是成功统计的权威来源；与当前 sections 可以不同，旧无生成清单时缺省。 |
+| content\_version | string | false | 已公开成功生成代次的缓存身份；同 UUID 成功重处理也会变化，旧无身份生成物时缺省。 |
+| created\_at | string (date-time) | true |  |
+| current\_release | Release | false |  |
+| description | string | true |  |
+| domains | array&lt;DomainName&gt; | false | 已绑定额外域名（按名称排序），匿名可读；不包含创建者、时间或来源审计。 |
+| git\_sync | GitSyncStatus | false | Synchronization status included only for callers with site manage or admin permission; repository configuration requires the source endpoint. |
+| incremental\_upload | boolean | false | This server supports file snapshots and incremental release uploads. |
+| metadata\_sources | MetadataSources | false |  |
+| name | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| sections | array&lt;Section&gt; | true | 当前激活版本的 sections（来自 sitehub.json）；内置文档取镜像清单，其余没有激活版本时为空数组。仅当前版本最新处理成功且分区 path/type 与成功清单完全一致时附文档统计，其余情况 document\_count 缺省。 |
+| tags | array&lt;string&gt; | true |  |
+| title | string | true |  |
+| updated\_at | string (date-time) | true |  |
+| url | string (uri) | true | 当前规范站点地址；沿用 public\_url 的协议与端口，主域名未设置时使用默认站点地址。 |
+| visibility | SiteVisibility | false |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/source
+
+Manage the configured Git source
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+Current Git source and synchronization status
+
+#### application/json
+
+Schema: allOf(GitSyncStatus \| object)
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /themes/{preset}/fonts/{file}
+
+主题预设附带的字体
+
+woff2 字体。地址含内容哈希，内容变化地址就变，所以返回 \`Cache-Control: public, max-age=31536000, immutable\`。 由手写路由提供（不生成 strict handler），与 \`/themes.css\` 一样只在门户域名上可用。 支持 HEAD、Range 和 \`If-None-Match: \*\` 条件请求。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| file | path | true | string | 内容哈希加原文件名，由 \`/themes.css\` 的 \`@font-face\` 给出，不需要自己拼。 |
+| preset | path | true | string |  |
+
+## Responses
+
+### 200
+
+woff2 字体
+
+#### font/woff2
+
+Schema: string (binary)
+
+### 206
+
+部分字体数据
+
+#### font/woff2
+
+Schema: string (binary)
+
+#### multipart/byteranges
+
+Schema: string (binary)
+
+### 304
+
+字体已存在（无正文）
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 412
+
+If-Match 前置条件未满足（无正文）
+
+### 416
+
+Range 无法满足，沿用标准文件传输的文本响应。
+
+#### text/plain
+
+Schema: string
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /themes.css
+
+全部主题预设的 CSS 变量
+
+每个预设渲染为 \`:root\[data-theme-preset="&lt;名&gt;"\]\` 与 \`:root\[data-theme-preset="&lt;名&gt;"\]\[data-theme="dark"\]\` 下的 \`--ui-\*\` 变量； 默认预设同时写在无属性的 \`:root\` 与 \`:root\[data-theme="dark"\]\` 上。预设附带字体时，在最前面输出对应的 \`@font-face\`。 带强 ETag 与 \`Cache-Control: no-cache\`（预设随部署配置变化，地址不变），支持 If-None-Match。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| If-None-Match | header | false | string |  |
+
+## Responses
+
+### 200
+
+CSS 文本
+
+#### text/css
+
+Schema: string
+
+### 304
+
+未变化
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /version
+
+构建信息
+
+## Responses
+
+### 200
+
+构建时注入的版本信息
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| commit | string | true | 源码提交；未知为 unknown。 |
+| date | string | true | 构建时间（RFC 3339，来自 SOURCE\_DATE\_EPOCH）；未知为 unknown。 |
+| version | string | true | 发布版本；本地构建为 dev。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/previews
+
+List unexpired named previews (admin or site publish scope)
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+Previews sorted by alias
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;Preview&gt; | true |  |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/releases
+
+跨站点最近发布
+
+返回全部站点的最近发布，包含所属站点，最新的在前。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| limit | query | false | integer |  |
+
+## Responses
+
+### 200
+
+最近发布列表
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;Release&gt; | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/releases
+
+站点的发布历史
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| limit | query | false | integer |  |
+
+## Responses
+
+### 200
+
+发布列表，最新的在前
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;Release&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/domains
+
+列出站点额外域名
+
+需要 admin 或 site:&lt;name&gt;:manage；配置来源只读，删除返回 409。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+操作成功
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;SiteDomain&gt; | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites
+
+列出全部站点
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| tag | query | false | string | 只返回带该标签的站点。 |
+
+## Responses
+
+### 200
+
+站点列表（按名称排序）
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;Site&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/themes
+
+主题预设列表与默认值
+
+## Responses
+
+### 200
+
+主题预设
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| default | string | true |  |
+| presets | array&lt;ThemePreset&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/tokens
+
+列出 token（不含明文）
+
+## Responses
+
+### 200
+
+token 列表
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| items | array&lt;Token&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/source:pause
+
+Change Git synchronization scheduling
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+Current Git source and synchronization status
+
+#### application/json
+
+Schema: allOf(GitSyncStatus \| object)
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/releases/{releaseId}/reindex
+
+重新处理一个版本的内容与索引
+
+把该 release 重新入队内容处理。需要 \`admin\` 或 \`site:&lt;site&gt;:publish\`；不改变当前激活版本。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| releaseId | path | true | string (uuid) |  |
+| site | path | true | string | 站点名（即子域名）。 |
+| renderer | query | false | string enum(go-template) | 将该版本中未指定渲染器且没有预构建产物的原始 Markdown 分区改用 Go 模板。无符合条件的分区或清单选项冲突时返回 400。覆盖独立于产物保存，后续重建沿用。 |
+
+## Responses
+
+### 202
+
+已接受重新处理
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| activated\_at | string (date-time) | false | 最近一次激活时间；从未激活时缺省。 |
+| active | boolean | true | 是否是站点当前激活的版本。 |
+| artifact\_digest | string | true | 产物摘要（sha256:&lt;hex&gt;）。 |
+| content\_version | string | false | 本版本最近一次成功处理的代次；首次成功前省略，重建中或失败时可能属于旧成功。 |
+| content\_warnings | array&lt;PublishWarning&gt; | false | 与 content\_version 绑定的成功内容警告，不代表当前运行中的候选。 |
+| created\_at | string (date-time) | true |  |
+| dirty | boolean | true |  |
+| file\_count | integer (int64) | true |  |
+| id | string (uuid) | true |  |
+| index\_error | string | false | 内容处理失败的原因；只在 index\_status 为 failed 时出现。 |
+| index\_error\_kind | IndexErrorKind | false | 处理错误分类；content 需修正内容或手动重试，transient 将自动退避重试。 |
+| index\_status | IndexStatus | true | 内容处理（提取、llms.txt、搜索索引）状态；失败不影响托管。 |
+| indexed\_at | string (date-time) | false |  |
+| message | string | true |  |
+| preview\_only | boolean | true | Preview-only releases cannot be activated or rolled back to (409). |
+| revision | string | true |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| status | ReleaseStatus | true | \`ready\` 文件就位可激活；\`pruned\` 已按保留策略删除文件，只保留记录。 |
+| total\_bytes | integer (int64) | true |  |
+| uploaded\_by | string | true | 上传者 token 名称（缺省 token，admin token 为 admin），不公开认证前缀。 |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/sites/{site}/related
+
+读取公开成功文档的相关文档
+
+源由站点与逻辑路径确定；缺省候选同源站点，显式 site 可跨站。源不存在返回 404 not\_found。向量不可用时返回关键词结果及安全降级原因。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| kind | query | false | array&lt;DocumentKind&gt; |  |
+| limit | query | false | integer |  |
+| offset | query | false | integer |  |
+| path | query | true | string |  |
+| section | query | false | string |  |
+| site | query | false | array&lt;SiteName&gt; |  |
+| tag | query | false | array&lt;string&gt; |  |
+| type | query | false | array&lt;SectionType&gt; |  |
+
+## Responses
+
+### 200
+
+相关文档及实际检索模式
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| degraded\_reason | SearchDegradedReason | false |  |
+| estimated\_total | integer (int64) | true |  |
+| hits | array&lt;SearchHit&gt; | true |  |
+| limit | integer | true |  |
+| mode\_used | SearchModeUsed | true |  |
+| offset | integer | true |  |
+| path | string | true |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 503
+
+依赖暂时不可用（例如 \`search\_unavailable\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DELETE /api/v1/sites/{site}/domains
+
+删除 API 来源域名
+
+需要 admin 或 site:&lt;name&gt;:manage；配置来源只读，删除返回 409。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| domain | query | true | string |  |
+
+## Responses
+
+### 204
+
+操作成功
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/source:resume
+
+Change Git synchronization scheduling
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Responses
+
+### 200
+
+Current Git source and synchronization status
+
+#### application/json
+
+Schema: allOf(GitSyncStatus \| object)
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/tokens/{tokenId}/revoke
+
+吊销 token
+
+吊销后立即失效，记录保留。重复吊销是幂等的。需要 \`admin\`。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| tokenId | path | true | string (uuid) |  |
+
+## Responses
+
+### 200
+
+已吊销
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| created\_at | string (date-time) | true |  |
+| created\_by | string | true |  |
+| expires\_at | string (date-time) | false | 过期时间；缺省表示不过期。 |
+| id | string (uuid) | true |  |
+| last\_used\_at | string (date-time) | false |  |
+| name | string | true |  |
+| prefix | string | true | 明文的前缀，用于识别与日志关联。 |
+| revoked\_at | string (date-time) | false | 吊销时间；缺省表示有效。 |
+| scopes | array&lt;Scope&gt; | true |  |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/rollback
+
+原子回滚到上一个曾激活版本
+
+在同一事务内弹出上一个 current，跳过已清理、非 ready 或缺失产物的记录。索引失败不妨碍回滚；历史为空返回 409 rollback\_unavailable，expected\_current\_id 不匹配返回 409 current\_release\_mismatch。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: false
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| expected\_current\_id | string (uuid) | false | 可选的当前版本前置条件；不匹配时不改变站点。 |
+
+## Responses
+
+### 200
+
+已回滚并重新入队内容处理
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| activated\_at | string (date-time) | false | 最近一次激活时间；从未激活时缺省。 |
+| active | boolean | true | 是否是站点当前激活的版本。 |
+| artifact\_digest | string | true | 产物摘要（sha256:&lt;hex&gt;）。 |
+| content\_version | string | false | 本版本最近一次成功处理的代次；首次成功前省略，重建中或失败时可能属于旧成功。 |
+| content\_warnings | array&lt;PublishWarning&gt; | false | 与 content\_version 绑定的成功内容警告，不代表当前运行中的候选。 |
+| created\_at | string (date-time) | true |  |
+| dirty | boolean | true |  |
+| file\_count | integer (int64) | true |  |
+| id | string (uuid) | true |  |
+| index\_error | string | false | 内容处理失败的原因；只在 index\_status 为 failed 时出现。 |
+| index\_error\_kind | IndexErrorKind | false | 处理错误分类；content 需修正内容或手动重试，transient 将自动退避重试。 |
+| index\_status | IndexStatus | true | 内容处理（提取、llms.txt、搜索索引）状态；失败不影响托管。 |
+| indexed\_at | string (date-time) | false |  |
+| message | string | true |  |
+| preview\_only | boolean | true | Preview-only releases cannot be activated or rolled back to (409). |
+| revision | string | true |  |
+| site | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| status | ReleaseStatus | true | \`ready\` 文件就位可激活；\`pruned\` 已按保留策略删除文件，只保留记录。 |
+| total\_bytes | integer (int64) | true |  |
+| uploaded\_by | string | true | 上传者 token 名称（缺省 token，admin token 为 admin），不公开认证前缀。 |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# GET /api/v1/search
+
+跨站点聚合搜索
+
+服务端持有 Meilisearch key 并转发查询；Meilisearch 不可用时返回 503 \`search\_unavailable\`。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| group | query | false | string enum(page) | page 在查询期按页面 Markdown 地址去重，分页与估计总数由搜索引擎计算。 |
+| kind | query | false | array&lt;DocumentKind&gt; | 可重复选择文档粒度；同一字段内为或，不同筛选字段之间为与。 |
+| limit | query | false | integer |  |
+| match | query | false | string enum(all, last, frequency) | 关键词匹配策略；缺省保持 Meilisearch last 行为。 |
+| mode | query | false | string enum(keyword, hybrid, semantic) | 默认 keyword；向量不可用时整体退回关键词并返回安全降级原因。 |
+| offset | query | false | integer |  |
+| q | query | true | string | 支持 site/tag/type/kind/section 筛选、双引号短语、-排除词及 in:title；与显式同字段筛选取交集，语法错误返回字段级 400。 |
+| ratio | query | false | number (double) | 仅 hybrid 可用，默认 0.5；显式 0 保留。 |
+| section | query | false | string | 只搜索该 section（站点内的路径前缀，例如 \`/storybook/\`）。 |
+| site | query | false | array&lt;SiteName&gt; | 可重复选择站点（例如 \`site=a&site=b\`）；同一字段内为或，不同筛选字段之间为与。 |
+| tag | query | false | array&lt;string&gt; | 可重复的项目标签，同字段为或；基于同一公开快照内的站点登记标签解析，并与 site 取交集；未知标签返回空结果。 |
+| type | query | false | array&lt;SectionType&gt; | 可重复选择 section 类型；同一字段内为或，不同筛选字段之间为与，可跨站点只搜 API 文档或组件。 |
+
+## Responses
+
+### 200
+
+搜索结果
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| degraded\_reason | SearchDegradedReason | false |  |
+| estimated\_total | integer (int64) | true |  |
+| facets | SearchFacets | true | 析取分面：每个分面的计数保留公开成功代次与其他字段的筛选，但不受自身字段筛选影响；无匹配值时返回空映射。 |
+| hits | array&lt;SearchHit&gt; | true |  |
+| limit | integer | true |  |
+| mode\_used | SearchModeUsed | false |  |
+| offset | integer | true |  |
+| query | string | true |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 503
+
+依赖暂时不可用（例如 \`search\_unavailable\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# PUT /api/v1/sites/{site}/domains/primary
+
+选择规范域名或恢复默认地址
+
+需要 admin 或 site:&lt;name&gt;:manage；非空域名必须属于本站（含配置绑定），空字符串恢复默认地址。公开地址与生成 llms 读取即时生效，无需重新索引；producer 原文不改，不重定向其他域名。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| domain | string | true | 已绑定的额外域名；空字符串恢复默认站点地址。 |
+
+## Responses
+
+### 204
+
+已设置
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# PUT /api/v1/sites/{site}/source
+
+Manage the configured Git source
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| branch | string | true |  |
+| credential | string | false |  |
+| enabled | boolean | false |  |
+| path | string | false |  |
+| url | string | true |  |
+
+## Responses
+
+### 200
+
+Current Git source and synchronization status
+
+#### application/json
+
+Schema: allOf(GitSyncStatus \| object)
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# PUT /api/v1/dev/sessions/{session}/revisions/{revision}
+
+接收本地渲染批次
+
+仅 dev 的回环控制监听器可用；使用 Go 分配的会话 Bearer，浏览器不持有此凭据。 result\_file 必须位于会话受控工作根，digest 为完成结果 JSON 的 SHA256。 同批同摘要幂等；同批不同摘要、旧批次返回409。202仅表示接受，应用完成须GET查询。 最大正文64KiB，禁止浏览器Origin，不接受cookie或跨域写入。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| revision | path | true | integer (int64) |  |
+| session | path | true | string |  |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| digest | string | false | ready 批次必需。 |
+| message | string | false |  |
+| protocol\_version | integer enum(1) | true |  |
+| result\_file | string | false | ready 批次必需，必须位于会话工作根。 |
+| revision | integer (int64) | true |  |
+| session | string | true |  |
+| status | string enum(ready, failed) | true |  |
+
+## Responses
+
+### 202
+
+已接收或同摘要幂等重试，状态独立表示是否应用
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| digest | string | false |  |
+| revision | integer (int64) | true |  |
+| session | string | true |  |
+| status | string enum(accepted, applied, failed) | true |  |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# PATCH /api/v1/sites/{site}
+
+编辑未由当前产物管理的站点元数据
+
+需要 admin 或本站 manage。当前公开版本清单中已声明的字段（含空字符串和空数组）由产物管理，请求包含这些字段时原子拒绝并返回 409 field\_managed\_by\_artifact。未声明的 title/description 实际变化且有 current 时重新处理 current。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+
+## Request body
+
+Required: true
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| description | string | false |  |
+| tags | array&lt;string&gt; | false |  |
+| title | string | false |  |
+| visibility | SiteVisibility | false |  |
+
+## Responses
+
+### 200
+
+更新后的站点
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| bundled\_search\_status | string | false | 内置来源的索引状态；不表示发布状态。 |
+| bundled\_version | string | false | 只读内置文档的镜像版本；缺省表示普通登记站点。内置文档无数据库 release，索引就绪后可参与跨站搜索；未登记的内置投影 created\_at/updated\_at 为构建源码时间，已登记站点保留登记时间；sections 来自内置清单。 |
+| content\_generated\_at | string (date-time) | false | 成功生成清单中的生成时间；旧无清单生成物时缺省。 |
+| content\_release | allOf(Release) | false | 成功内容来源版本，与 content\_release\_id 一致；index\_status 是该 release 最新处理状态，可能为 pending/running/failed，而以下内容统计仍属于其上一成功代次。 |
+| content\_release\_id | string (uuid) | false | 最近一次作为当前激活版本处理成功的 release ID；尚无成功版本时缺省，当前处理失败回落到原指针，被回滚版本重新处理不推进。 |
+| content\_sections | array&lt;Section&gt; | false | 已公开成功生成代次的完整分区和统计，是成功统计的权威来源；与当前 sections 可以不同，旧无生成清单时缺省。 |
+| content\_version | string | false | 已公开成功生成代次的缓存身份；同 UUID 成功重处理也会变化，旧无身份生成物时缺省。 |
+| created\_at | string (date-time) | true |  |
+| current\_release | Release | false |  |
+| description | string | true |  |
+| domains | array&lt;DomainName&gt; | false | 已绑定额外域名（按名称排序），匿名可读；不包含创建者、时间或来源审计。 |
+| git\_sync | GitSyncStatus | false | Synchronization status included only for callers with site manage or admin permission; repository configuration requires the source endpoint. |
+| incremental\_upload | boolean | false | This server supports file snapshots and incremental release uploads. |
+| metadata\_sources | MetadataSources | false |  |
+| name | SiteName | true | 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。 |
+| sections | array&lt;Section&gt; | true | 当前激活版本的 sections（来自 sitehub.json）；内置文档取镜像清单，其余没有激活版本时为空数组。仅当前版本最新处理成功且分区 path/type 与成功清单完全一致时附文档统计，其余情况 document\_count 缺省。 |
+| tags | array&lt;string&gt; | true |  |
+| title | string | true |  |
+| updated\_at | string (date-time) | true |  |
+| url | string (uri) | true | 当前规范站点地址；沿用 public\_url 的协议与端口，主域名未设置时使用默认站点地址。 |
+| visibility | SiteVisibility | false |  |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# POST /api/v1/sites/{site}/releases
+
+上传并发布一个版本
+
+请求体是站点产物的 tar.gz。服务端流式落盘（超过 \`limits.upload\_bytes\` 立即 413）、安全解包 （拒绝绝对路径、\`..\`、符号链接、硬链接与设备文件；限制文件数与解包总大小）、校验根目录的 \`sitehub.json\`（可选）， 计算产物摘要；与当前版本相同时返回 200 \`unchanged\`，否则写入新版本（201 \`created\`），\`activate=true\` 时同时激活。 需要作用域 \`admin\` 或 \`site:&lt;site&gt;:publish\`。
+
+## Parameters
+
+| Name | In | Required | Type | Description |
+| --- | --- | --- | --- | --- |
+| site | path | true | string | 站点名（即子域名）。 |
+| activate | query | false | boolean | 上传成功后是否立即激活。 |
+| base | query | false | string (uuid) | Ready release UUID used to assemble an incremental archive. The archive must contain sitehub.json; .sitehub-delete lists removed base files. |
+| dirty | query | false | boolean | 构建时工作区是否有未提交的改动。 |
+| message | query | false | string | 发布说明。 |
+| preview | query | false | string | Named public preview; requires activate=false and never changes the active release. |
+| preview\_ttl | query | false | integer | Preview lifetime in seconds; requires preview. Defaults to seven days. |
+| revision | query | false | string | 构建来源的 VCS revision。 |
+
+## Request body
+
+Required: true
+
+#### application/gzip
+
+Schema: string (binary)
+
+## Responses
+
+### 200
+
+与当前版本内容相同，未创建新版本
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| outcome | string enum(created, unchanged) | true | \`created\` 新建版本；\`unchanged\` 与当前版本内容相同，返回当前版本。 |
+| preview | Preview | false |  |
+| release | Release | true |  |
+| transfer | ReleaseTransfer | false |  |
+| warnings | array&lt;PublishWarning&gt; | false | 已知的构建与成功内容警告；两类可以并存。 |
+
+### 201
+
+已创建新版本
+
+#### application/json
+
+Schema: object
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| outcome | string enum(created, unchanged) | true | \`created\` 新建版本；\`unchanged\` 与当前版本内容相同，返回当前版本。 |
+| preview | Preview | false |  |
+| release | Release | true |  |
+| transfer | ReleaseTransfer | false |  |
+| warnings | array&lt;PublishWarning&gt; | false | 已知的构建与成功内容警告；两类可以并存。 |
+
+### 400
+
+请求不符合契约（\`validation\_failed\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 401
+
+缺少或无效的 token（\`unauthenticated\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 403
+
+token 没有所需作用域（\`forbidden\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 404
+
+资源不存在（\`not\_found\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 409
+
+与当前状态冲突（\`conflict\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 413
+
+请求体超过上限（\`request\_too\_large\`）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### 503
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |
+
+### default
+
+错误（RFC 9457 problem details）
+
+#### application/problem+json
+
+Schema: object
+
+RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。 任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request\_id 关联服务端日志。
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| code | string | true | 稳定的 snake\_case 错误码，已知取值见 ProblemCode。 |
+| detail | string | false | 给人看的说明，客户端不得据此分支。 |
+| errors | array&lt;FieldError&gt; | false | 字段级错误，只在 validation\_failed 时出现。 |
+| request\_id | string | false | 与 X-Request-Id 响应头及日志中的 request\_id 相同。 |
+| status | integer | true | HTTP 状态码。 |
+| title | string | true | 简短英文摘要，同一 code 固定不变。 |
+| type | string | true | 统一为 about:blank，具体类型由 code 区分。 |

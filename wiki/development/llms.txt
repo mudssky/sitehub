@@ -1,0 +1,7 @@
+# 开发
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/development/llms-full.txt)
+- [开发](https://mudssky.github.io/sitehub/wiki/development/index.html.md)
+- [前端扩展与质量门禁](https://mudssky.github.io/sitehub/wiki/development/frontend-quality/index.html.md) — web/src/main.tsx 组装 React、TanStack Query、PortalUiProvider 与 RouterProvider。

@@ -1,0 +1,3298 @@
+<!-- source: sitehub release  -->
+
+# AgentPromptPanel
+
+提供完整 Agent 提示词的一键复制与其他入口时使用；不用于生成提示词或连接 Agent（由应用提供完整提示词）。
+
+## Import
+
+```tsx
+import { AgentPromptPanel } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultExpanded | boolean \| undefined | false | false | 非受控的初始展开状态。 |
+| description | ReactNode | false | messages.agentPrompt.description | 标题下的说明文字。 |
+| expanded | boolean \| undefined | false |  | 受控的更多入口展开状态。 |
+| links | AgentPromptLink\[\] | true |  | 使用 CopyList 展示的其他入口。 |
+| moreContent | ReactNode | false |  | 更多入口里 CopyList 之后的补充内容（规则说明、配置示例等不能复制成一个值的入口）。 |
+| onExpandedChange | ((expanded: boolean) =&gt; void) \| undefined | false |  | 更多入口展开状态变化通知。 |
+| prompt | string | true |  | 调用方准备的完整提示词，原样复制。 |
+| title | ReactNode | false | messages.agentPrompt.title | 区块标题，默认使用 Agent 标题。 |
+
+## Stories
+
+- [Copied](https://mudssky.github.io/sitehub/storybook/?path=/story/agent-agentpromptpanel--copied)
+
+```tsx
+const Copied = () => <AgentPromptPanel
+    prompt="Use the sitehub CLI to search this site first.\nRead only the relevant pages through MCP or llms.txt; do not download the entire site.\nPreserve literal syntax: <guide> & \"examples\"."
+    links={[
+      { label: '复制分区清单', value: 'https://docs.example.com/llms.txt' },
+      { label: '复制 MCP 地址', value: 'https://docs.example.com/mcp' },
+    ]} />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/agent-agentpromptpanel--default)
+
+```tsx
+const Default = () => <AgentPromptPanel
+    prompt="Use the sitehub CLI to search this site first.\nRead only the relevant pages through MCP or llms.txt; do not download the entire site.\nPreserve literal syntax: <guide> & \"examples\"."
+    links={[
+      { label: '复制分区清单', value: 'https://docs.example.com/llms.txt' },
+      { label: '复制 MCP 地址', value: 'https://docs.example.com/mcp' },
+    ]} />;
+```
+
+- [Expanded](https://mudssky.github.io/sitehub/storybook/?path=/story/agent-agentpromptpanel--expanded)
+
+```tsx
+const Expanded = () => <AgentPromptPanel
+    prompt="Use the sitehub CLI to search this site first.\nRead only the relevant pages through MCP or llms.txt; do not download the entire site.\nPreserve literal syntax: <guide> & \"examples\"."
+    links={[
+      { label: '复制分区清单', value: 'https://docs.example.com/llms.txt' },
+      { label: '复制 MCP 地址', value: 'https://docs.example.com/mcp' },
+    ]}
+    defaultExpanded />;
+```
+
+- [With More Content](https://mudssky.github.io/sitehub/storybook/?path=/story/agent-agentpromptpanel--with-more-content)
+
+入口带缩短显示与说明，CopyList 之后可以放不能复制成一个值的补充内容（规则说明、配置示例）。
+
+```tsx
+const WithMoreContent = () => <AgentPromptPanel
+    prompt="Use the sitehub CLI to search this site first.\nRead only the relevant pages through MCP or llms.txt; do not download the entire site.\nPreserve literal syntax: <guide> & \"examples\"."
+    links={[
+      {
+        label: '复制站点 llms.txt 地址',
+        value: 'https://docs.example.com/llms.txt',
+        display: '/llms.txt',
+        description: '站点目录：简介、关键入口与分区清单链接',
+      },
+    ]}
+    defaultExpanded
+    moreContent={(<p>页面 Markdown：在页面地址后加 <code>.md</code>。
+            </p>)} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Callout
+
+持续展示警告、错误或说明时使用；不用于即时播报（改用 LiveRegion）。
+
+## Import
+
+```tsx
+import { Callout } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ReactNode | true |  | Supporting information. |
+| title | string \| undefined | false |  | Optional leading conclusion. |
+| tone | 'danger' \| 'info' \| 'warning' \| undefined | false | 'danger' | Semantic severity; defaults to danger. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-callout--default)
+
+```tsx
+const Default = () => <Callout title="请求失败。">请稍后重试。</Callout>;
+```
+
+- [Info](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-callout--info)
+
+```tsx
+const Info = () => <Callout title="请求失败。" tone="info">请稍后重试。</Callout>;
+```
+
+- [Warning](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-callout--warning)
+
+```tsx
+const Warning = () => <Callout title="请求失败。" tone="warning">请稍后重试。</Callout>;
+```
+
+- [Without Title](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-callout--without-title)
+
+```tsx
+const WithoutTitle = () => <Callout title={undefined}>请稍后重试。</Callout>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# ConfirmDialog
+
+执行破坏性或难以撤销的操作前请用户确认时使用（回滚、吊销 token；删除站点配合 \`confirmText\` 要求输入站点名）； 不用于展示信息或承载复杂表单（改用页面内的 Callout 或表单）。 基于原生 \`&lt;dialog&gt;\` 的 \`showModal()\`：打开时焦点进入对话框，Esc 触发 \`onCancel\`，关闭后焦点回到打开前的元素。
+
+## Import
+
+```tsx
+import { Button, ConfirmDialog } from '@sitehub/ui';
+import { fn } from 'storybook/test';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| cancelLabel | string \| undefined | false | messages.confirmDialog.cancel | 取消按钮文字，默认「取消」。 |
+| children | ReactNode \| undefined | false |  | 说明之后的补充内容。 |
+| confirmLabel | string \| undefined | false | messages.confirmDialog.confirm | 确认按钮文字，默认「确认」；建议写成动词，例如「删除站点」。 |
+| confirmText | string \| undefined | false |  | 要求输入的确认文本（如站点名）；提供时输入完全一致才能确认。 |
+| description | ReactNode \| undefined | false |  | 后果说明：会发生什么、能否撤销。 |
+| onCancel | () =&gt; void | true |  | 点击取消或按 Esc 时调用。 |
+| onConfirm | () =&gt; void | true |  | 点击确认（或在确认输入框按 Enter）且条件满足时调用。 |
+| open | boolean | true |  | 是否打开；由调用方持有，确认或取消后由调用方关闭。 |
+| pending | boolean \| undefined | false | false | 进行中：禁用两个按钮并忽略 Esc，防止重复提交。 |
+| pendingLabel | string \| undefined | false | messages.confirmDialog.pending | 进行中时确认按钮的文字，默认「处理中…」。 |
+| title | ReactNode | true |  | 对话框标题：直接写要执行的操作，例如「删除站点 docs？」。 |
+| tone | 'default' \| 'danger' \| undefined | false | 'default' | \`danger\` 用于不可撤销的破坏性操作，确认按钮显示为危险色。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-confirmdialog--default)
+
+```tsx
+const Default = () => <Demo
+    open={false}
+    title="回滚到上一个版本？"
+    description="站点立即切换到上一个版本，搜索索引同时回到该版本。"
+    confirmLabel="回滚"
+    onConfirm={fn()}
+    onCancel={fn()} />;
+```
+
+- [Escape Cancels](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-confirmdialog--escape-cancels)
+
+Esc 触发 onCancel，焦点回到触发按钮。
+
+```tsx
+const EscapeCancels = () => <Demo
+    open={false}
+    title="回滚到上一个版本？"
+    description="站点立即切换到上一个版本，搜索索引同时回到该版本。"
+    confirmLabel="回滚"
+    onConfirm={fn()}
+    onCancel={fn()} />;
+```
+
+- [Pending](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-confirmdialog--pending)
+
+```tsx
+const Pending = () => <Demo
+    open
+    title="吊销 token ci-deploy？"
+    description="使用该 token 的发布会立即失败。"
+    confirmLabel="吊销"
+    onConfirm={fn()}
+    onCancel={fn()}
+    tone="danger"
+    pending />;
+```
+
+- [Type To Confirm](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-confirmdialog--type-to-confirm)
+
+删除站点：必须输入完全一致的站点名才能确认。
+
+```tsx
+const TypeToConfirm = () => <Demo
+    open
+    title="删除站点 docs？"
+    description="所有版本、产物与搜索索引都会删除，无法恢复。"
+    confirmLabel="删除站点"
+    onConfirm={fn()}
+    onCancel={fn()}
+    tone="danger"
+    confirmText="docs" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# EmptyState
+
+没有数据或搜索未命中时使用；不用于加载或错误（改用 LoadingState 或 QueryError）。
+
+## Import
+
+```tsx
+import { EmptyState } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| actions | ReactNode | false |  | 空状态操作。 |
+| children | ReactNode | false |  | 补充内容。 |
+| framed | boolean | false | false | 使用目录面板内的空态外框。 |
+| reasons | ReactNode\[\] | false |  | 可采取的排查步骤。 |
+| title | ReactNode | true |  | 空状态标题。 |
+| variant | 'default' \| 'compact' \| 'padded' \| 'contents' | false | 'default' | 保留现有页面的紧凑文字或面板内边距。 |
+
+## Stories
+
+- [Compact](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-emptystate--compact)
+
+```tsx
+const Compact = () => <EmptyState
+    title="没有结果"
+    reasons={['换一个关键词']}
+    actions={<a href="/">返回目录</a>}
+    variant="compact" />;
+```
+
+- [Contents](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-emptystate--contents)
+
+```tsx
+const Contents = () => <EmptyState
+    title={null}
+    reasons={['检查地址是否完整', '确认站点已发布']}
+    actions={<a href="/">返回目录</a>}
+    variant="contents" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-emptystate--default)
+
+```tsx
+const Default = () => <EmptyState title="没有结果" reasons={['换一个关键词']} actions={<a href="/">返回目录</a>} />;
+```
+
+- [Framed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-emptystate--framed)
+
+```tsx
+const Framed = () => <EmptyState title="没有结果" reasons={['换一个关键词']} actions={<a href="/">返回目录</a>} framed />;
+```
+
+- [Padded](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-emptystate--padded)
+
+```tsx
+const Padded = () => <EmptyState
+    title="没有结果"
+    reasons={['换一个关键词']}
+    actions={<a href="/">返回目录</a>}
+    variant="padded" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# LiveRegion
+
+在应用外壳播报非紧急反馈时使用；不用于紧急错误（改用错误位置的 alert）。
+
+## Import
+
+```tsx
+import { LiveRegion } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-liveregion--default)
+
+```tsx
+const Default = () => <LiveRegion />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# LoadingState
+
+等待异步内容时使用；不用于失败或空结果（改用 QueryError 或 EmptyState）。
+
+## Import
+
+```tsx
+import { LoadingState } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| inline | boolean | false | false | 在已有文本中行内呈现。 |
+| label | ReactNode | false | '正在加载…' | 加载说明。 |
+| role |  | false | 'status' |  |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-loadingstate--default)
+
+```tsx
+const Default = () => <LoadingState />;
+```
+
+- [Inline](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-loadingstate--inline)
+
+```tsx
+const Inline = () => <LoadingState inline />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# QueryError
+
+异步查询失败时显示恢复提示；不用于表单校验（改用字段级提示）。
+
+## Import
+
+```tsx
+import { QueryError } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ReactNode | false | '请稍后刷新重试。' | 恢复建议。 |
+| title | string | true |  | 失败摘要。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-queryerror--default)
+
+```tsx
+const Default = () => <QueryError title="加载失败" />;
+```
+
+- [Unavailable](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-queryerror--unavailable)
+
+```tsx
+const Unavailable = () => <QueryError title="加载失败">服务暂不可用，站点照常访问。</QueryError>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Toast
+
+操作成功或失败后给出短暂反馈时使用（已保存、已吊销、激活失败）；本组件是单条通知的展示， 一般在应用外壳放 \`ToastProvider\`，页面里用 \`useToast().push()\` 发通知。 不用于需要持续展示的错误或说明（改用 Callout），也不用于需要用户决定的操作（改用 ConfirmDialog）。
+
+## Import
+
+```tsx
+import { Button, Toast, ToastProvider } from '@sitehub/ui';
+import { fn } from 'storybook/test';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ReactNode | true |  | 通知正文：一句结论，例如「已吊销 token ci-deploy」。 |
+| dismissLabel | string \| undefined | false | messages.toast.dismiss | 关闭按钮的可访问名称，默认「关闭通知」。 |
+| duration | number \| null \| undefined | false |  | 自动消失的毫秒数；\`null\` 或不传表示不自动消失。指针悬停或焦点在通知内时暂停计时。 |
+| onDismiss | () =&gt; void | true |  | 关闭通知时调用（手动关闭或自动消失）。 |
+| tone | ToastTone \| undefined | false | 'info' | 通知语义，决定图标、读屏前缀与默认是否自动消失。 |
+
+## Stories
+
+- [Error](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-toast--error-tone)
+
+```tsx
+const ErrorTone = () => <Toast tone="error" onDismiss={fn()}>吊销失败：token 不存在或已被吊销。</Toast>;
+```
+
+- [Info](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-toast--info)
+
+```tsx
+const Info = () => <Toast tone="info" onDismiss={fn()}>已提交重建索引，稍后刷新查看结果。</Toast>;
+```
+
+- [Stack](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-toast--stack)
+
+应用外壳放 ToastProvider，页面用 useToast().push() 发通知；error 不自动消失、用 alert 播报。
+
+```tsx
+const Stack = () => (
+  <ToastProvider>
+    <PushButtons />
+  </ToastProvider>
+);
+```
+
+- [Success](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%8F%8D%E9%A6%88-toast--success)
+
+```tsx
+const Success = () => <Toast tone="success" onDismiss={fn()}>已保存站点元数据。</Toast>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Button
+
+触发操作或按钮式导航时使用；不用于正文链接（改用 UiLink）。
+
+## Import
+
+```tsx
+import { Button } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+
+## Stories
+
+- [Danger](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--danger)
+
+```tsx
+const Danger = () => <Button variant="danger">删除站点</Button>;
+```
+
+- [Danger Disabled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--danger-disabled)
+
+```tsx
+const DangerDisabled = () => <Button variant="danger" disabled>删除站点</Button>;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--default)
+
+```tsx
+const Default = () => <Button>执行操作</Button>;
+```
+
+- [Disabled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--disabled)
+
+```tsx
+const Disabled = () => <Button disabled>执行操作</Button>;
+```
+
+- [Disabled Link](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--disabled-link)
+
+```tsx
+const DisabledLink = () => <Button href="/sites/docs" disabled>执行操作</Button>;
+```
+
+- [Icon Only](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--icon-only)
+
+```tsx
+const IconOnly = () => <Button variant="icon" aria-label="刷新">↻</Button>;
+```
+
+- [Link](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--link)
+
+```tsx
+const Link = () => <Button href="/sites/docs">执行操作</Button>;
+```
+
+- [Primary](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--primary)
+
+```tsx
+const Primary = () => <Button variant="primary">执行操作</Button>;
+```
+
+- [Quiet](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-button--quiet)
+
+```tsx
+const Quiet = () => <Button variant="quiet">执行操作</Button>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# CopyButton
+
+复制已有值并确认结果时使用；不用于展示被复制值（改用 CopyField）。
+
+## Import
+
+```tsx
+import { CopyButton } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| label | string | true |  | Accessible action name. |
+| value | string | true |  | Full clipboard payload. |
+
+## Stories
+
+- [Copied](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-copybutton--copied)
+
+```tsx
+const Copied = () => <CopyButton value="https://docs.example.com" label="复制地址" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-copybutton--default)
+
+```tsx
+const Default = () => <CopyButton value="https://docs.example.com" label="复制地址" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Icon
+
+为相邻文字补充装饰图标时使用；不用于独立操作（改用带可访问名称的 Button）。
+
+## Import
+
+```tsx
+import { Icon } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| name | unknown | true |  | Sprite glyph to display. |
+
+## Stories
+
+- [Chevron Down](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-icon--chevron-down)
+
+```tsx
+const ChevronDown = () => <Icon name="chevron-down" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-icon--default)
+
+```tsx
+const Default = () => <Icon name="search" />;
+```
+
+- [Logo](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-icon--logo)
+
+```tsx
+const Logo = () => <Icon name="logo" />;
+```
+
+- [Slash](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-icon--slash)
+
+```tsx
+const Slash = () => <Icon name="slash" />;
+```
+
+- [Sparkle](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-icon--sparkle)
+
+```tsx
+const Sparkle = () => <Icon name="sparkle" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SegmentedControl
+
+从少量互斥选项中选择时使用；不用于切换内容面板（改用 Tabs）。
+
+## Import
+
+```tsx
+import { SegmentedControl } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultValue | T \| undefined | false |  | Initial selection; defaults to the first option. |
+| label | string | true |  | Accessible group name. |
+| onValueChange | ((value: T) =&gt; void) \| undefined | false |  | Selection notification. |
+| options | unknown | true |  | Available choices. |
+| value | T \| undefined | false |  | Controlled choice. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-segmentedcontrol--default)
+
+```tsx
+const Default = () => <SegmentedControl
+    label="视图"
+    options={[
+      { value: 'list', label: '列表' },
+      { value: 'tags', label: '标签' },
+    ]} />;
+```
+
+- [Keyboard](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%9F%BA%E7%A1%80-segmentedcontrol--keyboard)
+
+```tsx
+const Keyboard = () => <SegmentedControl
+    label="视图"
+    options={[
+      { value: 'list', label: '列表' },
+      { value: 'tags', label: '标签' },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Breadcrumbs
+
+展示位置层级与祖先链接时使用；不用于流程进度（改用步骤列表）。
+
+## Import
+
+```tsx
+import { Breadcrumbs } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| as | 'nav' \| 'ol' \| undefined | false | 'nav' | Omit the navigation landmark inside result lists. |
+| items | unknown | true |  | Ordered ancestor locations. |
+| label | string | true |  | Accessible breadcrumb name. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-breadcrumbs--default)
+
+```tsx
+const Default = () => <Breadcrumbs
+    label="当前位置"
+    items={[
+      { label: '门户', href: '/' },
+      { label: '文档', current: true },
+    ]} />;
+```
+
+- [Inline List](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-breadcrumbs--inline-list)
+
+```tsx
+const InlineList = () => <Breadcrumbs
+    label="当前位置"
+    items={[
+      { label: '门户', href: '/' },
+      { label: '文档', current: true },
+    ]}
+    as="ol" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SettingsMenu
+
+在顶栏调整只保存在当前浏览器里的行为偏好时使用；不用于外观（改用 ThemeMenu），也不用于需要登录的实例配置。
+
+## Import
+
+```tsx
+import { SettingsMenu } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultOpen | boolean \| undefined | false | false | Initial disclosure state. |
+| linkTarget | 'new-tab' \| 'same-tab' | true |  | 站点内容链接的打开方式。 |
+| onLinkTargetChange | ((target: ContentLinkTarget) =&gt; void) \| undefined | false |  | 打开方式变化通知。 |
+| onOpenChange | ((open: boolean) =&gt; void) \| undefined | false |  | Disclosure change notification. |
+| open | boolean \| undefined | false |  | Controlled disclosure state. |
+
+## Stories
+
+- [Choose Same Tab](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-settingsmenu--choose-same-tab)
+
+```tsx
+const ChooseSameTab = args => {
+    const [target, setTarget] = useState<ContentLinkTarget>(args.linkTarget)
+    return <SettingsMenu defaultOpen linkTarget={target} onLinkTargetChange={setTarget} />;
+};
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-settingsmenu--default)
+
+```tsx
+const Default = args => {
+    const [target, setTarget] = useState<ContentLinkTarget>(args.linkTarget)
+    return <SettingsMenu linkTarget={target} onLinkTargetChange={setTarget} />;
+};
+```
+
+- [Disclosure](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-settingsmenu--disclosure)
+
+打开后焦点落在当前选项上，Esc 关闭并把焦点还给按钮。
+
+```tsx
+const Disclosure = args => {
+    const [target, setTarget] = useState<ContentLinkTarget>(args.linkTarget)
+    return <SettingsMenu linkTarget={target} onLinkTargetChange={setTarget} />;
+};
+```
+
+- [Open](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-settingsmenu--open)
+
+```tsx
+const Open = args => {
+    const [target, setTarget] = useState<ContentLinkTarget>(args.linkTarget)
+    return <SettingsMenu defaultOpen linkTarget={target} onLinkTargetChange={setTarget} />;
+};
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Tabs
+
+用方向键切换相关内容面板时使用；不用于路由导航（改用 UiLink）。
+
+## Import
+
+```tsx
+import { Tabs } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultValue | string \| undefined | false |  | Initial panel identifier. |
+| items | unknown | true |  | Panels keyed by stable identifiers. |
+| label | string | true |  | Accessible tab list label. |
+| onValueChange | ((value: string) =&gt; void) \| undefined | false |  | Panel change notification. |
+| value | string \| undefined | false |  | Controlled panel identifier. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-tabs--default)
+
+```tsx
+const Default = () => <Tabs
+    label="配置方式"
+    items={[
+      { id: 'cli', label: 'CLI', panel: '命令行配置' },
+      { id: 'json', label: 'JSON', panel: 'JSON 配置' },
+    ]} />;
+```
+
+- [Keyboard](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-tabs--keyboard)
+
+```tsx
+const Keyboard = () => <Tabs
+    label="配置方式"
+    items={[
+      { id: 'cli', label: 'CLI', panel: '命令行配置' },
+      { id: 'json', label: 'JSON', panel: 'JSON 配置' },
+    ]} />;
+```
+
+- [Second Panel](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-tabs--second-panel)
+
+```tsx
+const SecondPanel = () => <Tabs
+    label="配置方式"
+    items={[
+      { id: 'cli', label: 'CLI', panel: '命令行配置' },
+      { id: 'json', label: 'JSON', panel: 'JSON 配置' },
+    ]}
+    defaultValue="json" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# ThemeMenu
+
+在紧凑菜单中调整外观时使用；不用于持久化偏好（改由应用管理），也不放与外观无关的偏好（改用 SettingsMenu）。
+
+## Import
+
+```tsx
+import { ThemeMenu } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultOpen | boolean \| undefined | false | false | Initial disclosure state. |
+| defaultPreset | string | true |  | Deployment default preset. |
+| defaultValue | ThemePreference \| undefined | false |  | Initial appearance preference. |
+| onOpenChange | ((open: boolean) =&gt; void) \| undefined | false |  | Disclosure change notification. |
+| onValueChange | ((value: ThemePreference) =&gt; void) \| undefined | false |  | Preference change notification. |
+| open | boolean \| undefined | false |  | Controlled disclosure state. |
+| presets | unknown | true |  | Available deployment presets. |
+| value | ThemePreference \| undefined | false |  | Current appearance preference. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-thememenu--default)
+
+```tsx
+const Default = () => <ThemeMenu
+    presets={[{ name: 'default', label: '默认主题' }]}
+    defaultPreset="default"
+    defaultValue={{ preset: 'default', mode: 'system' }} />;
+```
+
+- [Disclosure](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-thememenu--disclosure)
+
+```tsx
+const Disclosure = () => <ThemeMenu
+    presets={[{ name: 'default', label: '默认主题' }]}
+    defaultPreset="default"
+    defaultValue={{ preset: 'default', mode: 'system' }} />;
+```
+
+- [Mode Keeps Focus](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-thememenu--mode-keeps-focus)
+
+```tsx
+const ModeKeepsFocus = () => <ThemeMenu
+    presets={[{ name: 'default', label: '默认主题' }]}
+    defaultPreset="default"
+    defaultValue={{ preset: 'default', mode: 'system' }}
+    defaultOpen />;
+```
+
+- [Open](https://mudssky.github.io/sitehub/storybook/?path=/story/%E5%AF%BC%E8%88%AA-thememenu--open)
+
+```tsx
+const Open = () => <ThemeMenu
+    presets={[{ name: 'default', label: '默认主题' }]}
+    defaultPreset="default"
+    defaultValue={{ preset: 'default', mode: 'system' }}
+    defaultOpen />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# FacetGroup
+
+搜索侧栏需要多选分面时使用；不用于单选展示切换（改用 SegmentedControl）。
+
+## Import
+
+```tsx
+import { FacetGroup } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultValue | string\[\] | false | \[\] | 非受控初值。 |
+| legend | string | true |  | 分面组标题。 |
+| name | string | true |  | 原生复选框名称。 |
+| onValueChange | (value: string\[\]) =&gt; void | false |  | 用户更新选中值。 |
+| options | { /\*\* Stable submitted value. \*/ value: string /\*\* Visible checkbox label. \*/ label: string /\*\* Matching result count; zero remains selectable. \*/ count?: number /\*\* Decorative category glyph. \*/ icon?: ReactNode }\[\] | true |  | 选项及可选计数、图标。 |
+| value | string\[\] | false |  | 受控选中值。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-facetgroup--default)
+
+```tsx
+const Default = () => <FacetGroup
+    legend="站点"
+    name="site"
+    options={[
+      { value: 'docs', label: '文档', count: 12 },
+      { value: 'api', label: '接口', count: 0 },
+    ]} />;
+```
+
+- [Selected](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-facetgroup--selected)
+
+```tsx
+const Selected = () => <FacetGroup
+    legend="站点"
+    name="site"
+    options={[
+      { value: 'docs', label: '文档', count: 12 },
+      { value: 'api', label: '接口', count: 0 },
+    ]}
+    defaultValue={['docs']} />;
+```
+
+- [Toggle](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-facetgroup--toggle)
+
+```tsx
+const Toggle = () => <FacetGroup
+    legend="站点"
+    name="site"
+    options={[
+      { value: 'docs', label: '文档', count: 12 },
+      { value: 'api', label: '接口', count: 0 },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# HitGroup
+
+展示同一站点的搜索命中时使用；页面内合并用 MergedHit，不用于获取或排序结果。
+
+## Import
+
+```tsx
+import { HitGroup, MergedHit, SearchHit, UiLink, UiProvider } from '@sitehub/ui';
+import { UiLink } from '../../provider/UiLink';
+import { MergedHit } from '../MergedHit/MergedHit';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| actions | ReactNode | false |  | 调用方提供的分组操作。 |
+| children | ReactNode | true |  | 直接输出 li 的 SearchHit 或 MergedHit。 |
+| code | string | false |  | 站点标识。 |
+| count | number | true |  | 分组内的总命中数。 |
+| headingLevel | 2 \| 3 \| 4 \| 5 \| 6 | false | 2 | 标题层级，按所在页面的大纲设置。 |
+| title | string | true |  | 站点分组标题。 |
+| titleHref | string | false |  | 标题的站内目标地址。 |
+
+## Stories
+
+- [By Page Collapsed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-hitgroup--by-page-collapsed)
+
+```tsx
+const ByPageCollapsed = () => <HitGroup
+    title="Lifeops 开发文档"
+    titleHref="/sites/lifeops-dev"
+    code="lifeops-dev"
+    count={3}><MergedHit primaryHit={page}>{headings}</MergedHit></HitGroup>;
+```
+
+- [By Page Expanded](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-hitgroup--by-page-expanded)
+
+```tsx
+const ByPageExpanded = () => <HitGroup
+    title="Lifeops 开发文档"
+    titleHref="/sites/lifeops-dev"
+    code="lifeops-dev"
+    count={3}>(<MergedHit primaryHit={page} defaultOpen>
+      {headings}
+    </MergedHit>)</HitGroup>;
+```
+
+- [By Site](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-hitgroup--by-site)
+
+```tsx
+const BySite = () => <HitGroup
+    title="Lifeops 开发文档"
+    titleHref="/sites/lifeops-dev"
+    code="lifeops-dev"
+    count={3}
+    actions={<UiLink href="/sites/lifeops-dev">查看站点</UiLink>}>{[page, ...headings]}</HitGroup>;
+```
+
+- [Controlled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-hitgroup--controlled)
+
+```tsx
+const Controlled = () => <ControlledGroup />;
+```
+
+- [Site And Page With Content Policy](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-hitgroup--site-and-page-with-content-policy)
+
+```tsx
+const SiteAndPageWithContentPolicy = () => <HitGroup
+    title="Lifeops 开发文档"
+    titleHref="/sites/lifeops-dev"
+    code="lifeops-dev"
+    count={3}
+    headingLevel={3}>(<MergedHit primaryHit={page} defaultOpen>
+      {headings}
+    </MergedHit>)</HitGroup>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# KbdHint
+
+搜索结果附近提示可用键盘操作时使用；不用于可点击控件（改用 Button）。
+
+## Import
+
+```tsx
+import { KbdHint } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| items | { /\*\* Key names, also identifying the hint group. \*/ keys: string\[\] /\*\* Description, including conjunctions or alternate chords. \*/ label: ReactNode }\[\] | true |  | 每组按键及说明。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-kbdhint--default)
+
+```tsx
+const Default = () => <KbdHint
+    items={[
+      { keys: ['↓', '↑'], label: '移动焦点' },
+      { keys: ['Esc'], label: '返回搜索框' },
+      {
+        keys: ['/'],
+        label: (
+          <>
+            或<kbd>Ctrl</kbd>
+            <kbd>K</kbd> 随时搜索
+          </>
+        ),
+      },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# MergedHit
+
+展示同一页面的主命中和额外标题命中时使用；站点标题与分组使用 HitGroup，不用于获取结果。
+
+## Import
+
+```tsx
+import { HitGroup, MergedHit, SearchHit } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ReactNode | false |  | 该页面的额外 SearchHit；直接输出 li。 |
+| collapsible | boolean | false | true | 是否允许折叠额外命中，默认开启。 |
+| defaultOpen | boolean \| undefined | false | false | 初始展开状态。 |
+| moreCount | number | false |  | 按钮展示的额外命中数，默认取 children 数量。 |
+| onOpenChange | ((open: boolean) =&gt; void) \| undefined | false |  | 展开状态变更通知。 |
+| open | boolean \| undefined | false |  | 受控展开状态。 |
+| primaryHit | ReactElement&lt;SearchHitProps&gt; | true |  | 页面合并时始终可见的主 SearchHit。 |
+
+## Stories
+
+- [Collapsed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--collapsed)
+
+```tsx
+const Collapsed = () => <ol className="hits">
+    <MergedHit primaryHit={hit('主题指南', '/docs/theme')}>{hit('颜色变量', '/docs/theme#color', 'heading')}</MergedHit>
+</ol>;
+```
+
+- [Controlled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--controlled)
+
+```tsx
+const Controlled = () => (
+  <ol className="hits">
+    <ControlledHit />
+  </ol>
+);
+```
+
+- [Expanded](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--expanded)
+
+```tsx
+const Expanded = () => <ol className="hits">
+    <MergedHit primaryHit={hit('主题指南', '/docs/theme')} defaultOpen>{hit('颜色变量', '/docs/theme#color', 'heading')}</MergedHit>
+</ol>;
+```
+
+- [Non Collapsible](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--non-collapsible)
+
+```tsx
+const NonCollapsible = () => <ol className="hits">
+    <MergedHit primaryHit={hit('主题指南', '/docs/theme')} collapsible={false}>{hit('颜色变量', '/docs/theme#color', 'heading')}</MergedHit>
+</ol>;
+```
+
+- [Two Pages In One Site](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--two-pages-in-one-site)
+
+```tsx
+const TwoPagesInOneSite = () => (
+  <HitGroup title="开发文档" count={4}>
+    <MergedHit primaryHit={primaryHit}>{children}</MergedHit>
+    <MergedHit primaryHit={hit('安装指南', '/docs/install')}>
+      {hit('安装步骤', '/docs/install#steps', 'heading')}
+    </MergedHit>
+  </HitGroup>
+);
+```
+
+- [Zero Additional Hits](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-mergedhit--zero-additional-hits)
+
+```tsx
+const ZeroAdditionalHits = () => <ol className="hits">
+    <MergedHit primaryHit={hit('主题指南', '/docs/theme')}>{null}</MergedHit>
+</ol>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# QueryInput
+
+需要带语法标签和本地命令补全的大搜索框时使用；不用于紧凑纯文本查询（改用 SearchBox）。 不管理 URL、持久化、网络或服务端验证。
+
+## Import
+
+```tsx
+import { QueryInput } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| commands | readonly SlashCommand\[\] \| undefined | false | \[ { id: 'tag', ...commandMessages.tag, aliases: \['xm', 'tag'\], kind: 'pick', field: 'tag', icon: 'hash', }, { id: 'site', ...commandMessages.site, aliases: \['zd', 'site'\], kind: 'pick', field: 'site', icon: 'window', }, { id: 'type', ...commandMessages.type, aliases: \['lx', 'type'\], kind: 'pick', field: 'type', icon: 'book', options: () =&gt; \['starlight', 'storybook', 'openapi', 'html'\].map((value) =&gt; ({ value, label: value, })), }, { id: 'kind', ...commandMessages.kind, aliases: \['zl', 'kind'\], kind: 'pick', field: 'kind', icon: 'grid', options: () =&gt; \['page', 'heading', 'component', 'operation'\].map((value) =&gt; ({ value, label: messages.kinds\[value as keyof typeof messages.kinds\], })), }, { id: 'phrase', ...commandMessages.phrase, aliases: \['dy', 'phrase'\], kind: 'insert', insert: '""', icon: 'doc', }, { id: 'exclude', ...commandMessages.exclude, aliases: \['pc', 'exclude'\], kind: 'insert', insert: '-', icon: 'filter', }, { id: 'title', ...commandMessages.title, aliases: \['bt', 'title'\], kind: 'insert', insert: 'in:title ', icon: 'search', }, { id: 'group', ...commandMessages.group, aliases: \['hb', 'group'\], kind: 'action', icon: 'grid', }, \] | 斜杠菜单提供的命令。 |
+| defaultValue | QueryState \| undefined | false | { text: '', filters: \[\] } | 非受控初始正文与筛选标签。 |
+| docsHref | string \| undefined | false |  | 标准语法帮助的文档地址。 |
+| help | ReactNode | false |  | 输入操作区内的自定义帮助控件。 |
+| hiddenLabel | boolean \| undefined | false | true | 是否渲染视觉隐藏的内部标签。 |
+| hideFields | readonly ('tag' \| 'site')\[\] \| undefined | false | \[\] | 在其他范围视图显示的字段；状态仍保留。 |
+| id | string | true |  | 输入框 ID；其余原生属性及 ref 传给根元素。 |
+| inputRef | Ref&lt;HTMLInputElement&gt; \| undefined | false |  | 输入元素 ref，与根元素 ref 分离。 |
+| label | string \| undefined | false | messages.queryInput.label | 输入框的无障碍名称。 |
+| name | string \| undefined | false | 'q' | 原生输入框名称。 |
+| onCommand | ((id: string) =&gt; void) \| undefined | false |  | 交给调用方执行的命令，如分组。 |
+| onKeyDown | KeyboardEventHandler&lt;HTMLInputElement&gt; \| undefined | false |  | 在组件处理之前调用的键盘回调。 |
+| onValueChange | ((value: QueryState) =&gt; void) \| undefined | false |  | 报告正文与筛选变化，不操作路由。 |
+| placeholder | string \| undefined | false |  | 输入占位提示。 |
+| shortcutHint | string \| null \| undefined | false | '/' | 快捷键提示；null 隐藏提示。 |
+| showFilterButton | boolean \| undefined | false | false | 是否显示窄屏触摸命令入口。 |
+| size | 'lg' \| undefined | false | 'lg' | 仅支持带语法的大尺寸输入框。 |
+| suggestions | readonly QuerySuggestions\[\] \| undefined | false | \[\] | 字段补全与选择命令使用的候选值。 |
+| value | QueryState \| undefined | false |  | 受控正文与筛选标签。 |
+
+## Stories
+
+- [Accept Suggestion](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--accept-suggestion)
+
+```tsx
+const AcceptSuggestion = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Backspace Removes](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--backspace-removes)
+
+```tsx
+const BackspaceRemoves = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]}
+    defaultValue={{
+      text: '',
+      filters: [
+        { field: 'tag', value: 'hidden' },
+        { field: 'kind', value: 'component' },
+      ],
+    }}
+    hideFields={['tag']} />;
+```
+
+- [Empty](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--empty)
+
+```tsx
+const Empty = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Narrow](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--narrow)
+
+```tsx
+const Narrow = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]}
+    showFilterButton
+    defaultValue={{
+      text: '',
+      filters: [{ field: 'type', value: 'storybook' }],
+    }} />;
+```
+
+- [Suggesting](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--suggesting)
+
+```tsx
+const Suggesting = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [With Docs](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--with-docs)
+
+```tsx
+const WithDocs = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]}
+    docsHref="https://docs.example.com/search-syntax" />;
+```
+
+- [With Filters](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-queryinput--with-filters)
+
+```tsx
+const WithFilters = () => <QueryInput
+    id="query"
+    label="搜索文档"
+    placeholder="搜索文档"
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]}
+    defaultValue={{
+      text: 'Button',
+      filters: [
+        { field: 'tag', value: 'sitehub' },
+        { field: 'type', value: 'storybook' },
+        { field: 'kind', value: 'component' },
+      ],
+    }}
+    hideFields={['tag']} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# ScopeBar
+
+在展示共享项目、站点范围及命名方案时使用；不用于查询或持久化（改由调用方管理）。
+
+## Import
+
+```tsx
+import { ScopeBar } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultPlans | ScopePlan\[\] \| undefined | false | \[\] | 非受控初始方案。 |
+| defaultScopes | Scope\[\] \| undefined | false | \[\] | 非受控初始范围。 |
+| onClear | (() =&gt; void) \| undefined | false |  | 显式清空范围的通知。 |
+| onPlansChange | ((plans: ScopePlan\[\]) =&gt; void) \| undefined | false |  | 方案保存、覆盖及删除通知。 |
+| onScopesChange | ((scopes: Scope\[\]) =&gt; void) \| undefined | false |  | 范围变化通知，包括应用方案。 |
+| options | { tags: readonly QueryOption\[\]; sites: readonly QueryOption\[\] } | true |  | 可选项目与站点。 |
+| plans | ScopePlan\[\] \| undefined | false |  | 受控方案；持久化由调用方处理。 |
+| scopes | Scope\[\] \| undefined | false |  | 受控范围。 |
+| summary | ReactNode \| undefined | false |  | 调用方计算的范围说明。 |
+
+## Stories
+
+- [All Sites](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--all-sites)
+
+```tsx
+const AllSites = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }} />;
+```
+
+- [Duplicate Scopes](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--duplicate-scopes)
+
+```tsx
+const DuplicateScopes = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[project, project, site]} />;
+```
+
+- [Manage Panel](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--manage-panel)
+
+```tsx
+const ManagePanel = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[project, site]}
+    defaultPlans={[
+      { name: '常用项目', scope: [project] },
+      { name: '指定站点', scope: [site] },
+      { name: '混合范围', scope: [project, site] },
+      {
+        name: '备用项目',
+        scope: [{ field: 'tag', value: 'sitehub', label: 'sitehub' }],
+      },
+    ]} />;
+```
+
+- [Mixed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--mixed)
+
+```tsx
+const Mixed = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[project, site]} />;
+```
+
+- [One Project](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--one-project)
+
+```tsx
+const OneProject = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[project]}
+    summary="在 lifeops 项目里搜索" />;
+```
+
+- [Safari Composition](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--safari-composition)
+
+```tsx
+const SafariComposition = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[project]} />;
+```
+
+- [Save Replace Delete](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--save-replace-delete)
+
+```tsx
+const SaveReplaceDelete = () => <ManagedForm
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }} />;
+```
+
+- [Switch Plans](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--switch-plans)
+
+```tsx
+const SwitchPlans = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[{
+        field: 'site',
+        value: 'lifeops',
+        label: '另一个显示名称'
+    }, project]}
+    defaultPlans={[
+      { name: '常用项目', scope: [project] },
+      { name: '指定站点', scope: [site] },
+      { name: '混合范围', scope: [project, site] },
+      {
+        name: '备用项目',
+        scope: [{ field: 'tag', value: 'sitehub', label: 'sitehub' }],
+      },
+    ]} />;
+```
+
+- [With Plans](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-scopebar--with-plans)
+
+```tsx
+const WithPlans = () => <ScopeBar
+    options={{
+      tags: [
+        { value: 'lifeops', label: 'lifeops' },
+        { value: 'sitehub', label: 'sitehub' },
+      ],
+      sites: [{ value: 'lifeops', label: 'lifeops 文档' }],
+    }}
+    defaultScopes={[{
+        field: 'site',
+        value: 'lifeops',
+        label: '另一个显示名称'
+    }, project]}
+    defaultPlans={[
+      { name: '常用项目', scope: [project] },
+      { name: '指定站点', scope: [site] },
+      { name: '混合范围', scope: [project, site] },
+      {
+        name: '备用项目',
+        scope: [{ field: 'tag', value: 'sitehub', label: 'sitehub' }],
+      },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SearchBox
+
+在搜索表单内输入普通查询时使用；不用于管理语法标签或建议（改用专门的查询输入组件）。
+
+## Import
+
+```tsx
+import { SearchBox } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultValue | string \| undefined | false | '' | Initial query. |
+| hiddenLabel | boolean \| undefined | false | true | Render a visually hidden internal label. |
+| id | string | true |  | Input identifier. |
+| inputRef | Ref&lt;HTMLInputElement&gt; \| undefined | false |  | Input element ref. |
+| label | string | true |  | Accessible input label. |
+| name | string \| undefined | false | 'q' | Form field name. |
+| onKeyDown | KeyboardEventHandler&lt;HTMLInputElement&gt; \| undefined | false |  | Keyboard handler for the input. |
+| onValueChange | ((value: string) =&gt; void) \| undefined | false |  | Query change notification. |
+| placeholder | string \| undefined | false |  | Input placeholder. |
+| shortcutHint | string \| null \| undefined | false | '/' | Shortcut cue; null hides it. |
+| size | 'sm' \| 'lg' | true |  | Control size. |
+| value | string \| undefined | false |  | Controlled query. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchbox--default)
+
+```tsx
+const Default = () => <SearchBox id="search" size="lg" label="搜索文档" placeholder="搜索文档" />;
+```
+
+- [No Shortcut](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchbox--no-shortcut)
+
+```tsx
+const NoShortcut = () => <SearchBox id="search" size="lg" label="搜索文档" placeholder="搜索文档" shortcutHint={null} />;
+```
+
+- [Small](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchbox--small)
+
+```tsx
+const Small = () => <SearchBox id="search" size="sm" label="搜索文档" placeholder="搜索文档" />;
+```
+
+- [Typing](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchbox--typing)
+
+```tsx
+const Typing = () => <SearchBox id="search" size="lg" label="搜索文档" placeholder="搜索文档" />;
+```
+
+- [Visible Label](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchbox--visible-label)
+
+```tsx
+const VisibleLabel = args => <>
+    <label htmlFor="search">{args.label}</label>
+    <SearchBox id="search" size="lg" label="搜索文档" placeholder="搜索文档" hiddenLabel={false} />
+</>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SearchForm
+
+页面或顶栏需要提交搜索文本时使用；不用于管理搜索状态或结果（由页面负责）。
+
+## Import
+
+```tsx
+import { SearchForm } from '@sitehub/ui';
+import { fn } from 'storybook/test';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| before | ReactNode | false |  | 可选的外部标签等输入前内容。 |
+| children | ReactNode | false |  | 可选提交控件或其他内容。 |
+| input | SearchBoxProps | true |  | 搜索输入框属性。 |
+| onSubmit | (value: string) =&gt; void | true |  | 提交时的查询文本。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchform--default)
+
+```tsx
+const Default = () => <SearchForm
+    input={{ id: 'story-search', label: '搜索', size: 'lg', defaultValue: '' }}
+    onSubmit={fn()} />;
+```
+
+- [Submit](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchform--submit)
+
+```tsx
+const Submit = () => <SearchForm
+    input={{ id: 'story-search', label: '搜索', size: 'lg', defaultValue: '' }}
+    onSubmit={fn()} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SearchHit
+
+展示聚合搜索中的单条命中时使用；不用于分组或管理搜索状态（由页面负责）。
+
+## Import
+
+```tsx
+import { SearchHit } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ComponentPropsWithRef&lt;'li'&gt;\['children'\] | false |  | 页面合并的展开按钮与嵌套命中列表，位于当前 li 的正文内。 |
+| crumbs | string\[\] | true |  | 已由应用去重的导航层级。 |
+| href | string | true |  | 原始页面地址。 |
+| kind | string | true |  | 命中类型。 |
+| kindLabel | string | true |  | 类型显示文案。 |
+| markdownHref | string | true |  | Markdown 地址。 |
+| operation | { /\*\* HTTP 方法。 \*/ method: string /\*\* 作为命中标题展示的操作路径。 \*/ path: string } | false |  | API 操作方法和路径。 |
+| siteLabel | string | false |  | 混合列表中首个面包屑站点的标记。 |
+| snippet | string | true |  | 仅支持安全 mark 的原始片段。 |
+| title | string | true |  | 命中标题。 |
+
+## Stories
+
+- [Component](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchhit--component)
+
+```tsx
+const Component = () => <SearchHit
+    kind="component"
+    title="发布指南"
+    href="https://docs.example.internal/guide"
+    markdownHref="https://docs.example.internal/guide.md"
+    snippet="使用 <mark>sitehub</mark> 发布站点"
+    crumbs={['文档', '指南']}
+    kindLabel="组件" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchhit--default)
+
+```tsx
+const Default = () => <SearchHit
+    kind="page"
+    title="发布指南"
+    href="https://docs.example.internal/guide"
+    markdownHref="https://docs.example.internal/guide.md"
+    snippet="使用 <mark>sitehub</mark> 发布站点"
+    crumbs={['文档', '指南']}
+    kindLabel="页面" />;
+```
+
+- [Heading](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchhit--heading)
+
+```tsx
+const Heading = () => <SearchHit
+    kind="heading"
+    title="发布指南"
+    href="https://docs.example.internal/guide"
+    markdownHref="https://docs.example.internal/guide.md"
+    snippet="使用 <mark>sitehub</mark> 发布站点"
+    crumbs={['文档', '指南']}
+    kindLabel="标题" />;
+```
+
+- [Operation](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchhit--operation)
+
+```tsx
+const Operation = () => <SearchHit
+    kind="operation"
+    title="GET /api/v1/sites"
+    href="https://docs.example.internal/guide"
+    markdownHref="https://docs.example.internal/guide.md"
+    snippet="使用 <mark>sitehub</mark> 发布站点"
+    crumbs={['文档', '指南']}
+    kindLabel="接口"
+    operation={{ method: 'GET', path: '/api/v1/sites' }} />;
+```
+
+- [Without Breadcrumbs](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchhit--without-breadcrumbs)
+
+```tsx
+const WithoutBreadcrumbs = () => <SearchHit
+    kind="page"
+    title="发布指南"
+    href="https://docs.example.internal/guide"
+    markdownHref="https://docs.example.internal/guide.md"
+    snippet=""
+    crumbs={[]}
+    kindLabel="页面" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SearchOptions
+
+调整搜索结果匹配策略和页面合并方式时使用；不用于查询输入或响应式抽屉（改用 QueryInput 与页面布局）。
+
+## Import
+
+```tsx
+import { SearchOptions } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultGroup | 'none' \| 'page' \| undefined | false | 'none' | 初始页面合并方式，默认为 none。 |
+| defaultMatch | 'last' \| 'all' \| 'frequency' \| undefined | false | 'last' | 初始匹配策略，默认为 last。 |
+| defaultMode | 'keyword' \| 'hybrid' \| undefined | false | 'keyword' | 初始搜索模式，默认为 keyword。 |
+| group | 'none' \| 'page' \| undefined | false |  | 受控页面合并方式。 |
+| match | 'last' \| 'all' \| 'frequency' \| undefined | false |  | 受控匹配策略，frequency 保留类型但不提供选项。 |
+| mode | 'keyword' \| 'hybrid' \| undefined | false |  | 受控搜索模式。 |
+| onGroupChange | ((group: 'none' \| 'page') =&gt; void) \| undefined | false |  | 页面合并方式变化通知。 |
+| onMatchChange | ((match: 'last' \| 'all' \| 'frequency') =&gt; void) \| undefined | false |  | 匹配策略变化通知。 |
+| onModeChange | ((mode: 'keyword' \| 'hybrid') =&gt; void) \| undefined | false |  | 搜索模式变化通知。 |
+| showMode | boolean | false | false | 仅在应用支持时展示模式选择。 |
+
+## Stories
+
+- [All Words](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--all-words)
+
+```tsx
+const AllWords = () => <SearchOptions defaultMatch="all" />;
+```
+
+- [Controlled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--controlled)
+
+```tsx
+const Controlled = () => <ControlledOptions />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--default)
+
+```tsx
+const Default = () => <SearchOptions />;
+```
+
+- [Frequency](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--frequency)
+
+```tsx
+const Frequency = () => <SearchOptions defaultMatch="frequency" />;
+```
+
+- [Grouped](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--grouped)
+
+```tsx
+const Grouped = () => <SearchOptions defaultGroup="page" />;
+```
+
+- [Hybrid](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--hybrid)
+
+```tsx
+const Hybrid = () => <SearchOptions showMode defaultMode="hybrid" />;
+```
+
+- [Keyword](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-searchoptions--keyword)
+
+```tsx
+const Keyword = () => <SearchOptions showMode />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SlashMenu
+
+在输入框下展示两级查询命令时使用；不用于全局操作面板（改用对话框）。
+
+## Import
+
+```tsx
+import { QueryInput, SlashMenu } from '@sitehub/ui';
+import { defaultSlashCommands } from './SlashMenu';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| activeIndex | number \| undefined | false |  | 输入宿主持有的高亮索引。 |
+| command | SlashCommand \| null \| undefined | false |  | 二级菜单命令；null 展示一级命令。 |
+| commands | readonly SlashCommand\[\] \| undefined | false | \[ { id: 'tag', ...commandMessages.tag, aliases: \['xm', 'tag'\], kind: 'pick', field: 'tag', icon: 'hash', }, { id: 'site', ...commandMessages.site, aliases: \['zd', 'site'\], kind: 'pick', field: 'site', icon: 'window', }, { id: 'type', ...commandMessages.type, aliases: \['lx', 'type'\], kind: 'pick', field: 'type', icon: 'book', options: () =&gt; \['starlight', 'storybook', 'openapi', 'html'\].map((value) =&gt; ({ value, label: value, })), }, { id: 'kind', ...commandMessages.kind, aliases: \['zl', 'kind'\], kind: 'pick', field: 'kind', icon: 'grid', options: () =&gt; \['page', 'heading', 'component', 'operation'\].map((value) =&gt; ({ value, label: messages.kinds\[value as keyof typeof messages.kinds\], })), }, { id: 'phrase', ...commandMessages.phrase, aliases: \['dy', 'phrase'\], kind: 'insert', insert: '""', icon: 'doc', }, { id: 'exclude', ...commandMessages.exclude, aliases: \['pc', 'exclude'\], kind: 'insert', insert: '-', icon: 'filter', }, { id: 'title', ...commandMessages.title, aliases: \['bt', 'title'\], kind: 'insert', insert: 'in:title ', icon: 'search', }, { id: 'group', ...commandMessages.group, aliases: \['hb', 'group'\], kind: 'action', icon: 'grid', }, \] | 命令定义。 |
+| id | string | true |  | 与宿主组合框关联的列表标识。 |
+| onActiveIndexChange | ((index: number) =&gt; void) \| undefined | false |  | 指针切换高亮项的通知。 |
+| onBack | (() =&gt; void) \| undefined | false |  | 返回一级命令。 |
+| onSelectCommand | (command: SlashCommand) =&gt; void | true |  | 选择一级命令。 |
+| onSelectOption | (option: QueryOption) =&gt; void | true |  | 选择二级候选。 |
+| options | readonly QueryOption\[\] \| undefined | false | \[\] | 宿主提供的二级候选。 |
+| query | string \| undefined | false | '' | 不含触发符的命令前缀。 |
+
+## Stories
+
+- [Configured](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--configured)
+
+```tsx
+const Configured = () => <div style={{ position: 'relative', minHeight: 400 }}>
+    <SlashMenu
+        id="slash-options"
+        onSelectCommand={() => {}}
+        onSelectOption={() => {}}
+        query="xm" />
+</div>;
+```
+
+- [Custom Command](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--custom-command)
+
+```tsx
+const CustomCommand = () => <div style={{ position: 'relative', minHeight: 400 }}>
+    <SlashMenu
+        id="slash-options"
+        onSelectCommand={() => {}}
+        onSelectOption={() => {}}
+        commands={[
+          {
+            id: 'custom',
+            label: '/自定义',
+            aliases: ['custom'],
+            description: '自定义说明',
+            kind: 'insert',
+            insert: 'tag:',
+            icon: 'hash',
+            hint: 'tag:',
+          },
+        ]} />
+</div>;
+```
+
+- [Empty Second Level](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--empty-second-level)
+
+```tsx
+const EmptySecondLevel = () => <div style={{ position: 'relative', minHeight: 400 }}>
+    <SlashMenu
+        id="slash-options"
+        onSelectCommand={() => {}}
+        onSelectOption={() => {}}
+        command={defaultSlashCommands[0]}
+        options={[]} />
+</div>;
+```
+
+- [Filtered](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--filtered)
+
+```tsx
+const Filtered = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [No Match Closes](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--no-match-closes)
+
+```tsx
+const NoMatchCloses = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Root](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--root)
+
+```tsx
+const Root = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Second Level](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--second-level)
+
+```tsx
+const SecondLevel = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Select And Back](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--select-and-back)
+
+```tsx
+const SelectAndBack = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+- [Touch](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-slashmenu--touch)
+
+```tsx
+const Touch = args => <QueryInput
+    id="slash-options"
+    label="搜索文档"
+    commands={args.commands}
+    showFilterButton
+    suggestions={[
+      {
+        field: 'tag',
+        values: [
+          { value: 'lifeops', label: 'lifeops' },
+          { value: 'sitehub', label: 'sitehub' },
+        ],
+      },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SyntaxHelpCard
+
+在查询框旁展示精简语法参考时使用；不用于模态弹窗或命令选择（选择命令改用 SlashMenu）。
+
+## Import
+
+```tsx
+import { SyntaxHelpCard } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| defaultOpen | boolean \| undefined | false | false | 非受控的初始展开状态。 |
+| docsHref | string \| undefined | false |  | 应用提供的搜索指南地址；省略时不显示指南链接（例如部署里没有登记指南站点）。 |
+| label | string \| undefined | false | messages.syntaxHelp.label | 触发按钮的可访问名称。 |
+| onOpenChange | ((open: boolean) =&gt; void) \| undefined | false |  | 展开状态变化通知。 |
+| open | boolean \| undefined | false |  | 受控展开状态。 |
+| rows | readonly SyntaxHelpRow\[\] \| undefined | false | messages.syntaxHelp.rows | 语法表，默认展示支持的八种查询形式。 |
+
+## Stories
+
+- [Closed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-syntaxhelpcard--closed)
+
+```tsx
+const Closed = () => <SyntaxHelpCard docsHref="/guide/search" />;
+```
+
+- [Open](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-syntaxhelpcard--open)
+
+```tsx
+const Open = () => <SyntaxHelpCard docsHref="/guide/search" defaultOpen />;
+```
+
+- [Without Docs](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%90%9C%E7%B4%A2-syntaxhelpcard--without-docs)
+
+部署里没有登记搜索指南站点时省略 docsHref：语法表照常显示，不渲染指南链接。
+
+```tsx
+const WithoutDocs = () => <SyntaxHelpCard docsHref={undefined} defaultOpen />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# CodeSnippet
+
+展示带标题的多行代码并按需复制时使用；不用于单行地址（改用 CopyField）。
+
+## Import
+
+```tsx
+import { CodeSnippet } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| code | string | true |  | Source text to display and copy. |
+| copyLabel | string | false | messages.copy.code | Accessible copy action name. |
+| copyable | boolean | false | true | Shows the copy action by default. |
+| loadingLabel | string | false |  | Loading text shown inside the code block; suppresses copying while provided. |
+| title | ReactNode | true |  | Heading text or source filename. |
+| wrap | boolean | false | false | Wrap long lines instead of scrolling. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-codesnippet--default)
+
+```tsx
+const Default = () => <CodeSnippet title="配置示例" code="sitehub serve --config sitehub.yaml" />;
+```
+
+- [Loading](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-codesnippet--loading)
+
+```tsx
+const Loading = () => <CodeSnippet
+    title="配置示例"
+    code="sitehub serve --config sitehub.yaml"
+    loadingLabel="正在读取…" />;
+```
+
+- [Not Copyable](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-codesnippet--not-copyable)
+
+```tsx
+const NotCopyable = () => <CodeSnippet title="配置示例" code="sitehub serve --config sitehub.yaml" copyable={false} />;
+```
+
+- [Wrapped](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-codesnippet--wrapped)
+
+```tsx
+const Wrapped = () => <CodeSnippet title="配置示例" code={'long-address '.repeat(20)} wrap />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# CopyField
+
+展示可换行的地址或命令并提供复制时使用；不用于多行源码（改用 CodeSnippet）。
+
+## Import
+
+```tsx
+import { CopyField } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| display | string \| undefined | false | value | Display text; defaults to the full value. |
+| label | string | true |  | Accessible copy action name. |
+| value | string | true |  | Full clipboard payload. |
+| variant | 'default' \| 'compact' \| undefined | false | 'default' | Compact sidebar treatment. |
+
+## Stories
+
+- [Compact](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copyfield--compact)
+
+```tsx
+const Compact = () => <CopyField
+    value="https://docs.example.com/api/mcp"
+    label="复制 MCP 地址"
+    variant="compact" />;
+```
+
+- [Copied](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copyfield--copied)
+
+```tsx
+const Copied = () => <CopyField value="https://docs.example.com/api/mcp" label="复制 MCP 地址" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copyfield--default)
+
+```tsx
+const Default = () => <CopyField value="https://docs.example.com/api/mcp" label="复制 MCP 地址" />;
+```
+
+- [Display](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copyfield--display)
+
+```tsx
+const Display = () => <CopyField
+    value="https://docs.example.com/api/mcp"
+    label="复制 MCP 地址"
+    display="docs.example.com/api/mcp" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# CopyList
+
+同一区块有多个只读复制值时使用；不用于单个值（改用 CopyField）。
+
+## Import
+
+```tsx
+import { CopyList } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| items | { /\*\* Accessible copy action name. \*/ label: string /\*\* Full clipboard payload and stable item identifier. \*/ value: string /\*\* Shortened visible value; defaults to the payload. \*/ display?: string /\*\* Supporting description in list layout. \*/ description?: ReactNode }\[\] | true |  | 可复制项及可选的可见说明。 |
+| variant | 'default' \| 'compact' | false |  | 复制控件密度。 |
+
+## Stories
+
+- [Compact](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copylist--compact)
+
+```tsx
+const Compact = () => <CopyList
+    items={[
+      { label: '复制文档地址', value: 'https://docs.example.internal' },
+      {
+        label: '复制清单地址',
+        value: 'https://docs.example.internal/llms.txt',
+      },
+    ]}
+    variant="compact" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copylist--default)
+
+```tsx
+const Default = () => <CopyList
+    items={[
+      { label: '复制文档地址', value: 'https://docs.example.internal' },
+      {
+        label: '复制清单地址',
+        value: 'https://docs.example.internal/llms.txt',
+      },
+    ]} />;
+```
+
+- [Sidebar](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copylist--sidebar)
+
+```tsx
+const Sidebar = () => <CopyList
+    items={[
+      { label: '复制文档地址', value: 'https://docs.example.internal' },
+      {
+        label: '复制清单地址',
+        value: 'https://docs.example.internal/llms.txt',
+      },
+    ]}
+    as="div"
+    variant="compact" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# DataTable
+
+展示有列标题的二维数据时使用；不用于键值事实（改用 Facts）。
+
+## Import
+
+```tsx
+import { DataTable } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| caption | string | false |  | 可访问表格标题。 |
+| stack | boolean | false | false | 窄屏堆叠显示。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-datatable--default)
+
+```tsx
+const Default = () => <DataTable caption="分区">(<>
+      <thead>
+        <tr>
+          <th scope="col">名称</th>
+          <th scope="col">类型</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>指南</td>
+          <td>starlight</td>
+        </tr>
+      </tbody>
+    </>)</DataTable>;
+```
+
+- [Stack](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-datatable--stack)
+
+```tsx
+const Stack = () => <DataTable caption="分区" stack>(<>
+      <thead>
+        <tr>
+          <th scope="col">名称</th>
+          <th scope="col">类型</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>指南</td>
+          <td>starlight</td>
+        </tr>
+      </tbody>
+    </>)</DataTable>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# Facts
+
+详情页展示名称与值的只读事实时使用；不用于二维数据（改用 DataTable）。
+
+## Import
+
+```tsx
+import { Facts } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| items | { /\*\* Visible fact name. \*/ term: string /\*\* Value, including links or other inline content. \*/ detail: ReactNode }\[\] | true |  | 事实的名称和展示值。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-facts--default)
+
+```tsx
+const Default = () => <Facts
+    items={[
+      { term: '当前版本', detail: <code>abc12345</code> },
+      { term: '文件', detail: '32' },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# IndexStatus
+
+展示索引进度与形状标记时使用；不用于请求失败（改用 QueryError）。
+
+## Import
+
+```tsx
+import { IndexStatus } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| status | 'indexed' \| 'indexing' \| 'failed' | true |  | Current indexing state. |
+| suffix | string \| undefined | false |  | Optional trailing explanation. |
+| variant | 'badge' \| 'inline' | false | 'badge' | Text-only inline status preserves the surrounding sentence's appearance. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-indexstatus--default)
+
+```tsx
+const Default = () => <IndexStatus status="indexed" />;
+```
+
+- [Failed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-indexstatus--failed)
+
+```tsx
+const Failed = () => <IndexStatus status="failed" />;
+```
+
+- [Indexing](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-indexstatus--indexing)
+
+```tsx
+const Indexing = () => <IndexStatus status="indexing" />;
+```
+
+- [Inline](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-indexstatus--inline)
+
+```tsx
+const Inline = () => <IndexStatus status="failed" variant="inline" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# KindIcon
+
+为命中类型补充装饰图标时使用；不用于独立表达类型（改用相邻文字标签）。
+
+## Import
+
+```tsx
+import { KindIcon } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| kind | string | true |  | Content category; unknown values use a generic glyph. |
+
+## Stories
+
+- [Component](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-kindicon--component)
+
+```tsx
+const Component = () => <KindIcon kind="component" />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-kindicon--default)
+
+```tsx
+const Default = () => <KindIcon kind="page" />;
+```
+
+- [Heading](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-kindicon--heading)
+
+```tsx
+const Heading = () => <KindIcon kind="heading" />;
+```
+
+- [Operation](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-kindicon--operation)
+
+```tsx
+const Operation = () => <KindIcon kind="operation" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# MethodBadge
+
+区分 HTTP 操作方法时使用；不用于普通分类（改用 TagList）。
+
+## Import
+
+```tsx
+import { MethodBadge } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| method | string | true |  | HTTP method, normalized to uppercase. |
+| variant | 'badge' \| 'inline' \| undefined | false | 'badge' | Standalone badge or inline result-title treatment. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-methodbadge--default)
+
+```tsx
+const Default = () => <MethodBadge method="GET" />;
+```
+
+- [Delete](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-methodbadge--delete)
+
+```tsx
+const Delete = () => <MethodBadge method="DELETE" />;
+```
+
+- [Inline](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-methodbadge--inline)
+
+```tsx
+const Inline = () => <MethodBadge method="GET" variant="inline" />;
+```
+
+- [Write](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-methodbadge--write)
+
+```tsx
+const Write = () => <MethodBadge method="POST" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# RelativeTime
+
+展示相对时间并悬停查看绝对时间时使用；不用于编辑日期（改用日期输入框）。
+
+## Import
+
+```tsx
+import { RelativeTime } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| iso | string | true |  | ISO timestamp to format. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-relativetime--default)
+
+```tsx
+const Default = () => <RelativeTime iso={new Date(Date.now() - 3600000).toISOString()} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# ReleaseTimeline
+
+展示连续发布记录时使用；不用于当前版本事实（改用 Facts）。
+
+## Import
+
+```tsx
+import { ReleaseTimeline } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| framed | boolean | false | false | 使用详情面板外框。 |
+| items | ReleaseTimelineItem\[\] | true |  | 按时间顺序排列的版本。 |
+| showSite | boolean | false | false | 使用侧栏动态样式。 |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-releasetimeline--default)
+
+```tsx
+const Default = () => <ReleaseTimeline
+    items={[
+      {
+        id: 'release-12345678',
+        revision: 'abc12345',
+        dirty: false,
+        createdAt: '2026-10-17T08:00:00Z',
+        indexState: 'indexed',
+        message: '更新文档',
+        current: true,
+      },
+    ]} />;
+```
+
+- [Failed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-releasetimeline--failed)
+
+```tsx
+const Failed = () => <ReleaseTimeline
+    items={[
+      {
+        id: 'release-12345678',
+        dirty: true,
+        createdAt: '2026-10-17T08:00:00Z',
+        indexState: 'failed',
+        failedNote: '索引处理失败',
+        pruned: true,
+      },
+    ]}
+    framed />;
+```
+
+- [Feed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-releasetimeline--feed)
+
+```tsx
+const Feed = () => <ReleaseTimeline
+    items={[
+      {
+        id: 'release-12345678',
+        dirty: true,
+        createdAt: '2026-10-17T08:00:00Z',
+        site: { name: 'docs', title: '文档', href: '/sites/docs' },
+        indexState: 'failed',
+        message: '更新文档',
+      },
+    ]}
+    showSite />;
+```
+
+- [Indexing](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-releasetimeline--indexing)
+
+```tsx
+const Indexing = () => <ReleaseTimeline
+    items={[
+      {
+        id: 'release-indexing',
+        dirty: false,
+        createdAt: '2026-10-17T08:00:00Z',
+        indexState: 'indexing',
+      },
+    ]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# RevisionLabel
+
+标识发布的源码版本时使用；不用于完整历史（改用 ReleaseTimeline）。
+
+## Import
+
+```tsx
+import { RevisionLabel } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| dirty | boolean | true |  | Whether the source tree had uncommitted changes. |
+| releaseId | string | true |  | Release identifier used as a fallback. |
+| revision | string \| undefined | false |  | Short source revision, if available. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-revisionlabel--default)
+
+```tsx
+const Default = () => <RevisionLabel revision="a1b2c3d" releaseId="1234567890abcdef" dirty={false} />;
+```
+
+- [Dirty](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-revisionlabel--dirty)
+
+```tsx
+const Dirty = () => <RevisionLabel revision="a1b2c3d" releaseId="1234567890abcdef" dirty />;
+```
+
+- [Fallback](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-revisionlabel--fallback)
+
+```tsx
+const Fallback = () => <RevisionLabel revision={undefined} releaseId="1234567890abcdef" dirty={false} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SectionHeader
+
+页面区块需要标题、说明或操作时使用；不用于页面主标题（改用 h1）。
+
+## Import
+
+```tsx
+import { SectionHeader } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| actions | ReactNode | false |  | 标题旁操作。 |
+| bare | boolean | false | false | 无说明时只渲染原有标题，避免增加布局容器。 |
+| description | ReactNode | false |  | 区块说明。 |
+| id | string | false |  | 标题的可访问关联 id。 |
+| level | 2 \| 3 | false | 2 | 标题层级。 |
+| title | ReactNode | true |  | 标题内容。 |
+
+## Stories
+
+- [Bare](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectionheader--bare)
+
+```tsx
+const Bare = () => <SectionHeader title="发布历史" description={undefined} bare />;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectionheader--default)
+
+```tsx
+const Default = () => <SectionHeader title="发布历史" description="最新在上" />;
+```
+
+- [Subsection](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectionheader--subsection)
+
+```tsx
+const Subsection = () => <SectionHeader title="发布历史" description="最新在上" level={3} />;
+```
+
+- [With Actions](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectionheader--with-actions)
+
+```tsx
+const WithActions = () => <SectionHeader
+    title="发布历史"
+    description="最新在上"
+    actions={<button type="button">刷新</button>} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SectionTypeIcon
+
+为内容分区补充类型图标时使用；不用于独立表达类型（改用相邻文字标签）。
+
+## Import
+
+```tsx
+import { SectionTypeIcon } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| type | string | true |  | Content category; unknown values use a generic glyph. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectiontypeicon--default)
+
+```tsx
+const Default = () => <SectionTypeIcon type="starlight" />;
+```
+
+- [Open Api](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectiontypeicon--open-api)
+
+```tsx
+const OpenApi = () => <SectionTypeIcon type="openapi" />;
+```
+
+- [Storybook](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectiontypeicon--storybook)
+
+```tsx
+const Storybook = () => <SectionTypeIcon type="storybook" />;
+```
+
+- [Unknown](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectiontypeicon--unknown)
+
+```tsx
+const Unknown = () => <SectionTypeIcon type="unknown" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# TagList
+
+展示紧凑站点元信息时使用；不用于交互筛选（改用 FacetGroup）。空数组不渲染。
+
+## Import
+
+```tsx
+import { TagList } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| tags | unknown | true |  | Site tags; an empty array renders nothing. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-taglist--default)
+
+```tsx
+const Default = () => <TagList tags={['文档', '工具']} />;
+```
+
+- [Empty](https://mudssky.github.io/sitehub/storybook/?path=/story/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-taglist--empty)
+
+```tsx
+const Empty = () => <TagList tags={[]} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SectionChips
+
+链接到站点已发布分区时使用；不用于门户位置层级（改用 Breadcrumbs）。
+
+## Import
+
+```tsx
+import { SectionChips } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| site | SiteSummary | true |  | Site with projected external section addresses. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-sectionchips--default)
+
+```tsx
+const Default = () => <SectionChips
+    site={{
+      name: 'docs',
+      title: '项目文档',
+      description: '浏览文档与接口',
+      tags: ['工具'],
+      href: '/sites/docs',
+      url: 'https://docs.example.com',
+      sections: [
+        {
+          path: 'guide',
+          title: '指南',
+          type: 'starlight',
+          href: 'https://docs.example.com/guide/',
+        },
+      ],
+      release: {
+        id: 'abcdef123456',
+        revision: 'a1b2c3d',
+        dirty: false,
+        createdAt: new Date().toISOString(),
+      },
+      indexState: 'indexed',
+    }} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SiteDirectory
+
+平铺或按标签组织站点时使用；不用于搜索结果（改用 SearchHit）。
+
+## Import
+
+```tsx
+import { SiteDirectory } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| siteDomain | string \| undefined | true |  | Domain suffix shown in column headings. |
+| sites | unknown | true |  | Presentation-ready sites. |
+| tag | string \| undefined | true |  | Active tag filter. |
+| tags | unknown | true |  | Ordered available tags. |
+| view | 'list' \| 'tags' | true |  | Flat or tag-grouped layout. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-sitedirectory--default)
+
+```tsx
+const Default = () => <SiteDirectory
+    sites={[
+      {
+        name: 'docs',
+        title: '项目文档',
+        description: '浏览文档与接口',
+        tags: ['工具'],
+        href: '/sites/docs',
+        url: 'https://docs.example.com',
+        sections: [
+          {
+            path: 'guide',
+            title: '指南',
+            type: 'starlight',
+            href: 'https://docs.example.com/guide/',
+          },
+        ],
+        release: {
+          id: 'abcdef123456',
+          revision: 'a1b2c3d',
+          dirty: false,
+          createdAt: new Date().toISOString(),
+        },
+        indexState: 'indexed',
+      },
+    ]}
+    tag={undefined}
+    tags={['工具']}
+    view="list"
+    siteDomain="example.com" />;
+```
+
+- [Empty](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-sitedirectory--empty)
+
+```tsx
+const Empty = () => <SiteDirectory
+    sites={[]}
+    tag={undefined}
+    tags={['工具']}
+    view="list"
+    siteDomain="example.com" />;
+```
+
+- [Grouped](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-sitedirectory--grouped)
+
+```tsx
+const Grouped = () => <SiteDirectory
+    sites={[
+      {
+        name: 'docs',
+        title: '项目文档',
+        description: '浏览文档与接口',
+        tags: ['工具'],
+        href: '/sites/docs',
+        url: 'https://docs.example.com',
+        sections: [
+          {
+            path: 'guide',
+            title: '指南',
+            type: 'starlight',
+            href: 'https://docs.example.com/guide/',
+          },
+        ],
+        release: {
+          id: 'abcdef123456',
+          revision: 'a1b2c3d',
+          dirty: false,
+          createdAt: new Date().toISOString(),
+        },
+        indexState: 'indexed',
+      },
+    ]}
+    tag={undefined}
+    tags={['工具']}
+    view="tags"
+    siteDomain="example.com" />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# SiteRow
+
+展示单个站点及当前发布状态时使用；不用于集合分组（改用 SiteDirectory）。
+
+## Import
+
+```tsx
+import { SiteRow } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| site | SiteSummary | true |  | Presentation-ready site summary. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-siterow--default)
+
+```tsx
+const Default = () => <SiteRow
+    site={{
+      name: 'docs',
+      title: '项目文档',
+      description: '浏览文档与接口',
+      tags: ['工具'],
+      href: '/sites/docs',
+      url: 'https://docs.example.com',
+      sections: [
+        {
+          path: 'guide',
+          title: '指南',
+          type: 'starlight',
+          href: 'https://docs.example.com/guide/',
+        },
+      ],
+      release: {
+        id: 'abcdef123456',
+        revision: 'a1b2c3d',
+        dirty: false,
+        createdAt: new Date().toISOString(),
+      },
+      indexState: 'indexed',
+    }} />;
+```
+
+- [Index Failed](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-siterow--index-failed)
+
+```tsx
+const IndexFailed = () => <SiteRow
+    site={{
+      ...{
+        name: 'docs',
+        title: '项目文档',
+        description: '浏览文档与接口',
+        tags: ['工具'],
+        href: '/sites/docs',
+        url: 'https://docs.example.com',
+        sections: [
+          {
+            path: 'guide',
+            title: '指南',
+            type: 'starlight',
+            href: 'https://docs.example.com/guide/',
+          },
+        ],
+        release: {
+          id: 'abcdef123456',
+          revision: 'a1b2c3d',
+          dirty: false,
+          createdAt: new Date().toISOString(),
+        },
+        indexState: 'indexed',
+      },
+      indexState: 'failed',
+      indexError: '无法读取分区',
+    }} />;
+```
+
+- [Unpublished](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-siterow--unpublished)
+
+```tsx
+const Unpublished = () => <SiteRow
+    site={{
+      ...{
+        name: 'docs',
+        title: '项目文档',
+        description: '浏览文档与接口',
+        tags: ['工具'],
+        href: '/sites/docs',
+        url: 'https://docs.example.com',
+        sections: [
+          {
+            path: 'guide',
+            title: '指南',
+            type: 'starlight',
+            href: 'https://docs.example.com/guide/',
+          },
+        ],
+        release: {
+          id: 'abcdef123456',
+          revision: 'a1b2c3d',
+          dirty: false,
+          createdAt: new Date().toISOString(),
+        },
+        indexState: 'indexed',
+      },
+      release: undefined,
+      indexState: undefined,
+    }} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# TagFilter
+
+目录标签的单选筛选，搜索只收窄候选，选中后由调用方更新范围。
+
+## Import
+
+```tsx
+import { TagFilter } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| onValueChange | (value: string \| undefined) =&gt; void | true |  | Select a tag or clear the filter. |
+| tags | unknown | true |  | Available tag names. |
+| value | string \| undefined | true |  | Selected tag; undefined represents all. |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E7%AB%99%E7%82%B9-tagfilter--default)
+
+```tsx
+const Default = () => <ControlledFilter
+    tags={[
+      ...Array.from({ length: 20 }, (_, index) => `project-${index + 1}`),
+      `project-${'long-tag-'.repeat(8)}`,
+    ]}
+    value={undefined}
+    onValueChange={() => {}} />;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# FormLayout
+
+控制台里编辑元数据、新建 token 这类纵向表单的外框：统一字段间距、顶部错误摘要与底部操作行； 不用于搜索（改用 SearchForm），也不用于只有一个按钮的确认（改用 ConfirmDialog）。 原生 form 属性与 \`ref\` 透传给 \`&lt;form&gt;\`，提交与校验由调用方处理。
+
+## Import
+
+```tsx
+import { Button, FormActions, FormLayout, FormSection, TextField } from '@sitehub/ui';
+import { fn } from 'storybook/test';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| children | ReactNode | true |  | 表单内容：TextField、FormSection 与最后的 FormActions。 |
+| errorTitle | string \| undefined | false | messages.form.errorTitle | 错误摘要的标题，默认「请先修正以下问题：」。 |
+| errors | readonly string\[\] \| undefined | false |  | 整体错误（提交失败、服务端拒绝等）；非空时在表单顶部以 \`role="alert"\` 列出。 |
+
+## Stories
+
+- [Actions At Start](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-formlayout--actions-at-start)
+
+```tsx
+const ActionsAtStart = () => <FormLayout
+    aria-label="站点元数据"
+    onSubmit={fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    )}>
+    <TextField label="Token 名称" name="name" required />
+    <FormActions align="start">
+        <Button type="submit" variant="primary">新建 token
+                    </Button>
+    </FormActions>
+</FormLayout>;
+```
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-formlayout--default)
+
+```tsx
+const Default = () => <FormLayout
+    aria-label="站点元数据"
+    onSubmit={fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    )}>
+    <FormSection title="基本信息" description="显示在门户站点列表里。">
+        <TextField label="站点标题" name="title" defaultValue="开发文档" />
+        <TextField
+            label="站点描述"
+            name="description"
+            multiline
+            defaultValue="lifeops 的讲解、组件目录与 API 文档。" />
+    </FormSection>
+    <FormSection title="产物声明" description="来自 sitehub.yaml，只读。">
+        <TextField
+            label="分区"
+            name="sections"
+            readOnly
+            defaultValue="/, /storybook/, /api-docs/" />
+    </FormSection>
+    <FormActions>
+        <Button>取消</Button>
+        <Button type="submit" variant="primary">保存
+                    </Button>
+    </FormActions>
+</FormLayout>;
+```
+
+- [With Errors](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-formlayout--with-errors)
+
+提交失败时在顶部列出整体错误，读屏立即播报。
+
+```tsx
+const WithErrors = () => <FormLayout
+    aria-label="站点元数据"
+    onSubmit={fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    )}
+    errors={['保存失败：当前 token 没有 manage 权限。']}>
+    <FormSection title="基本信息" description="显示在门户站点列表里。">
+        <TextField label="站点标题" name="title" defaultValue="开发文档" />
+        <TextField
+            label="站点描述"
+            name="description"
+            multiline
+            defaultValue="lifeops 的讲解、组件目录与 API 文档。" />
+    </FormSection>
+    <FormSection title="产物声明" description="来自 sitehub.yaml，只读。">
+        <TextField
+            label="分区"
+            name="sections"
+            readOnly
+            defaultValue="/, /storybook/, /api-docs/" />
+    </FormSection>
+    <FormActions>
+        <Button>取消</Button>
+        <Button type="submit" variant="primary">保存
+                    </Button>
+    </FormActions>
+</FormLayout>;
+```
+
+
+---
+
+<!-- source: sitehub release  -->
+
+# TextField
+
+表单里需要带标签、说明与错误提示的文本输入时使用（站点名、地址、描述）；不用于搜索（改用 SearchBox 或 QueryInput）， 不用于只读展示可复制的值（改用 CopyField）。 值的受控 / 非受控沿用原生 \`value\` / \`defaultValue\` / \`onChange\`。
+
+## Import
+
+```tsx
+import { TextField } from '@sitehub/ui';
+```
+
+## Props
+
+| Name | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+
+## Stories
+
+- [Default](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--default)
+
+```tsx
+const Default = () => <TextField label="站点标题" name="title" />;
+```
+
+- [Disabled](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--disabled)
+
+```tsx
+const Disabled = () => <TextField label="站点标题" name="title" disabled defaultValue="docs" />;
+```
+
+- [Invalid](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--invalid)
+
+错误文字经 aria-describedby 关联，输入框标为 aria-invalid。
+
+```tsx
+const Invalid = () => <TextField
+    label="站点名"
+    name="title"
+    defaultValue="Docs Site"
+    description="小写字母、数字与连字符，作为子域名使用。"
+    error="站点名只能包含小写字母、数字与连字符。" />;
+```
+
+- [Multiline](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--multiline)
+
+```tsx
+const Multiline = () => <TextField label="站点描述" name="title" multiline description="显示在门户站点列表里，一两句即可。" />;
+```
+
+- [Password](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--password)
+
+```tsx
+const Password = () => <TextField label="管理员密码" name="title" type="password" autoComplete="off" />;
+```
+
+- [Required](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--required)
+
+```tsx
+const Required = () => <TextField label="站点标题" name="title" required />;
+```
+
+- [With Description](https://mudssky.github.io/sitehub/storybook/?path=/story/%E8%A1%A8%E5%8D%95-textfield--with-description)
+
+```tsx
+const WithDescription = () => <TextField
+    label="基础地址"
+    name="title"
+    type="url"
+    description="站点对外访问的完整地址，以 https:// 开头。"
+    placeholder="https://docs.example.com/" />;
+```

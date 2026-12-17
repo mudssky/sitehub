@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN" data-theme-preset="ui-kit" data-default-preset="ui-kit">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>代码 wiki - sitehub 开发文档</title>
+    <script>
+      /* 首帧主题（服务端内联，与门户同一段）：读浏览器偏好，缺省用部署默认预设与系统明暗，在首次绘制前写到 <html> 上 */
+      (function () {
+        var d = document.documentElement, presets = ["ui-kit", "duty-desk"];
+        try {
+          var p = localStorage.getItem("sitehub:preset"), m = localStorage.getItem("sitehub:mode");
+          if (presets.indexOf(p) < 0) p = d.getAttribute("data-default-preset");
+          if (m !== "light" && m !== "dark") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          d.setAttribute("data-theme-preset", p);
+          d.setAttribute("data-theme", m);
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="assets/theme.css">
+    <link rel="stylesheet" href="assets/shell.css">
+    <script src="assets/data.js" defer></script>
+    <script src="assets/mermaid-mock.js" defer></script>
+    <script src="assets/vendor/force-graph/force-graph.min.js" defer></script>
+    <script src="assets/graph.js" defer></script>
+    <script src="assets/shell.js" defer></script>
+  </head>
+  <body data-page="page">
+    <a class="skip-link" href="#main">跳到正文</a>
+    <header class="topbar">
+      <div class="wrap topbar__inner">
+        <a class="sitebrand" data-sitebrand href="#"></a>
+        <nav class="secnav" aria-label="站点分区" data-secnav></nav>
+        <div class="topbar__end">
+          <form class="topsearch" role="search" data-sitesearch>
+            <div class="searchbox">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="visually-hidden" for="top-q">在本站搜索</label>
+              <input id="top-q" name="q" type="search" autocomplete="off" placeholder="在本站搜索" data-search-input>
+              <kbd aria-hidden="true">/</kbd>
+            </div>
+          </form>
+          <div class="theme-menu" data-theme-menu>
+            <button type="button" class="btn btn--quiet" aria-expanded="false" aria-controls="theme-panel">
+              <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-contrast"/></svg><span>外观</span>
+            </button>
+            <div class="theme-panel" id="theme-panel" role="group" aria-label="外观" hidden></div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="subbar">
+      <div class="wrap">
+        <button type="button" class="btn btn--sm" data-drawer-open aria-controls="sidenav" aria-expanded="false">
+          <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-menu"/></svg><span>目录</span>
+        </button>
+        <span class="subbar__where meta" data-subbar-where></span>
+      </div>
+    </div>
+    <div class="wrap layout">
+      <aside class="sidenav" id="sidenav" data-sidenav></aside>
+      <main id="main" class="article" tabindex="-1"></main>
+      <aside class="rail" data-rail aria-label="本页目录"></aside>
+    </div>
+    <div class="scrim" data-scrim hidden></div>
+    <footer class="foot">
+      <div class="wrap" data-foot></div>
+    </footer>
+  <script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body>
+</html>

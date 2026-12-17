@@ -1,0 +1,8 @@
+# 架构
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/architecture/llms-full.txt)
+- [架构](https://mudssky.github.io/sitehub/wiki/architecture/index.html.md)
+- [运行时组装与 HTTP 边界](https://mudssky.github.io/sitehub/wiki/architecture/runtime/index.html.md) — serve 命令是 sitehub 的组合根：cmd/sitehub/serve.go 先完成全部依赖组装与启动回填，再进入 runHTTP 管理 HTTP 监听与后台 worker。
+- [SQLite 状态与文件代次](https://mudssky.github.io/sitehub/wiki/architecture/storage/index.html.md) — internal/store/store.go 的 Open 打开 data\_dir/sitehub.db （FileName 常量），使用 modernc.org/sqlite 纯 Go 驱动，并通过内嵌 goose provider（禁用全局注册表、不读磁盘）把迁移执行到最新版本。

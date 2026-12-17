@@ -1,0 +1,52 @@
+# 组件目录
+
+[Full Markdown](https://mudssky.github.io/sitehub/storybook/llms-full.txt)
+
+- [AgentPromptPanel](https://mudssky.github.io/sitehub/storybook/components/agent-agentpromptpanel.md) — 提供完整 Agent 提示词的一键复制与其他入口时使用；不用于生成提示词或连接 Agent（由应用提供完整提示词）。
+- [Callout](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-callout.md) — 持续展示警告、错误或说明时使用；不用于即时播报（改用 LiveRegion）。
+- [ConfirmDialog](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-confirmdialog.md) — 执行破坏性或难以撤销的操作前请用户确认时使用（回滚、吊销 token；删除站点配合 confirmText 要求输入站点名）； 不用于展示信息或承载复杂表单（改用页面内的 Callout 或表单）。
+- [EmptyState](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-emptystate.md) — 没有数据或搜索未命中时使用；不用于加载或错误（改用 LoadingState 或 QueryError）。
+- [LiveRegion](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-liveregion.md) — 在应用外壳播报非紧急反馈时使用；不用于紧急错误（改用错误位置的 alert）。
+- [LoadingState](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-loadingstate.md) — 等待异步内容时使用；不用于失败或空结果（改用 QueryError 或 EmptyState）。
+- [QueryError](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-queryerror.md) — 异步查询失败时显示恢复提示；不用于表单校验（改用字段级提示）。
+- [Toast](https://mudssky.github.io/sitehub/storybook/components/%E5%8F%8D%E9%A6%88-toast.md) — 操作成功或失败后给出短暂反馈时使用（已保存、已吊销、激活失败）；本组件是单条通知的展示， 一般在应用外壳放 ToastProvider，页面里用 useToast\(\).push\(\) 发通知。
+- [Button](https://mudssky.github.io/sitehub/storybook/components/%E5%9F%BA%E7%A1%80-button.md) — 触发操作或按钮式导航时使用；不用于正文链接（改用 UiLink）。
+- [CopyButton](https://mudssky.github.io/sitehub/storybook/components/%E5%9F%BA%E7%A1%80-copybutton.md) — 复制已有值并确认结果时使用；不用于展示被复制值（改用 CopyField）。
+- [Icon](https://mudssky.github.io/sitehub/storybook/components/%E5%9F%BA%E7%A1%80-icon.md) — 为相邻文字补充装饰图标时使用；不用于独立操作（改用带可访问名称的 Button）。
+- [SegmentedControl](https://mudssky.github.io/sitehub/storybook/components/%E5%9F%BA%E7%A1%80-segmentedcontrol.md) — 从少量互斥选项中选择时使用；不用于切换内容面板（改用 Tabs）。
+- [Breadcrumbs](https://mudssky.github.io/sitehub/storybook/components/%E5%AF%BC%E8%88%AA-breadcrumbs.md) — 展示位置层级与祖先链接时使用；不用于流程进度（改用步骤列表）。
+- [SettingsMenu](https://mudssky.github.io/sitehub/storybook/components/%E5%AF%BC%E8%88%AA-settingsmenu.md) — 在顶栏调整只保存在当前浏览器里的行为偏好时使用；不用于外观（改用 ThemeMenu），也不用于需要登录的实例配置。
+- [Tabs](https://mudssky.github.io/sitehub/storybook/components/%E5%AF%BC%E8%88%AA-tabs.md) — 用方向键切换相关内容面板时使用；不用于路由导航（改用 UiLink）。
+- [ThemeMenu](https://mudssky.github.io/sitehub/storybook/components/%E5%AF%BC%E8%88%AA-thememenu.md) — 在紧凑菜单中调整外观时使用；不用于持久化偏好（改由应用管理），也不放与外观无关的偏好（改用 SettingsMenu）。
+- [FacetGroup](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-facetgroup.md) — 搜索侧栏需要多选分面时使用；不用于单选展示切换（改用 SegmentedControl）。
+- [HitGroup](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-hitgroup.md) — 展示同一站点的搜索命中时使用；页面内合并用 MergedHit，不用于获取或排序结果。
+- [KbdHint](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-kbdhint.md) — 搜索结果附近提示可用键盘操作时使用；不用于可点击控件（改用 Button）。
+- [MergedHit](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-mergedhit.md) — 展示同一页面的主命中和额外标题命中时使用；站点标题与分组使用 HitGroup，不用于获取结果。
+- [QueryInput](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-queryinput.md) — 需要带语法标签和本地命令补全的大搜索框时使用；不用于紧凑纯文本查询（改用 SearchBox）。
+- [ScopeBar](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-scopebar.md) — 在展示共享项目、站点范围及命名方案时使用；不用于查询或持久化（改由调用方管理）。
+- [SearchBox](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-searchbox.md) — 在搜索表单内输入普通查询时使用；不用于管理语法标签或建议（改用专门的查询输入组件）。
+- [SearchForm](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-searchform.md) — 页面或顶栏需要提交搜索文本时使用；不用于管理搜索状态或结果（由页面负责）。
+- [SearchHit](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-searchhit.md) — 展示聚合搜索中的单条命中时使用；不用于分组或管理搜索状态（由页面负责）。
+- [SearchOptions](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-searchoptions.md) — 调整搜索结果匹配策略和页面合并方式时使用；不用于查询输入或响应式抽屉（改用 QueryInput 与页面布局）。
+- [SlashMenu](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-slashmenu.md) — 在输入框下展示两级查询命令时使用；不用于全局操作面板（改用对话框）。
+- [SyntaxHelpCard](https://mudssky.github.io/sitehub/storybook/components/%E6%90%9C%E7%B4%A2-syntaxhelpcard.md) — 在查询框旁展示精简语法参考时使用；不用于模态弹窗或命令选择（选择命令改用 SlashMenu）。
+- [CodeSnippet](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-codesnippet.md) — 展示带标题的多行代码并按需复制时使用；不用于单行地址（改用 CopyField）。
+- [CopyField](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copyfield.md) — 展示可换行的地址或命令并提供复制时使用；不用于多行源码（改用 CodeSnippet）。
+- [CopyList](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-copylist.md) — 同一区块有多个只读复制值时使用；不用于单个值（改用 CopyField）。
+- [DataTable](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-datatable.md) — 展示有列标题的二维数据时使用；不用于键值事实（改用 Facts）。
+- [Facts](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-facts.md) — 详情页展示名称与值的只读事实时使用；不用于二维数据（改用 DataTable）。
+- [IndexStatus](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-indexstatus.md) — 展示索引进度与形状标记时使用；不用于请求失败（改用 QueryError）。
+- [KindIcon](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-kindicon.md) — 为命中类型补充装饰图标时使用；不用于独立表达类型（改用相邻文字标签）。
+- [MethodBadge](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-methodbadge.md) — 区分 HTTP 操作方法时使用；不用于普通分类（改用 TagList）。
+- [RelativeTime](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-relativetime.md) — 展示相对时间并悬停查看绝对时间时使用；不用于编辑日期（改用日期输入框）。
+- [ReleaseTimeline](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-releasetimeline.md) — 展示连续发布记录时使用；不用于当前版本事实（改用 Facts）。
+- [RevisionLabel](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-revisionlabel.md) — 标识发布的源码版本时使用；不用于完整历史（改用 ReleaseTimeline）。
+- [SectionHeader](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectionheader.md) — 页面区块需要标题、说明或操作时使用；不用于页面主标题（改用 h1）。
+- [SectionTypeIcon](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-sectiontypeicon.md) — 为内容分区补充类型图标时使用；不用于独立表达类型（改用相邻文字标签）。
+- [TagList](https://mudssky.github.io/sitehub/storybook/components/%E6%95%B0%E6%8D%AE%E5%B1%95%E7%A4%BA-taglist.md) — 展示紧凑站点元信息时使用；不用于交互筛选（改用 FacetGroup）。
+- [SectionChips](https://mudssky.github.io/sitehub/storybook/components/%E7%AB%99%E7%82%B9-sectionchips.md) — 链接到站点已发布分区时使用；不用于门户位置层级（改用 Breadcrumbs）。
+- [SiteDirectory](https://mudssky.github.io/sitehub/storybook/components/%E7%AB%99%E7%82%B9-sitedirectory.md) — 平铺或按标签组织站点时使用；不用于搜索结果（改用 SearchHit）。
+- [SiteRow](https://mudssky.github.io/sitehub/storybook/components/%E7%AB%99%E7%82%B9-siterow.md) — 展示单个站点及当前发布状态时使用；不用于集合分组（改用 SiteDirectory）。
+- [TagFilter](https://mudssky.github.io/sitehub/storybook/components/%E7%AB%99%E7%82%B9-tagfilter.md) — 目录标签的单选筛选，搜索只收窄候选，选中后由调用方更新范围。
+- [FormLayout](https://mudssky.github.io/sitehub/storybook/components/%E8%A1%A8%E5%8D%95-formlayout.md) — 控制台里编辑元数据、新建 token 这类纵向表单的外框：统一字段间距、顶部错误摘要与底部操作行； 不用于搜索（改用 SearchForm），也不用于只有一个按钮的确认（改用 ConfirmDialog）。
+- [TextField](https://mudssky.github.io/sitehub/storybook/components/%E8%A1%A8%E5%8D%95-textfield.md) — 表单里需要带标签、说明与错误提示的文本输入时使用（站点名、地址、描述）；不用于搜索（改用 SearchBox 或 QueryInput）， 不用于只读展示可复制的值（改用 CopyField）。

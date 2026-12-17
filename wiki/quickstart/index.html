@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc="" data-has-sidebar="" class="astro-g6zzkhcc"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>代码导航与改动入口 | sitehub 开发文档</title><link rel="canonical" href="https://mudssky.github.io/sitehub/wiki/quickstart/"><link rel="sitemap" href="/sitehub/wiki/sitemap-index.xml"><link rel="shortcut icon" href="/sitehub/wiki/favicon.svg" type="image/svg+xml"><meta name="generator" content="Astro v7.3.8"><meta name="generator" content="Starlight v0.42.6"><meta property="og:title" content="代码导航与改动入口"><meta property="og:type" content="article"><meta property="og:url" content="https://mudssky.github.io/sitehub/wiki/quickstart/"><meta property="og:locale" content="zh-CN"><meta property="og:description" content="面向编码 Agent 的 sitehub 模块地图与任务路由，连接发布、读取、搜索、配置、CLI 和前端验证入口。"><meta property="og:site_name" content="sitehub 开发文档"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="面向编码 Agent 的 sitehub 模块地图与任务路由，连接发布、读取、搜索、配置、CLI 和前端验证入口。"><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"></path></svg><svg aria-hidden="true" class="dark astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"></path></svg><svg aria-hidden="true" class="auto astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"></path></svg></template><link rel="stylesheet" href="/sitehub/wiki/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/sitehub/wiki/_astro/common.B1PXTDkP.css"><script type="module" src="/sitehub/wiki/_astro/page.BVI4ZzVK.js"></script><meta name="sitehub-source" content="eyJzb3VyY2VfcGF0aCI6InF1aWNrc3RhcnQubWQiLCJ0aXRsZSI6IuS7o-eggeWvvOiIquS4juaUueWKqOWFpeWPoyIsImRpcmVjdG9yeSI6IiIsImRpcmVjdG9yeV9pbmRleCI6ZmFsc2UsInN5bnRoZXRpYyI6ZmFsc2UsInBhZ2VfcGF0aCI6Ii9zaXRlaHViL3dpa2kvcXVpY2tzdGFydC8iLCJtb3VudF9wYXRoIjoiL3NpdGVodWIvd2lraS8iLCJzaXRlX3RpdGxlIjoic2l0ZWh1YiDlvIDlj5HmlofmoaMiLCJtYXJrZG93bl9wYXRoIjoiL3NpdGVodWIvd2lraS9xdWlja3N0YXJ0Lm1kIiwicmVhZGluZ19saXN0X3VybCI6Ii9zaXRlaHViL3dpa2kvbGxtcy50eHQiLCJyZWFkaW5nX2Z1bGxfY2FuZGlkYXRlIjoiL3NpdGVodWIvd2lraS9sbG1zLWZ1bGwudHh0IiwiYmFja3RvcCI6dHJ1ZSwicGVsZV91cmwiOiIvc2l0ZWh1Yi93aWtpL19zaXRlaHViL2Fzc2V0cy91aS9wZWxlLmpzIn0"></head><body class="astro-g6zzkhcc"><a class="sl-skip-link astro-tjnejz4p" href="#_top">跳转到内容</a><div class="page sl-flex astro-2jchsdje"><header class="header astro-2jchsdje"><div class="header astro-gn2v3d7w"><div class="title-wrapper sl-flex astro-gn2v3d7w"><a href="/sitehub/wiki/" class="site-title sl-flex astro-yb2dqhcy"><span class="astro-yb2dqhcy" translate="no">sitehub 开发文档</span></a></div><div class="sl-flex print:hidden astro-gn2v3d7w"><a class="sitehub-search astro-gn2v3d7w astro-cbjcxu4u" href="/sitehub/_sitehub/search" aria-label="搜索" aria-keyshortcuts="Control+K"><svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" class="astro-cbjcxu4u"><circle cx="10.5" cy="10.5" r="6.5" class="astro-cbjcxu4u"></circle><path d="m16 16 5 5" class="astro-cbjcxu4u"></path></svg><span class="sl-hidden md:sl-block astro-cbjcxu4u" aria-hidden="true">搜索</span><kbd class="sl-hidden md:sl-flex astro-cbjcxu4u"><span data-search-modifier="" class="astro-cbjcxu4u">Ctrl</span><span class="astro-cbjcxu4u">K</span></kbd></a><script type="module" src="/sitehub/wiki/_astro/Search.astro_astro_type_script_index_0_lang.DVkukGOm.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-gn2v3d7w"><div class="sl-flex social-icons astro-gn2v3d7w"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"></path></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected="" class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module" src="/sitehub/wiki/_astro/ThemeSelect.astro_astro_type_script_index_0_lang.COBTTKEJ.js"></script><script type="module" src="/sitehub/wiki/_astro/LanguageSelect.astro_astro_type_script_index_0_lang.DZJqHYaV.js"></script></div></div></header><nav class="sidebar print:hidden astro-2jchsdje" aria-label="主要"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-lyzkuc72"><svg aria-hidden="true" class="open-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"></path></svg><svg aria-hidden="true" class="close-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"></path></svg><span class="sr-only astro-lyzkuc72">菜单</span></button><script type="module" src="/sitehub/wiki/_astro/PageFrame.astro_astro_type_script_index_0_lang.DSDKmmqG.js"></script><sl-sidebar-pane popover="" id="starlight__sidebar" class="sidebar-pane astro-2jchsdje"><div class="sidebar-content sl-flex astro-2jchsdje"><sl-sidebar-state-persist data-hash="0bkv2ld" class="astro-kks6h4n2"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">代码 Wiki</span></a></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">architecture</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/architecture/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">架构</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/architecture/runtime/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">运行时组装与 HTTP 边界</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/architecture/storage/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">SQLite 状态与文件代次</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">concepts</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/concepts/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">概念</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/concepts/content/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容适配与公开读取</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/concepts/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索代次与语义查询</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">development</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/development/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">开发</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/development/frontend-quality/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">前端扩展与质量门禁</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">integrations</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/integrations/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">集成</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/integrations/cli-mcp/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">CLI 与 MCP 接入边界</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">operations</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/operations/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">运维</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/operations/configuration/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">配置加载与发布清单</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/quickstart/" aria-current="page" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">代码导航与改动入口</span></a></li><li class="astro-lsx4cgjl"><details class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">workflows</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/workflows/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">流程</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/workflows/releases/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布、激活与恢复</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-rkcehkxe"><div class="social-icons astro-rkcehkxe"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"></path></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected="" class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"></path></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-2jchsdje"><script type="module" src="/sitehub/wiki/_astro/Page.astro_astro_type_script_index_0_lang.DC4zszI0.js"></script><div class="lg:sl-flex astro-elbdqdnm"><aside class="right-sidebar-container print:hidden astro-elbdqdnm"><div class="right-sidebar astro-elbdqdnm"><div class="lg:sl-hidden astro-4t2w4ueg"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-lmjhyau7"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-lmjhyau7"><details id="starlight__mobile-toc" class="astro-lmjhyau7"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-lmjhyau7"><span class="toggle sl-flex astro-lmjhyau7">本页内容<svg aria-hidden="true" class="caret astro-lmjhyau7 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"></path></svg></span><span class="display-current astro-lmjhyau7"></span></summary><div class="dropdown astro-lmjhyau7"><ul class="isMobile astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#先按任务选页" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">先按任务选页</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#模块地图与依赖方向" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">模块地图与依赖方向</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#三条最常见的调用链" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">三条最常见的调用链</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#生成与验证入口" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">生成与验证入口</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/sitehub/wiki/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-4t2w4ueg"><div class="sl-container astro-4t2w4ueg"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">本页内容</h2><ul class="astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#先按任务选页" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">先按任务选页</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#模块地图与依赖方向" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">模块地图与依赖方向</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#三条最常见的调用链" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">三条最常见的调用链</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#生成与验证入口" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">生成与验证入口</span></a></li></ul></nav></starlight-toc><script type="module" src="/sitehub/wiki/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-elbdqdnm"><main data-pagefind-body="" class="astro-g6zzkhcc" lang="zh-CN" dir="ltr"><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><h1 id="_top" class="astro-e75xqx4o">代码导航与改动入口</h1></div></div><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><div class="sl-markdown-content"><div class="sl-heading-wrapper level-h1"><h1 id="代码导航与改动入口">代码导航与改动入口</h1><a class="sl-anchor-link" href="#代码导航与改动入口"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “代码导航与改动入口”</span></a></div>
+<p>本页帮助从「要改什么」找到调用链和验证入口。Wiki 基于源码与契约，不覆盖使用指南、设计取舍或任务历史；生成范围遵守 .openwikiignore，未读取被排除的手写文档、原型和生成实现。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="先按任务选页">先按任务选页</h2><a class="sl-anchor-link" href="#先按任务选页"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “先按任务选页”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>要做的改动</th>
+<th>先读</th>
+<th>关键落点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>增加 HTTP API 或鉴权规则</td>
+<td><a href="/sitehub/wiki/architecture/runtime/">运行时</a></td>
+<td>api/openapi.yaml、httpapi 对应实现、auth.go、problem.go</td>
+</tr>
+<tr>
+<td>修改发布、激活、回滚、预览、reindex</td>
+<td><a href="/sitehub/wiki/workflows/releases/">发布流程</a></td>
+<td>release/service.go、queue.go、content_promotion.go、preview.go</td>
+</tr>
+<tr>
+<td>新增分区类型或改 Markdown/llms</td>
+<td><a href="/sitehub/wiki/concepts/content/">内容</a></td>
+<td>manifest schema、publishcfg、content/adapter、model、select.go、agent/render</td>
+</tr>
+<tr>
+<td>加搜索参数、分面、语义或关联文档</td>
+<td><a href="/sitehub/wiki/concepts/search/">搜索</a></td>
+<td>search/query.go、syntax.go、service_query.go、semantic_query.go；联动 API/CLI/MCP/URL 状态</td>
+</tr>
+<tr>
+<td>增加表、查询或修改内容身份</td>
+<td><a href="/sitehub/wiki/architecture/storage/">存储</a></td>
+<td>store/migrations、store/queries；联动 release 成功晋升和 search 登记</td>
+</tr>
+<tr>
+<td>加服务配置或发布配置字段</td>
+<td><a href="/sitehub/wiki/operations/configuration/">配置</a></td>
+<td>config、publishcfg、api/schemas/sitehub.schema.json</td>
+</tr>
+<tr>
+<td>加 CLI 命令、MCP 工具或修改宿主接入</td>
+<td><a href="/sitehub/wiki/integrations/cli-mcp/">CLI/MCP</a></td>
+<td>cmd/sitehub/root.go、client.go、mcp.go、setup.go、internal/agent</td>
+</tr>
+<tr>
+<td>加门户页面、组件、主题或改生成链</td>
+<td><a href="/sitehub/wiki/development/frontend-quality/">前端与门禁</a></td>
+<td>web/src、packages/ui、internal/web、internal/theme、scripts/codegen.mjs</td>
+</tr>
+<tr>
+<td>调整自定义域名或站点地址</td>
+<td><a href="/sitehub/wiki/architecture/runtime/">运行时</a>、<a href="/sitehub/wiki/concepts/content/">内容</a></td>
+<td>internal/domains、hosting、Reader 和搜索地址投影</td>
+</tr>
+<tr>
+<td>改备份与离线恢复</td>
+<td><a href="/sitehub/wiki/workflows/releases/">发布流程</a></td>
+<td>release/backup.go、internal/backup、httpapi/backup.go、cmd/sitehub/restore.go</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="模块地图与依赖方向">模块地图与依赖方向</h2><a class="sl-anchor-link" href="#模块地图与依赖方向"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “模块地图与依赖方向”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>模块</th>
+<th>职责与下游</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cmd/sitehub</td>
+<td>Cobra 入口；serve 组装领域服务，管理 CLI 调生成 client，mcp 桥接远端</td>
+</tr>
+<tr>
+<td>api</td>
+<td>OpenAPI 与产物清单 schema；编译嵌入供校验，驱动 Go/TS 生成</td>
+</tr>
+<tr>
+<td>internal/httpapi</td>
+<td>Host 分流、中间件、strict server 适配和 problem 响应；委托领域服务</td>
+</tr>
+<tr>
+<td>internal/auth</td>
+<td>token 认证与 principal/作用域；依赖存储</td>
+</tr>
+<tr>
+<td>internal/release</td>
+<td>产物文件、站点指针、队列、成功晋升、预览、回滚、读取与备份租约</td>
+</tr>
+<tr>
+<td>internal/content、contentreader</td>
+<td>分区提取与生成；成功快照的公开读取 Reader；adapter 依赖纯 model，安装委托 release</td>
+</tr>
+<tr>
+<td>internal/search</td>
+<td>Meilisearch 索引、成功代次、查询、语义与修复；复用内容候选及发布快照</td>
+</tr>
+<tr>
+<td>internal/store</td>
+<td>SQLite、嵌入迁移与生成查询；不持有产物正文</td>
+</tr>
+<tr>
+<td>internal/domains / hosting</td>
+<td>域名归属及规范地址 / 快照静态传输与缓存；内容 Overlay 由 Reader 提供</td>
+</tr>
+<tr>
+<td>internal/agent</td>
+<td>只读 MCP 工具；render 子包生成 Agent 文本</td>
+</tr>
+<tr>
+<td>internal/config / publishcfg</td>
+<td>服务与客户端配置 / 仓库发布计划</td>
+</tr>
+<tr>
+<td>internal/theme / web / logging</td>
+<td>主题预设与响应 / 内嵌门户服务 / slog</td>
+</tr>
+<tr>
+<td>web</td>
+<td>React 门户，依赖 API 类型、公开读接口及 @sitehub/ui</td>
+</tr>
+<tr>
+<td>packages/ui、packages/docs-ui</td>
+<td>门户通用组件 / 文档展示组件</td>
+</tr>
+<tr>
+<td>apps/api-docs、apps/dev-docs</td>
+<td>离线 Scalar API reference / 手写开发文档站；后者正文不在本次研究范围</td>
+</tr>
+<tr>
+<td>scripts、actions、deploy</td>
+<td>生成、质量与构建脚本；发布 Action；部署配置</td>
+</tr>
+</tbody>
+</table>
+<p>生成目录如 httpapi/apigen、apiclient、store/sqlcgen、web API schema 与 internal/theme/builtin/ui-kit.json 是产物，不是手写扩展入口。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="三条最常见的调用链">三条最常见的调用链</h2><a class="sl-anchor-link" href="#三条最常见的调用链"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “三条最常见的调用链”</span></a></div>
+<p>serve（cmd/sitehub/serve.go）是运行时组合根：newServerWithIndex 按固定顺序组装 theme.Load → 建 data_dir 并 store.Open（data_dir/sitehub.db）→ domains.New+SyncConfig → auth.New（AdminToken 转哈希后清空）→ release.New → contentreader.NewReader（先于 search 构造，避免自定义站点域名下 URL origin 分叉）→ newServeSearch（meilisearch.url 为空即未启用搜索）→ registerServeProcessors（默认注册内容 processor，搜索启用时追加）→ releases.Recover；HTTP 门户/API 与 MCP agent 共用这批 Reader、releases、store、search 与域名服务。HTTP 单域托管与「通配绑定且无 admin token」只告警不拒绝。worker 集 = releases.Run 恒启 + 非 nil 的 searchRun + 各启用 gitsync 的 gitRun；任一监听器或 worker 退出即整组关闭，runHTTP 返回后 server.Close 才关闭存储。</p>
+<p>发布：CLI 组装归档 → HTTP 参数与身份 → Upload 安全落盘/解包 → 事务提交并按需激活静态版本 → worker 内容候选 → 搜索索引 → 成功晋升。静态激活可以先于异步内容成功。</p>
+<p>读取：探针优先于 Host 分流；站点请求经 domains → hosting → Reader 快照 → Overlay 或普通静态文件。HTTP 页面 API 和 MCP 复用 Reader，不能另选来源。</p>
+<p>搜索：HTTP/MCP 参数 → SearchQuery → 公开成功代次租约 → 计划与分面 → Meili → 身份/计数/片段校验 → 规范地址投影。语义失败允许整份计划退回关键词，索引本身失败仍报不可用。</p>
+<p>修改上述任一链路前，区分 current_release_id、content_release_id、processing generation、content version 和 search generation_key。它们的职责不同，不能用单一「当前版本」变量代替。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="生成与验证入口">生成与验证入口</h2><a class="sl-anchor-link" href="#生成与验证入口"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore="">Section titled “生成与验证入口”</span></a></div>
+<p>公开 API 先改 api/openapi.yaml，SQL 先改 internal/store/migrations 与 queries，主题令牌改 @ui-kit/tokens，然后 <code dir="auto">pnpm gen</code>；<code dir="auto">pnpm gen:check</code> 验证漂移。<code dir="auto">pnpm gen</code> = scripts/codegen.mjs generate + scripts/design-md.mjs generate：oapi-codegen 从契约生成 internal/httpapi/apigen（chi strict server）与 internal/apiclient 的 Go client，openapi-typescript 生成 web/src/api/schema.gen.ts，sqlc 从迁移与查询生成 internal/store/sqlcgen，web/scripts/theme-gen.mjs 从 @ui-kit/tokens 生成 internal/theme/builtin/ui-kit.json 与 internal/theme/testdata 的 golden CSS，design-md 同步 DESIGN.md 的受管令牌组。生成物全部提交入库；check 把重新生成结果写到临时目录逐字节比较，sqlc 用 <code dir="auto">sqlc diff</code>。不要修改生成物。</p>
+<p>按变更先运行对应 Go package、web 或 UI 的聚焦测试（如 pnpm web:test、ui:test、renderer:test:run）；全仓库门禁 <code dir="auto">pnpm qa</code> = go:prereq（构建 go-template-ui 与 renderer 产物，Go 测试依赖它们）+ qa:run：qa:base 并发聚合 format:check、lint、ui:test、test:scripts、lockfile:check、go:lint、go:tidy、gen:check、各包 typecheck 与 test、design:lint、docs:typecheck、api-docs:test 等（qa:run 附加并发 go:vuln），随后在 GOMAXPROCS=4 下 <code dir="auto">go test -race ./...</code>（go:test:run）。需要验证最终二进制时用 <code dir="auto">pnpm verify</code>（= qa + build）；<code dir="auto">go:build</code> 产出 .bin/sitehub。真实 Meili integration tag 测试需额外环境，不在默认 go:test 内。</p>
+<p>具体命令、生成输入输出和门户路径同步点见<a href="/sitehub/wiki/development/frontend-quality/">前端与质量门禁</a>；发布跨层回归优先看 cmd/sitehub/publish_e2e_test.go、internal/httpapi/content_e2e_test.go 与 internal/search/integration_test.go。</p>
+</div><footer class="sl-flex astro-daycgbbn"><div class="meta sl-flex astro-daycgbbn"></div><div class="pagination-links print:hidden astro-hzh3sorb" dir="ltr"><a href="/sitehub/wiki/operations/configuration/" rel="prev" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"></path></svg><span class="astro-hzh3sorb">上一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">配置加载与发布清单</span></span></a><a href="/sitehub/wiki/workflows/" rel="next" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"></path></svg><span class="astro-hzh3sorb">下一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">流程</span></span></a></div></footer></div></div></main></div></div></div></div><script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body></html>

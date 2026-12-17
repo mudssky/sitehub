@@ -1,0 +1,8 @@
+# 概念
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/concepts/llms-full.txt)
+- [概念](https://mudssky.github.io/sitehub/wiki/concepts/index.html.md)
+- [内容适配与公开读取](https://mudssky.github.io/sitehub/wiki/concepts/content/index.html.md) — 内容流水线把一次发布分区成统一内容模型，生成候选目录，由搜索建立候选代次索引，最后由 internal/contentreader 的 Reader 在成功快照上公开读取。
+- [搜索代次与语义查询](https://mudssky.github.io/sitehub/wiki/concepts/search/index.html.md) — 搜索 Service 实现 release.Processor，在内容处理器之后运行。

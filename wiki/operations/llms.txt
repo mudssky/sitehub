@@ -1,0 +1,7 @@
+# 运维
+
+本清单包含此目录及子目录中可供 Agent 阅读的 Markdown 文档。
+
+- [目录全文](https://mudssky.github.io/sitehub/wiki/operations/llms-full.txt)
+- [运维](https://mudssky.github.io/sitehub/wiki/operations/index.html.md)
+- [配置加载与发布清单](https://mudssky.github.io/sitehub/wiki/operations/configuration/index.html.md) — 优先级为默认值 &lt; TOML &lt; 环境变量 &lt; 显式 flag。

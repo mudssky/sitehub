@@ -1,0 +1,345 @@
+<!DOCTYPE html><html lang="zh-CN" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-g6zzkhcc"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>路线图 | sitehub 开发文档</title><link rel="shortcut icon" href="/sitehub/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="路线图"/><meta property="og:type" content="article"/><meta property="og:locale" content="zh-CN"/><meta property="og:description" content="区分已经交付的能力、正在推进的工作和未实现的后续方向。"/><meta property="og:site_name" content="sitehub 开发文档"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="区分已经交付的能力、正在推进的工作和未实现的后续方向。"/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/sitehub/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/sitehub/_astro/middleware.BFD5dPE6.css"><style>@layer starlight.components{svg:where(.astro-y5oqdhas){color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+@layer starlight.components{:root{--sl-badge-default-border:var(--sl-color-accent);--sl-badge-default-bg:var(--sl-color-accent-low);--sl-badge-default-text:#fff;--sl-badge-note-border:var(--sl-color-blue);--sl-badge-note-bg:var(--sl-color-blue-low);--sl-badge-note-text:#fff;--sl-badge-danger-border:var(--sl-color-red);--sl-badge-danger-bg:var(--sl-color-red-low);--sl-badge-danger-text:#fff;--sl-badge-success-border:var(--sl-color-green);--sl-badge-success-bg:var(--sl-color-green-low);--sl-badge-success-text:#fff;--sl-badge-caution-border:var(--sl-color-orange);--sl-badge-caution-bg:var(--sl-color-orange-low);--sl-badge-caution-text:#fff;--sl-badge-tip-border:var(--sl-color-purple);--sl-badge-tip-bg:var(--sl-color-purple-low);--sl-badge-tip-text:#fff}[data-theme=light]:root{--sl-badge-default-bg:var(--sl-color-accent-high);--sl-badge-note-bg:var(--sl-color-blue-high);--sl-badge-danger-bg:var(--sl-color-red-high);--sl-badge-success-bg:var(--sl-color-green-high);--sl-badge-caution-bg:var(--sl-color-orange-high);--sl-badge-tip-bg:var(--sl-color-purple-high)}.sl-badge:where(.astro-trhvi6st){border:1px solid var(--sl-color-border-badge);font-family:var(--sl-font-system-mono);color:var(--sl-color-text-badge);background-color:var(--sl-color-bg-badge);overflow-wrap:anywhere;border-radius:.25rem;line-height:normal;display:inline-block}.sidebar-content .sl-badge:where(.astro-trhvi6st){line-height:1;font-size:var(--sl-text-xs);padding:.125rem .375rem}.sidebar-content a[aria-current=page]>.sl-badge:where(.astro-trhvi6st){--sl-color-bg-badge:transparent;--sl-color-border-badge:currentColor;color:inherit}.default:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-default-bg);--sl-color-border-badge:var(--sl-badge-default-border);--sl-color-text-badge:var(--sl-badge-default-text)}.note:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-note-bg);--sl-color-border-badge:var(--sl-badge-note-border);--sl-color-text-badge:var(--sl-badge-note-text)}.danger:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-danger-bg);--sl-color-border-badge:var(--sl-badge-danger-border);--sl-color-text-badge:var(--sl-badge-danger-text)}.success:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-success-bg);--sl-color-border-badge:var(--sl-badge-success-border);--sl-color-text-badge:var(--sl-badge-success-text)}.tip:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-tip-bg);--sl-color-border-badge:var(--sl-badge-tip-border);--sl-color-text-badge:var(--sl-badge-tip-text)}.caution:where(.astro-trhvi6st){--sl-color-bg-badge:var(--sl-badge-caution-bg);--sl-color-border-badge:var(--sl-badge-caution-border);--sl-color-text-badge:var(--sl-badge-caution-text)}.small:where(.astro-trhvi6st){font-size:var(--sl-text-xs);padding:.125rem .25rem}.medium:where(.astro-trhvi6st){font-size:var(--sl-text-sm);padding:.175rem .35rem}.large:where(.astro-trhvi6st){font-size:var(--sl-text-base);padding:.225rem .45rem}.sl-markdown-content :is(h1,h2,h3,h4,h5,h6) .sl-badge:where(.astro-trhvi6st){vertical-align:middle}}
+</style><script type="module" src="/sitehub/_astro/page.cNngjUgL.js"></script></head><body class="astro-g6zzkhcc"><a class="sl-skip-link astro-tjnejz4p" href="#_top">跳转到内容</a><div class="page sl-flex astro-2jchsdje"><header class="header astro-2jchsdje"><div class="header astro-gn2v3d7w"><div class="title-wrapper sl-flex astro-gn2v3d7w"><a href="/sitehub/" class="site-title sl-flex astro-yb2dqhcy"><span class="astro-yb2dqhcy" translate="no">sitehub 开发文档</span></a></div><div class="sl-flex print:hidden astro-gn2v3d7w"><site-search class="astro-gn2v3d7w astro-ip3lkf46" data-translations="{&quot;placeholder&quot;:&quot;搜索&quot;}"><button data-open-modal disabled aria-label="搜索" aria-keyshortcuts="Control+K" class="astro-ip3lkf46"><svg aria-hidden="true" class="astro-ip3lkf46 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-ip3lkf46" aria-hidden="true">搜索</span><kbd class="sl-hidden md:sl-flex astro-ip3lkf46" style="display: none;"><kbd class="astro-ip3lkf46">Ctrl</kbd><kbd class="astro-ip3lkf46">K</kbd></kbd></button><dialog style="padding:0" aria-label="搜索" class="astro-ip3lkf46"><div class="dialog-frame sl-flex astro-ip3lkf46"><button data-close-modal class="sl-flex md:sl-hidden astro-ip3lkf46">取消</button><div class="search-container astro-ip3lkf46"><div id="starlight__search" class="astro-ip3lkf46"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/sitehub/_astro/Search.astro_astro_type_script_index_0_lang.BggG477I.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-gn2v3d7w"><div class="sl-flex social-icons astro-gn2v3d7w"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-2jchsdje" aria-label="主要"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-lyzkuc72"><svg aria-hidden="true" class="open-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-lyzkuc72 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-lyzkuc72">菜单</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-2jchsdje"><div class="sidebar-content sl-flex astro-2jchsdje"><sl-sidebar-state-persist data-hash="16gmcf1" class="astro-kks6h4n2"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">首页</span></a></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">设计讲解</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/design/overview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">sitehub 是什么</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/model/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">站点与分区模型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/pipeline/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布流水线</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/adapters/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容适配器</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/indexing/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索索引是怎么建出来的</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">聚合搜索与索引代次</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/agent/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">内容生成与 Agent 入口</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/hosting/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">托管与 Host 路由</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/auth/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">鉴权与 token scope</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/local-preview/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">本地预览与 dev 模式</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design/operations/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">部署形态与运维</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><details open class="astro-lsx4cgjl"><summary class="astro-lsx4cgjl"><span class="group-label astro-lsx4cgjl"><span class="large astro-lsx4cgjl">使用指南</span></span><svg aria-hidden="true" class="caret astro-lsx4cgjl astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-lsx4cgjl"><li class="astro-lsx4cgjl"><a href="/sitehub/guide/agents/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">For Agents</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/cli/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">CLI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/contributing-ci/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">贡献代码与 CI</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/git-sync/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">Git 同步</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/mcp/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">MCP</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/publish/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">发布一个站点</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/rest/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">REST API 概览</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/guide/search/" class="astro-lsx4cgjl"><span class="astro-lsx4cgjl">搜索</span></a></li></ul></details></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-system/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">设计规范</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/roadmap/" aria-current="page" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">路线图</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/storybook/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">组件目录</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/api-docs/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">API 文档</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/design-prototypes/" class="large astro-lsx4cgjl"><span class="astro-lsx4cgjl">原型</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/wiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">代码 Wiki</span></a></li><li class="astro-lsx4cgjl"><a href="/sitehub/openwiki/" class="large astro-lsx4cgjl" target="_blank" rel="noopener"><span class="astro-lsx4cgjl">图谱浏览</span></a></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-rkcehkxe"><div class="social-icons astro-rkcehkxe"></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-j5iws6p5"><span class="sr-only astro-j5iws6p5">选择主题</span><svg aria-hidden="true" class="icon label-icon astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-j5iws6p5"><option value="dark" class="astro-j5iws6p5">深色</option><option value="light" class="astro-j5iws6p5">浅色</option><option value="auto" selected class="astro-j5iws6p5">自动</option></select><svg aria-hidden="true" class="icon caret astro-j5iws6p5 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-2jchsdje"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-elbdqdnm"><aside class="right-sidebar-container print:hidden astro-elbdqdnm"><div class="right-sidebar astro-elbdqdnm"><div class="lg:sl-hidden astro-4t2w4ueg"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-lmjhyau7"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-lmjhyau7"><details id="starlight__mobile-toc" class="astro-lmjhyau7"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-lmjhyau7"><span class="toggle sl-flex astro-lmjhyau7">本页内容<svg aria-hidden="true" class="caret astro-lmjhyau7 astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-lmjhyau7"></span></summary><div class="dropdown astro-lmjhyau7"><ul class="isMobile astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#已交付" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">已交付</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#进行中与待验收" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">进行中与待验收</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#后续方向" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">后续方向</span></a><ul class="isMobile astro-v3xrpxi4" style="--depth: 1;"><li style="--depth: 1;" class="astro-v3xrpxi4"><a href="#内嵌搜索后端的可选方案" style="--depth: 1;" class="astro-v3xrpxi4"><span style="--depth: 1;" class="astro-v3xrpxi4">内嵌搜索后端的可选方案</span></a></li></ul></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#依据" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">依据</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/sitehub/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-4t2w4ueg"><div class="sl-container astro-4t2w4ueg"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">本页内容</h2><ul class="astro-v3xrpxi4" style="--depth: 0;"><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#_top" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">概述</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#已交付" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">已交付</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#进行中与待验收" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">进行中与待验收</span></a></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#后续方向" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">后续方向</span></a><ul class="astro-v3xrpxi4" style="--depth: 1;"><li style="--depth: 1;" class="astro-v3xrpxi4"><a href="#内嵌搜索后端的可选方案" style="--depth: 1;" class="astro-v3xrpxi4"><span style="--depth: 1;" class="astro-v3xrpxi4">内嵌搜索后端的可选方案</span></a></li></ul></li><li style="--depth: 0;" class="astro-v3xrpxi4"><a href="#依据" style="--depth: 0;" class="astro-v3xrpxi4"><span style="--depth: 0;" class="astro-v3xrpxi4">依据</span></a></li></ul></nav></starlight-toc><script type="module" src="/sitehub/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-elbdqdnm"><main data-pagefind-body class="astro-g6zzkhcc" lang="zh-CN" dir="ltr"><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><h1 id="_top" class="astro-e75xqx4o">路线图</h1></div></div><div class="content-panel astro-dw52k6w7"><div class="sl-container astro-dw52k6w7"><div class="sl-markdown-content"><p>本页以当前 main 的代码、规范与验收记录为准。已开 PR 的工作与进行中的接入单独列出；任务 slug 用于在仓库 <code dir="auto">.trellis/tasks/</code> 或归档目录定位来源，不是发布日期承诺。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="已交付">已交付</h2><a class="sl-anchor-link" href="#已交付"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “已交付”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>能力</th>
+<th>当前状态</th>
+<th>来源任务或 PR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tag 搜索范围、MCP 多选、结构化查询、匹配策略与按页面分组</td>
+<td>REST/MCP 合同与代码已实现</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R1–R3；#25</td>
+</tr>
+<tr>
+<td><code dir="auto">sites</code>、<code dir="auto">search</code>、<code dir="auto">read</code>、<code dir="auto">overview</code></td>
+<td>只读 CLI，含项目配置默认范围与 JSON 输出</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R4</td>
+</tr>
+<tr>
+<td><code dir="auto">sitehub mcp</code>、<code dir="auto">sitehub setup</code> 与源码安装 CLI</td>
+<td>已交付；实例 Skill 和默认连接可通过 setup 配置</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R8–R9、<code dir="auto">11-27-sitehub-onboarding</code></td>
+</tr>
+<tr>
+<td>全局共享 skill</td>
+<td>已在 agent-skills 发布；MCP 或 CLI 均先限定范围，再搜索和逐页读取</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R6</td>
+</tr>
+<tr>
+<td>根页面 canonical Markdown 地址与域名校验提示</td>
+<td>根页面新链接使用 <code dir="auto">/index.html.md</code>；空正文搜索故障已修复</td>
+<td><code dir="auto">10-17-review-debt</code>；#29、#30</td>
+</tr>
+<tr>
+<td>根 llms 分层</td>
+<td>站点目录最多 8 KiB，列简介、设计入口与分区链接；根分区清单独立</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R7；#42</td>
+</tr>
+<tr>
+<td>setup 配置写入安全</td>
+<td>保留权限与数字精度，写入前比较快照；操作前仍须退出宿主</td>
+<td><code dir="auto">10-18-setup-json-write-safety</code></td>
+</tr>
+<tr>
+<td>Markdown 分区与完整 HTML 外壳</td>
+<td>已交付解析、双链、目录/TOC/反链、断链诊断、搜索、Markdown 与独立 HTML 页面；外壳含主题、导航、关系图与正文增强</td>
+<td><code dir="auto">10-17-markdown-sections</code>、<code dir="auto">10-19-markdown-html-shell</code>；#74–#79、#81、#82</td>
+</tr>
+<tr>
+<td>命名预览通道</td>
+<td>独立 alias、TTL、预览发布与 list/delete；不进入正式激活历史或聚合搜索，尚未自动接入 PR 发布</td>
+<td><code dir="auto">10-17-preview-channel</code></td>
+</tr>
+<tr>
+<td>在线备份与离线恢复</td>
+<td>admin 一致快照下载、离线 restore 与测试实例冷恢复演练已完成；索引从已发布内容回填</td>
+<td><code dir="auto">10-17-backup-restore</code></td>
+</tr>
+<tr>
+<td>混合语义搜索与相关文档</td>
+<td>可选 embedder，支持 keyword、hybrid、semantic；整查询计划降级并报告 <code dir="auto">mode_used</code> / <code dir="auto">degraded_reason</code>，REST 缺省仍为 keyword</td>
+<td><code dir="auto">10-17-docs-semantic-search</code>；#38</td>
+</tr>
+<tr>
+<td>语义搜索效果评估</td>
+<td>2026-10-21 已完成中英文查询评估；负责人决定 MCP / CLI 缺省 hybrid 0.5（已由 #120 交付）</td>
+<td><code dir="auto">10-17-docs-semantic-search</code> R5，<code dir="auto">research/eval.md</code></td>
+</tr>
+<tr>
+<td>语义搜索可靠性与 Agent 默认 hybrid</td>
+<td>缺向量的公开代次在 provider 恢复后自动补齐（与既有回填互斥、不重复计费）；降级原因区分 <code dir="auto">semantic_rate_limited</code> / <code dir="auto">semantic_cooling_down</code>；MCP 与 CLI 缺省 hybrid 0.5，门户与 REST 缺省仍为 keyword</td>
+<td><code dir="auto">10-21-semantic-reliability</code>；#120</td>
+</tr>
+<tr>
+<td>门户搜索与项目范围</td>
+<td>范围条、语法标签、斜杠命令、帮助卡、按页面合并和混合开关已接入；项目与站点取并集，项目分面的辅助请求固定 keyword</td>
+<td><code dir="auto">10-17-docs-search-scoping</code> R5 / R5b；<code dir="auto">10-17-search-ui-components</code></td>
+</tr>
+<tr>
+<td>范围方案示例</td>
+<td>按真实站点标签生成，避免固定项目示例与实例数据不符</td>
+<td>#101</td>
+</tr>
+<tr>
+<td>管理控制台</td>
+<td>token 登录，站点/版本/元数据/域名/预览/删除管理，token 管理与实例状态已交付</td>
+<td><code dir="auto">10-19-admin-console-backend</code>、<code dir="auto">10-19-admin-console-frontend</code>、<code dir="auto">10-20-admin-console-followups</code></td>
+</tr>
+<tr>
+<td>登录限流</td>
+<td>按来源前缀分桶，不让一个来源耗尽所有来源的登录预算</td>
+<td><code dir="auto">10-21-login-limiter-buckets</code>；#100</td>
+</tr>
+<tr>
+<td>删除站点验收</td>
+<td>Claude 已完成 <code dir="auto">sitehub-smoke</code> 备份后删除、公开面/数据面核对与同名重新登记；真实 Meili 删除退休集成已有通过记录</td>
+<td><code dir="auto">10-19-admin-console</code> PRD 2026-10-21 验收记录；<code dir="auto">10-21-delete-site-search-integration</code></td>
+</tr>
+<tr>
+<td>代码 Wiki 两种发布形态</td>
+<td><code dir="auto">/wiki/</code> 是可搜索、可直接链接、Agent 可读的人读入口；<code dir="auto">/openwiki/</code> 是不参与搜索的 OpenWiki 原样图谱；<code dir="auto">/prototypes/</code> 也不参与搜索</td>
+<td><code dir="auto">10-19-openwiki-publish</code> R1–R6；#71、#72、#78</td>
+</tr>
+<tr>
+<td>发布后分区入口巡检</td>
+<td>dev-site 发布 ready 后核对当前版本，再逐个请求全部分区入口（含 <code dir="auto">/wiki/</code>），有界重试后汇总所有非 200 并让 workflow 失败；2026-10-23 首个 main run 六个入口全部 200</td>
+<td><code dir="auto">10-19-openwiki-publish</code> R7；#118</td>
+</tr>
+<tr>
+<td>OpenWiki Agent 对比评估</td>
+<td>2026-10-21 完成：4 个真实任务、有无 wiki 各跑一次，结论正确性一致（8/8），核心文件覆盖 27/27 对 26/27；有 wiki 组每任务多读约 5 个文件、多约 1.2k token，耗时持平。收益在跨层任务的覆盖面，暂不推广到其他项目，先在 sitehub 日常使用中观察</td>
+<td><code dir="auto">10-19-openwiki-pilot</code>，<code dir="auto">research/agent-comparison.md</code>；#108</td>
+</tr>
+<tr>
+<td>临时 sitehub 本地预览</td>
+<td><code dir="auto">sitehub preview --mode sitehub</code> 在本机起一次性完整 sitehub（门户、llms、MCP），<code dir="auto">--search</code> 只连本机 Meili、用临时索引并在退出时删除；<code dir="auto">publish --preview-branch</code> 用分支名作预览别名，<code dir="auto">--open</code> 发布后打开浏览器</td>
+<td><code dir="auto">10-23-local-temp-sitehub</code>；#129</td>
+</tr>
+<tr>
+<td>本地快速预览与 dev 模式</td>
+<td><code dir="auto">sitehub preview</code> 直接托管 <code dir="auto">sitehub.yaml</code> 的全部或部分分区（<code dir="auto">--section</code>），<code dir="auto">sitehub dev</code> 监听变化自动刷新、出错保留上一代；无需服务端、token 或 Meili，默认不建索引、不生成 llms；<code dir="auto">--host</code> 可开放给局域网 / tailnet，主机名访问时站点与门户占相邻两个端口</td>
+<td><code dir="auto">10-23-local-fast-serve</code>、<code dir="auto">10-23-local-preview-remote-access</code>；#125、#127</td>
+</tr>
+<tr>
+<td>站点可见性（私有站点）</td>
+<td>站点可设 private：未授权者在托管 Host（含预览与额外域名）、门户、搜索、llms、MCP 中都看不到；<code dir="auto">site:&lt;name&gt;:read</code> 授权，浏览器经门户一次性票据换站点会话，两步退出同时退出门户。显式无效 Bearer 读公开内容一律 401。2026-10-24 线上与真实浏览器验收通过；SSO（Gitea OAuth2）后续接入</td>
+<td><code dir="auto">10-24-site-visibility</code>；#132</td>
+</tr>
+<tr>
+<td>增量上传</td>
+<td><code dir="auto">sitehub.yaml</code> / 带清单目录发布按当前版本逐文件 SHA-256 协商，只传变化文件，服务端硬链接复用并核对复用文件摘要；不支持或基准不可用时回退整包。线上只改一个文件时上传 264 B（整包 270,633 B），摘要一致</td>
+<td><code dir="auto">10-24-incremental-upload</code>；#133</td>
+</tr>
+<tr>
+<td>Git 同步</td>
+<td>站点登记公开或凭据绑定 hosts/sites 的 Git 来源，服务端 go-git 浅拉取、只导出 <code dir="auto">--path</code> 子树的 markdown / html 分区，按新提交发布；永不执行仓库代码，手动回滚不会被同一提交撤销。线上已对内网 Gitea 开启（5m 轮询）</td>
+<td><code dir="auto">10-24-git-sync</code>；#134</td>
+</tr>
+<tr>
+<td>测试稳定性与 10-24 评审遗留</td>
+<td>httpapi 独立夹具并行化，<code dir="auto">go test -race ./...</code> 恢复默认包时限（httpapi 单独 race 284s → 69s）；写进度续期改用 synctest 虚拟时间验证；UI story 在初始化阶段预载无障碍引擎。Git 同步的显式 IP 例外绑定端口、pack 预算随 <code dir="auto">max_bytes</code> 收紧、已登记来源每次同步按当前策略复核；增量上传复用后基准变化时回退整包；站点 Cookie 说明页提供安全重新登录入口</td>
+<td><code dir="auto">10-24-stability-followups</code>；#137</td>
+</tr>
+<tr>
+<td>CI 候选晋升与范围感知 lane 接入</td>
+<td>同仓 PR 写入候选镜像，FF 合并的 main 直接晋升同一 digest、不重复构建；非 FF 合并未命中时回退完整构建。qa / publish-action 两条 lane 按改动范围启用，仅 <code dir="auto">web/src/**</code>、<code dir="auto">apps/dev-docs/src/**</code> 可只跑 qa，未登记路径全量，main 补跑 PR 未验证的 lane；每日自然 schedule 全量质量与本地镜像冒烟，不发布不部署。提速收益未评估（负责人 2026-10-26 豁免三轮耗时对比）。本地提交前仍须完整 <code dir="auto">pnpm qa</code></td>
+<td><code dir="auto">10-22-ci-product-adoption</code>；#112–#116</td>
+</tr>
+<tr>
+<td>本站发布与基础托管</td>
+<td>已随 main 自动发布六个分区；发布、差异、回滚、域名与主域名、五种适配器和公开读取均可用</td>
+<td><code dir="auto">10-17-sitehub-dev-site</code>、<code dir="auto">10-16-publish-observability</code>、<code dir="auto">10-16-site-domains</code>；<code dir="auto">sitehub.yaml</code></td>
+</tr>
+<tr>
+<td>Git 仓库建站与发布文件规则</td>
+<td>公开或凭据绑定的 Git 仓库整库建站；repopolicy 按 include/exclude 与保留路径裁决发布文件，防止 <code dir="auto">sitehub.yaml</code>、<code dir="auto">.env</code> 等进入产物</td>
+<td><code dir="auto">11-06-git-knowledge-site</code></td>
+</tr>
+<tr>
+<td>单端口路径托管</td>
+<td><code dir="auto">hosting.mode = "path"</code>：站点托管在门户同源 <code dir="auto">/s/&lt;site&gt;/</code> 下，<code dir="auto">base_domain</code> 不使用；无通配域名与证书也能部署</td>
+<td><code dir="auto">11-06-git-knowledge-site</code></td>
+</tr>
+<tr>
+<td>默认 Starlight 渲染知识库</td>
+<td>markdown 分区缺省使用 Starlight 渲染，<code dir="auto">renderer = "go-template"</code> 显式保留旧引擎</td>
+<td><code dir="auto">11-09-starlight-default-renderer</code></td>
+</tr>
+<tr>
+<td>目录阅读菜单与返回顶部</td>
+<td>生成的目录页提供阅读菜单与返回顶部交互，<code dir="auto">directory_pages</code> 配置控制</td>
+<td><code dir="auto">11-09-directory-agent-reading</code></td>
+</tr>
+<tr>
+<td>SVG 提取隔离与 md-shell 迁移 pele</td>
+<td>HTML/Starlight 提取丢弃整个 SVG 子树；浏览器渲染迁移 pele 1.9.1，ShellVersion 3 / GeneratorVersion 6</td>
+<td><code dir="auto">10-27-svg-extraction-pele-mdshell</code>；#151</td>
+</tr>
+<tr>
+<td>项目级 skill 端点与 well-known 发现索引</td>
+<td>站点提供 SKILL.md 端点与 <code dir="auto">/.well-known/</code> 发现索引；SKILL.md 带 YAML frontmatter，<code dir="auto">npx skills add</code> 可识别</td>
+<td><code dir="auto">11-12-sitehub-skill-endpoint</code></td>
+</tr>
+</tbody>
+</table>
+<p>使用入口见 <a href="/sitehub/guide/search/">搜索</a>、<a href="/sitehub/guide/cli/">CLI</a> 和 <a href="/sitehub/guide/mcp/">MCP</a>。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="进行中与待验收">进行中与待验收</h2><a class="sl-anchor-link" href="#进行中与待验收"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “进行中与待验收”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>状态与边界</th>
+<th>来源任务或 PR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenWiki 增量 CI</td>
+<td>负责人 2026-10-20 暂缓；当前 Wiki 不随每次代码提交自动增量更新</td>
+<td><code dir="auto">10-19-openwiki-incremental</code></td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="后续方向">后续方向</h2><a class="sl-anchor-link" href="#后续方向"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “后续方向”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>当前约束</th>
+<th>来源任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内嵌搜索后端（零依赖关键词模式）</td>
+<td>未排期。目的是让 sitehub 不部署 Meilisearch 也能提供关键词搜索（他人自托管、<code dir="auto">sitehub dev</code> 本地预览）；语义 / 混合检索与拼写容错仍只由 Meilisearch 提供。可选方案见下文</td>
+<td>未建任务（2026-10-25 负责人决定先登记方案）</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="内嵌搜索后端的可选方案">内嵌搜索后端的可选方案</h3><a class="sl-anchor-link" href="#内嵌搜索后端的可选方案"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “内嵌搜索后端的可选方案”</span></a></div>
+<p>现有搜索层通过 <code dir="auto">internal/search</code> 的 <code dir="auto">Index</code> 接口访问索引（设置、写入、等待任务、删除代次、多路查询、核对代次、健康检查），Meilisearch 是其中一个实现。内嵌方案就是再提供一个进程内实现，REST、MCP、门户与 CLI 的合同不变。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>做法</th>
+<th>优点</th>
+<th>代价与风险</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. SQLite FTS5</td>
+<td>独立 db 文件存记录与 FTS5 表；BM25 排序；分面用 <code dir="auto">GROUP BY</code>；片段用 <code dir="auto">snippet()</code></td>
+<td>不新增依赖（已用纯 Go SQLite）；备份可并入现有快照</td>
+<td>默认分词器不切中文、trigram 查不到两字词，需写入前自行做中日韩二元组切分；须与主库隔离，避免写锁争用</td>
+</tr>
+<tr>
+<td>B. Bleve</td>
+<td>纯 Go 全文索引库，独立索引目录</td>
+<td>自带中日韩二元组分析器、分面与高亮</td>
+<td>新增依赖与索引目录，备份恢复要扩展；向量检索需 cgo，不采用</td>
+</tr>
+<tr>
+<td>C. 浏览器端索引（Pagefind / MiniSearch 等）</td>
+<td>构建或处理阶段生成静态索引，门户在浏览器里检索</td>
+<td>服务端零计算</td>
+<td>REST、MCP、CLI 用不了；Storybook、OpenAPI、Markdown 分区要自行生成索引；私有站点的索引无法按授权裁剪。只适合作为门户的补充，不作为后端替代</td>
+</tr>
+</tbody>
+</table>
+<p>共同工作：把现在拼成 Meilisearch 语法的过滤条件改为结构化表示，再由各后端翻译；把搜索集成测试改为两个后端都必须通过的一致性测试；配置上以 <code dir="auto">meilisearch.url</code> 为空时是否启用内嵌后端作为开关。倾向 A 或 B，C 不作为后端方案。</p>
+<p>备份恢复的运行态边界另见 <a href="/sitehub/design/operations/">部署形态与运维</a>。</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="依据">依据</h2><a class="sl-anchor-link" href="#依据"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “依据”</span></a></div>
+<ul>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-17-post-mvp-queue/research/completion.md</code>：早期队列交付记录。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-17-docs-search-scoping/</code>、<code dir="auto">10-17-sitehub-dev-site/</code>：搜索与文档站原始范围。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-17-docs-semantic-search/research/eval.md</code>：2026-10-21 效果评估与默认模式决定。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-19-markdown-html-shell/</code>：已交付外壳的设计与实施记录。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-19-admin-console/prd.md</code>：删除验收和真实 Meili 集成的追加记录；旧待办已被文末验收更新。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-19-openwiki-publish/prd.md</code>、<code dir="auto">10-19-openwiki-pilot/</code>：代码 Wiki 发布、入口巡检与 Agent 对比评估。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-21-semantic-reliability/</code>：语义搜索可靠性、降级原因与 Agent 默认 hybrid 的交付与验收记录。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-23-local-site-preview/</code> 及其子任务：本地快速预览、dev 模式、局域网访问与临时 sitehub 的设计、实施与验收记录。</li>
+<li><code dir="auto">.trellis/tasks/archive/2026-10/10-13-sitehub-mvp/</code>：Git、增量上传与团队阶段早期规划。</li>
+<li><code dir="auto">.trellis/spec/backend/</code>：CLI、搜索、Agent、内容处理、发布与备份恢复的当前合同。</li>
+</ul></div><footer class="sl-flex astro-daycgbbn"><div class="meta sl-flex astro-daycgbbn"></div><div class="pagination-links print:hidden astro-hzh3sorb" dir="ltr"><a href="/sitehub/design-system/" rel="prev" class="astro-hzh3sorb"><svg aria-hidden="true" class="astro-hzh3sorb astro-y5oqdhas" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-hzh3sorb">上一页<br class="astro-hzh3sorb"><span class="link-title astro-hzh3sorb">设计规范</span></span></a></div></footer></div></div></main></div></div></div></div><script defer src="/sitehub/_sitehub/search/widget.js" data-sitehub-static-search="1" data-sitehub-base="/sitehub"></script>
+</body></html>

@@ -1,0 +1,65 @@
+# 代码 Wiki
+
+[Full Markdown](https://mudssky.github.io/sitehub/wiki/llms-full.txt)
+
+- [代码 Wiki](https://mudssky.github.io/sitehub/wiki.md)
+
+## architecture
+
+- [架构](https://mudssky.github.io/sitehub/wiki/architecture.md)
+
+### runtime
+
+- [运行时组装与 HTTP 边界](https://mudssky.github.io/sitehub/wiki/architecture/runtime.md) — serve 命令是 sitehub 的组合根：cmd/sitehub/serve.go 先完成全部依赖组装与启动回填，再进入 runHTTP 管理 HTTP 监听与后台 worker。
+
+### storage
+
+- [SQLite 状态与文件代次](https://mudssky.github.io/sitehub/wiki/architecture/storage.md) — internal/store/store.go 的 Open 打开 data\_dir/sitehub.db （FileName 常量），使用 modernc.org/sqlite 纯 Go 驱动，并通过内嵌 goose provider（禁用全局注册表、不读磁盘）把迁移执行到最新版本。
+
+## concepts
+
+- [概念](https://mudssky.github.io/sitehub/wiki/concepts.md)
+
+### content
+
+- [内容适配与公开读取](https://mudssky.github.io/sitehub/wiki/concepts/content.md) — 内容流水线把一次发布分区成统一内容模型，生成候选目录，由搜索建立候选代次索引，最后由 internal/contentreader 的 Reader 在成功快照上公开读取。
+
+### search
+
+- [搜索代次与语义查询](https://mudssky.github.io/sitehub/wiki/concepts/search.md) — 搜索 Service 实现 release.Processor，在内容处理器之后运行。
+
+## development
+
+- [开发](https://mudssky.github.io/sitehub/wiki/development.md)
+
+### frontend-quality
+
+- [前端扩展与质量门禁](https://mudssky.github.io/sitehub/wiki/development/frontend-quality.md) — web/src/main.tsx 组装 React、TanStack Query、PortalUiProvider 与 RouterProvider。
+
+## integrations
+
+- [集成](https://mudssky.github.io/sitehub/wiki/integrations.md)
+
+### cli-mcp
+
+- [CLI 与 MCP 接入边界](https://mudssky.github.io/sitehub/wiki/integrations/cli-mcp.md) — CLI 不是第二套发布或索引实现。
+
+## operations
+
+- [运维](https://mudssky.github.io/sitehub/wiki/operations.md)
+
+### configuration
+
+- [配置加载与发布清单](https://mudssky.github.io/sitehub/wiki/operations/configuration.md) — 优先级为默认值 &lt; TOML &lt; 环境变量 &lt; 显式 flag。
+
+## quickstart
+
+- [代码导航与改动入口](https://mudssky.github.io/sitehub/wiki/quickstart.md) — 本页帮助从「要改什么」找到调用链和验证入口。
+
+## workflows
+
+- [流程](https://mudssky.github.io/sitehub/wiki/workflows.md)
+
+### releases
+
+- [发布、激活与恢复](https://mudssky.github.io/sitehub/wiki/workflows/releases.md) — 调用链为 cmd/sitehub/publish.go → 生成 Go client → httpapi.UploadRelease → release.Service.Upload 。

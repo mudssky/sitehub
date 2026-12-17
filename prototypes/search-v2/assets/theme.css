@@ -1,0 +1,138 @@
+/*
+ * 主题预设：模拟服务端 internal/theme 按 ui-kit ThemeTokens 渲染出的 /themes.css。
+ *
+ * 规则（父任务 design.md 第 10 节；契约扩展已于 2026-10-13 评审定稿）：
+ * - 每套预设一组 `:root[data-theme-preset="<名>"]`（浅色）与 `:root[data-theme-preset="<名>"][data-theme="dark"]`（深色）。
+ * - 颜色：`--ui-<颜色名>`（fg2 → fg-2，onPrimary → on-primary）。
+ * - 非颜色（ui-kit 契约扩展的运行时变量，命名规则与颜色一致）：
+ *   字体 `--ui-font-text|mono`，圆角 `--ui-radius-sm|control|panel`，控件高度 `--ui-control-base|touch`，
+ *   字号 `--ui-text-<step>` 与 `--ui-text-<step>--line-height`，step 为 ui-kit TYPE_STEPS（caption、meta、body、item、title、page、metric）。
+ *   非颜色变量只写在浅色块里，深色块只覆盖颜色。
+ * - 页面样式（app.css）只读这些变量，不写死颜色、字体、圆角、字号与控件高度。
+ */
+
+/* ---------- 预设 ui-kit：取值转写自 @ui-kit/tokens defaultTokens ---------- */
+
+:root,
+:root[data-theme-preset="ui-kit"] {
+  color-scheme: light;
+  --ui-canvas: #f4f5f7;
+  --ui-surface: #ffffff;
+  --ui-fg: #1f2328;
+  --ui-fg-2: #59636e;
+  --ui-fg-3: #818b98;
+  --ui-line: #d1d9e0;
+  --ui-line-2: #e6eaef;
+  --ui-primary: #1f6feb;
+  --ui-on-primary: #ffffff;
+  --ui-success: #1a7f37;
+  --ui-warning: #9a6700;
+  --ui-danger: #cf222e;
+
+  --ui-font-text: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ui-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+  --ui-radius-sm: 4px;
+  --ui-radius-control: 6px;
+  --ui-radius-panel: 8px;
+  --ui-control-base: 32px;
+  --ui-control-touch: 44px;
+
+  --ui-text-caption: 12px;
+  --ui-text-caption--line-height: 1.5;
+  --ui-text-meta: 13px;
+  --ui-text-meta--line-height: 1.5;
+  --ui-text-body: 14px;
+  --ui-text-body--line-height: 1.6;
+  --ui-text-item: 15px;
+  --ui-text-item--line-height: 1.5;
+  --ui-text-title: 18px;
+  --ui-text-title--line-height: 1.4;
+  --ui-text-page: 22px;
+  --ui-text-page--line-height: 1.3;
+  --ui-text-metric: 30px;
+  --ui-text-metric--line-height: 1.1;
+}
+
+:root[data-theme="dark"],
+:root[data-theme-preset="ui-kit"][data-theme="dark"] {
+  color-scheme: dark;
+  --ui-canvas: #0d1117;
+  --ui-surface: #151b23;
+  --ui-fg: #f0f6fc;
+  --ui-fg-2: #9198a1;
+  --ui-fg-3: #656c76;
+  --ui-line: #3d444d;
+  --ui-line-2: #2a313c;
+  --ui-primary: #4493f8;
+  --ui-on-primary: #0d1117;
+  --ui-success: #3fb950;
+  --ui-warning: #d29922;
+  --ui-danger: #f85149;
+}
+
+/*
+ * ---------- 预设 duty-desk：lifeops「值班台」（packages/ui/src/theme/tokens.ts）映射到同一契约 ----------
+ * 颜色：paper→canvas、panel→surface、ink→fg、ink2→fg2、ink3→fg3、rule→line、rule2→line2、
+ *       ink→primary（值班台主按钮是墨色，评审接受；链接靠下划线区分）、onInk→onPrimary、go→success、amber→warning、alarm→danger。
+ *       paper2 与 14 个领域色不在契约内，不映射。warning 只做标记（圆点、荧光笔底），不做文字色。
+ * 字体：FONTS.text 的系统字体部分（去掉需要打包的 Barlow）；值班台没有等宽栈，mono 沿用 ui-kit 的系统等宽栈。
+ * 圆角：RADII（sm 4 / key→control 6 / panel 8）。控件高度：CONTROL_HEIGHT（base 36 / touch 44）。
+ * 字号：TYPE_SCALE 中与 TYPE_STEPS 同名的 7 档；label（13）与 metric-lg（34）没有对应档位，不映射。
+ */
+
+:root[data-theme-preset="duty-desk"] {
+  color-scheme: light;
+  --ui-canvas: #ecefec;
+  --ui-surface: #f8f9f7;
+  --ui-fg: #18242e;
+  --ui-fg-2: #52606a;
+  --ui-fg-3: #7a868d;
+  --ui-line: #c7cfcb;
+  --ui-line-2: #dde3df;
+  --ui-primary: #18242e;
+  --ui-on-primary: #f8f9f7;
+  --ui-success: #13795b;
+  --ui-warning: #d98e04;
+  --ui-danger: #c23b3b;
+
+  --ui-font-text: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+  --ui-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+
+  --ui-radius-sm: 4px;
+  --ui-radius-control: 6px;
+  --ui-radius-panel: 8px;
+  --ui-control-base: 36px;
+  --ui-control-touch: 44px;
+
+  --ui-text-caption: 12px;
+  --ui-text-caption--line-height: 1.5;
+  --ui-text-meta: 12.5px;
+  --ui-text-meta--line-height: 1.5;
+  --ui-text-body: 14px;
+  --ui-text-body--line-height: 1.6;
+  --ui-text-item: 15px;
+  --ui-text-item--line-height: 1.5;
+  --ui-text-title: 18px;
+  --ui-text-title--line-height: 1.4;
+  --ui-text-page: 22px;
+  --ui-text-page--line-height: 1.3;
+  --ui-text-metric: 30px;
+  --ui-text-metric--line-height: 1.1;
+}
+
+:root[data-theme-preset="duty-desk"][data-theme="dark"] {
+  color-scheme: dark;
+  --ui-canvas: #16212a;
+  --ui-surface: #1d2a34;
+  --ui-fg: #e6ecea;
+  --ui-fg-2: #9aa8b0;
+  --ui-fg-3: #6e7c85;
+  --ui-line: #33424d;
+  --ui-line-2: #283640;
+  --ui-primary: #e6ecea;
+  --ui-on-primary: #16212a;
+  --ui-success: #3dbb8a;
+  --ui-warning: #f0a62a;
+  --ui-danger: #e56b6b;
+}

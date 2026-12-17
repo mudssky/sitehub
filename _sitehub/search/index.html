@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Search · sitehub 开发文档</title>
+  <style>
+    :root {
+      --canvas: #F4F5F7;
+      --surface: #FFFFFF;
+      --fg: #1F2328;
+      --fg-2: #59636E;
+      --fg-3: #818B98;
+      --line: #D1D9E0;
+      --line-2: #E6EAEF;
+      --primary: #1F6FEB;
+      --mark: #FFF2C2;
+      --font-sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--fg);
+      font: 14px/1.6 var(--font-sans);
+    }
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--fg-2);
+    }
+    .topbar a { color: var(--primary); text-decoration: none; }
+    .topbar a:hover { text-decoration: underline; }
+    h1 { margin: 0 0 14px; font-size: 22px; font-weight: 600; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--line-2);
+    }
+    .search-row input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      font: 15px/1.5 var(--font-sans);
+      color: var(--fg);
+      background: transparent;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line-2);
+      background: #FAFBFC;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--fg-2);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip[aria-pressed="true"] {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .status {
+      padding: 10px 16px;
+      font-size: 12px;
+      color: var(--fg-3);
+      border-bottom: 1px solid var(--line-2);
+    }
+    .results { list-style: none; margin: 0; padding: 0; }
+    .result {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line-2);
+    }
+    .result:last-child { border-bottom: 0; }
+    .result-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .result a {
+      color: var(--primary);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .result a:hover { text-decoration: underline; }
+    .badge {
+      flex-shrink: 0;
+      font-size: 11px;
+      color: var(--fg-2);
+      background: var(--canvas);
+      border: 1px solid var(--line-2);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-family: var(--font-mono);
+    }
+    .excerpt {
+      margin: 6px 0 4px;
+      color: var(--fg-2);
+      font-size: 13px;
+    }
+    .excerpt mark {
+      background: var(--mark);
+      color: var(--fg);
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+    .url {
+      font: 12px/1.4 var(--font-mono);
+      color: var(--fg-3);
+      word-break: break-all;
+    }
+    .empty { padding: 28px 16px; text-align: center; color: var(--fg-2); }
+  </style>
+</head>
+<body data-sitehub-static-search="1" data-sitehub-base="/sitehub">
+  <main class="wrap">
+    <nav class="topbar">
+      <div><a href="/sitehub/">← sitehub 开发文档</a></div>
+      <div><a href="/sitehub/llms.txt">llms.txt</a></div>
+    </nav>
+    <h1>全站搜索 · sitehub 开发文档</h1>
+    <section class="panel">
+      <div class="search-row">
+        <input id="q" type="search" placeholder="输入关键词搜索全站文档、API、组件与 Wiki…" autocomplete="off" autofocus />
+      </div>
+      <div id="filters" class="filters" hidden></div>
+      <div id="status" class="status">正在加载索引…</div>
+      <ul id="results" class="results"></ul>
+    </section>
+  </main>
+  <script type="module">
+    const base = document.body.dataset.sitehubBase || '';
+    const prefix = base + '/_sitehub/search/';
+    const input = document.getElementById('q');
+    const filtersEl = document.getElementById('filters');
+    const statusEl = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+
+    let manifest = null;
+    let pagefind = null;
+    let jsonRecords = null;
+    let activeSection = '';
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function renderFilters(sections) {
+      if (!sections || sections.length <= 1) return;
+      filtersEl.hidden = false;
+      const items = [{ label: '全部', value: '' }, ...sections.map((s) => ({ label: s.title || s.path, value: s.title || s.path }))];
+      filtersEl.innerHTML = '';
+      for (const item of items) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.textContent = item.label;
+        btn.setAttribute('aria-pressed', String(activeSection === item.value));
+        btn.addEventListener('click', () => {
+          activeSection = item.value;
+          for (const child of filtersEl.children) {
+            child.setAttribute('aria-pressed', String(child === btn));
+          }
+          void runSearch();
+        });
+        filtersEl.appendChild(btn);
+      }
+    }
+
+    function renderItems(items, query) {
+      resultsEl.innerHTML = '';
+      if (!query) {
+        statusEl.textContent = '共索引 ' + (manifest ? manifest.document_count : 0) + ' 条内容 · 引擎：' + (manifest ? manifest.engine : 'static');
+        return;
+      }
+      statusEl.textContent = '找到 ' + items.length + ' 条结果';
+      if (items.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = '没有匹配的结果，请尝试其他关键词。';
+        resultsEl.appendChild(li);
+        return;
+      }
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.className = 'result';
+        const excerptHtml = item.excerptHtml || esc(item.excerpt || '');
+        li.innerHTML =
+          '<div class="result-head">' +
+            '<a href="' + esc(item.url) + '">' + esc(item.title || item.url) + '</a>' +
+            (item.section ? '<span class="badge">' + esc(item.section) + '</span>' : '') +
+          '</div>' +
+          (excerptHtml ? '<p class="excerpt">' + excerptHtml + '</p>' : '') +
+          '<div class="url">' + esc(item.url) + '</div>';
+        resultsEl.appendChild(li);
+      }
+    }
+
+    async function searchWithPagefind(query) {
+      const options = activeSection ? { filters: { section: [activeSection] } } : {};
+      const res = await pagefind.search(query, options);
+      const slice = res.results.slice(0, 30);
+      const loaded = await Promise.all(slice.map((r) => r.data()));
+      return loaded.map((d) => ({
+        url: d.url,
+        title: (d.meta && d.meta.title) || d.url,
+        section: (d.meta && (d.meta.section_title || d.meta.section)) || '',
+        excerptHtml: d.excerpt || '',
+      }));
+    }
+
+    function searchWithJSON(query) {
+      const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const out = [];
+      for (const rec of jsonRecords || []) {
+        const sec = rec.section_title || rec.section || '';
+        if (activeSection && sec !== activeSection) continue;
+        const hay = ((rec.title || '') + ' ' + (rec.summary || '') + ' ' + (rec.content || '')).toLowerCase();
+        if (!terms.every((t) => hay.includes(t))) continue;
+        out.push({
+          url: rec.url,
+          title: rec.title || rec.url,
+          section: sec,
+          excerpt: (rec.summary || rec.content || '').slice(0, 180),
+        });
+        if (out.length >= 30) break;
+      }
+      return out;
+    }
+
+    async function runSearch() {
+      const query = input.value.trim();
+      const url = new URL(location.href);
+      if (query) url.searchParams.set('q', query);
+      else url.searchParams.delete('q');
+      history.replaceState(null, '', url);
+      if (!query) {
+        renderItems([], '');
+        return;
+      }
+      try {
+        const items = pagefind ? await searchWithPagefind(query) : searchWithJSON(query);
+        renderItems(items, query);
+      } catch (err) {
+        statusEl.textContent = '搜索失败：' + (err && err.message ? err.message : String(err));
+      }
+    }
+
+    async function boot() {
+      try {
+        const res = await fetch(prefix + 'manifest.json');
+        manifest = await res.json();
+        renderFilters(manifest.sections || []);
+        if (manifest.engine === 'pagefind') {
+          pagefind = await import(prefix + 'pagefind/pagefind.js');
+          if (typeof pagefind.options === 'function') await pagefind.options({ baseUrl: '/' });
+          if (typeof pagefind.init === 'function') await pagefind.init();
+        } else if (manifest.engine === 'json') {
+          const idxRes = await fetch(prefix + 'index.json');
+          jsonRecords = await idxRes.json();
+        }
+        const initial = new URLSearchParams(location.search).get('q') || '';
+        if (initial) input.value = initial;
+        await runSearch();
+      } catch (err) {
+        statusEl.textContent = '加载搜索索引失败：' + (err && err.message ? err.message : String(err));
+      }
+    }
+
+    let timer = 0;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { void runSearch(); }, 120);
+    });
+    void boot();
+  </script>
+</body>
+</html>
