@@ -1,10 +1,16 @@
 # SiteHub
 
+**English** | [简体中文](README.zh-CN.md)
+
 Multi-section documentation portal & static site exporter with aggregated cross-section search, three-tier `llms.txt`, and MCP access for AI agents.
 
 - **Online Documentation & Live Demo (exported by `sitehub export`)**: <https://mudssky.github.io/sitehub/>
 - **Cross-section Static Search Demo**: <https://mudssky.github.io/sitehub/_sitehub/search/>
 - **Agent Index (`llms.txt`)**: <https://mudssky.github.io/sitehub/llms.txt>
+
+[![Watch SiteHub Product Demo (01:34 · English)](assets/pv-en-poster.png)](https://mudssky.github.io/sitehub/video/?lang=en)
+
+[Watch Online (English)](https://mudssky.github.io/sitehub/video/?lang=en) · [Watch Online (中文)](https://mudssky.github.io/sitehub/video/?lang=zh) · [Download MP4 (720p, 4.9 MB)](https://github.com/mudssky/sitehub/releases/download/v0.4.0/sitehub-pv-en-720p.mp4)
 
 > This repository is the **public distribution repository** for SiteHub prebuilt binaries, installation scripts, deployment examples, GitHub Actions wrappers, OpenAPI contract, and issue tracking. The core implementation is currently maintained privately; prebuilt binaries are free to use (see [LICENSE](LICENSE)).
 
