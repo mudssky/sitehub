@@ -1,0 +1,3231 @@
+openapi: 3.1.0
+info:
+  title: sitehub API
+  version: 0.1.0
+  summary: 多站点静态托管、聚合搜索与 Agent 访问
+  description: |
+    sitehub 的 HTTP 契约（唯一来源）。Go 服务端接口（internal/httpapi/apigen）与 Go 客户端（internal/apiclient）
+    由 oapi-codegen 从本文件生成，生成物入库；修改本文件后运行 `pnpm gen`，`pnpm gen:check` 检查漂移。
+
+    路由按 Host 分流：本契约中的 API 路径在 `public_url` 的门户 Host 上提供（`hosting.base_domain` 仅用于默认站点子域名），
+    探针（`/healthz`、`/readyz`、`/version`）在任意 Host 上都可用；站点内容不在本契约中，由静态托管按 `hosting.mode` 提供地址——
+    域名模式（默认）在 `<site>.<base_domain>` 上，path 模式在门户 Host 同源的 `/s/<site>/` 下（此时 `hosting.base_domain` 不使用），
+    包括托管层「生成内容叠加层」提供的站点目录 `llms.txt`、section 清单 `<section path>llms.txt`
+    与页面 Markdown `<页面路径>.md`。只读 MCP 端点位于门户 Host 的 `/mcp`（Streamable HTTP），不在本契约中。
+
+    约定：
+    - 公开站点读取默认匿名，私有站点仅本站或通配 read/publish/manage 与 admin可读；不可读私有站点按404过滤。域名管理列表也需要认证。受保护操作接受 Bearer token 或门户会话 cookie；域名管理使用 admin 或 site:<name>:manage，发布使用 admin 或 site:<name>:publish。
+    - auth.anonymous_read 默认 true；设为 false 时，原公开的门户数据读取（含主题列表）、门户 llms.txt、MCP 均要求任意有效 token 或会话。可选 security 的匿名分支仅描述默认模式；收紧时缺失/无效身份返回401。read 不授予预览或管理权限。
+    - 托管 Host 内容、探针、证书许可检查与 SPA 页面/静态资源不受读取开关影响；此开关不是私有站点访问控制。
+    - Cookie 认证的非 GET/HEAD 操作同时要求精确 canonical Origin 与 X-Sitehub-CSRF；只要 Authorization 头存在就只验证 Bearer，不回退 cookie。
+    - 领域错误使用 RFC 9457 `application/problem+json`（`Problem`），客户端按 `code` 分支。证书许可、文件传输和浏览器站点访问的特殊响应以各操作定义为准。
+    - 时间为 RFC 3339 UTC；ID 为 UUIDv7。
+  license:
+    name: Proprietary
+servers:
+  - url: https://docs.example.internal
+    description: 门户域名（示例）
+tags:
+  - name: dev
+    description: 仅本地 dev 的独立回环控制端口提供，serve 与 preview 不注册。
+  - name: probes
+    description: 运维探针，任意 Host 可用，不需要认证，响应不是 problem+json。
+  - name: sites
+    description: 站点登记与查询。
+  - name: releases
+    description: 发布、版本列表、激活历史栈与独立回滚；回滚原子弹出上一个可用版本。
+  - name: tokens
+    description: 发布 token 的签发与吊销（admin）。
+  - name: search
+    description: 跨站点聚合搜索（经服务端转发 Meilisearch）。
+  - name: agent
+    description: 面向 Agent 的 llms.txt 与页面 Markdown。
+  - name: themes
+    description: 门户主题预设。
+  - name: admin
+    description: 管理员在线一致备份、脱敏配置与实例诊断。
+  - name: session
+    description: 门户登录、当前身份与退出；所有响应（包括错误）均为 Cache-Control no-store。
+security: []
+paths:
+  /api/v1/dev/sessions/{session}/revisions/{revision}:
+    parameters:
+      - name: session
+        in: path
+        required: true
+        schema: {type: string, minLength: 1, maxLength: 128}
+      - name: revision
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1, maximum: 9007199254740991}
+    put:
+      operationId: submitDevRevision
+      tags: [dev]
+      summary: 接收本地渲染批次
+      description: |
+        仅 dev 的回环控制监听器可用；使用 Go 分配的会话 Bearer，浏览器不持有此凭据。
+        result_file 必须位于会话受控工作根，digest 为完成结果 JSON 的 SHA256。
+        同批同摘要幂等；同批不同摘要、旧批次返回409。202仅表示接受，应用完成须GET查询。
+        最大正文64KiB，禁止浏览器Origin，不接受cookie或跨域写入。
+      security: [{devSessionBearer: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DevRevisionSubmission'}
+      responses:
+        '202':
+          description: 已接收或同摘要幂等重试，状态独立表示是否应用
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DevRevisionState'}
+        default:
+          $ref: '#/components/responses/Problem'
+    get:
+      operationId: getDevRevision
+      tags: [dev]
+      summary: 查询本地批次接收与应用状态
+      security: [{devSessionBearer: []}]
+      responses:
+        '200':
+          description: 当前批次状态
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DevRevisionState'}
+        default:
+          $ref: '#/components/responses/Problem'
+  /healthz:
+    get:
+      operationId: getHealthz
+      tags: [probes]
+      summary: 存活探针
+      description: 进程能处理请求即 200，不检查下游。
+      responses:
+        "200":
+          description: 存活
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+  /readyz:
+    get:
+      operationId: getReadyz
+      tags: [probes]
+      summary: 就绪探针
+      description: |
+        检查 SQLite 可写、data_dir 可写（关键依赖，失败返回 503）与 Meilisearch（非关键，失败只把 status 记为 degraded）。
+        响应只有固定的状态字段，失败原因只写服务端日志。
+      responses:
+        "200":
+          description: 就绪（可能处于降级状态）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+        "503":
+          description: 关键依赖不可用
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Readiness"
+  /version:
+    get:
+      operationId: getVersion
+      tags: [probes]
+      summary: 构建信息
+      responses:
+        "200":
+          description: 构建时注入的版本信息
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BuildInfo"
+  /agents/setup.md:
+    get:
+      operationId: getAgentSetup
+      tags: [agent]
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      summary: 获取本实例的 Agent 接入说明
+      responses:
+        "200":
+          description: 使用规范实例地址生成的 Markdown 接入说明
+          content:
+            text/markdown:
+              schema:
+                type: string
+        "206":
+          description: 接入说明部分内容
+          content:
+            text/markdown:
+              schema:
+                type: string
+            multipart/byteranges:
+              schema:
+                type: string
+        "304":
+          description: 接入说明未变化
+        "416":
+          description: Range 无法满足
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /downloads/cli/index.json:
+    get:
+      operationId: getCliDownloadIndex
+      tags: [agent]
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      summary: 获取与服务器同一构建的 CLI 下载索引
+      responses:
+        "200":
+          description: 同源平台归档、构建标识和校验信息
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CLIDownloadIndex"
+        "304":
+          description: 下载索引未变化
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /downloads/cli/{file}:
+    get:
+      operationId: downloadCliFile
+      tags: [agent]
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      summary: 下载索引列出的 CLI 归档或 SHA256SUMS
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CLI 归档或与索引相符的校验文件
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+        "206":
+          description: 下载文件部分内容
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+            text/plain:
+              schema:
+                type: string
+            multipart/byteranges:
+              schema:
+                type: string
+        "304":
+          description: 下载文件未变化
+        "416":
+          description: Range 无法满足
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /llms.txt:
+    get:
+      operationId: getLlmsTxt
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [agent]
+      summary: 总目录（三层 llms.txt 的第一层）
+      description: |
+        提供 Agent 接入说明、MCP 地址与用法，以及站点标题、一句话描述、站点地址和站点目录 `<site>.<base>/llms.txt` 的链接；不列页面。
+        站点目录与 section 清单由站点 Host 上的托管层提供，不在本契约中。
+        支持 HEAD、Range 与 ETag 条件请求。
+      responses:
+        "200":
+          description: llms.txt 文本
+          content:
+            text/plain:
+              schema:
+                type: string
+        "206":
+          description: llms.txt 部分文本
+          content:
+            text/plain:
+              schema:
+                type: string
+            multipart/byteranges:
+              schema:
+                type: string
+        "304":
+          description: 目录内容未变化
+        "412":
+          description: If-Match 前置条件未满足（无正文）
+        "416":
+          description: Range 无法满足，沿用标准文件传输的文本响应。
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /themes.css:
+    get:
+      operationId: getThemesCss
+      tags: [themes]
+      summary: 全部主题预设的 CSS 变量
+      description: |
+        每个预设渲染为 `:root[data-theme-preset="<名>"]` 与 `:root[data-theme-preset="<名>"][data-theme="dark"]` 下的 `--ui-*` 变量；
+        默认预设同时写在无属性的 `:root` 与 `:root[data-theme="dark"]` 上。预设附带字体时，在最前面输出对应的 `@font-face`。
+        带强 ETag 与 `Cache-Control: no-cache`（预设随部署配置变化，地址不变），支持 If-None-Match。
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSS 文本
+          headers:
+            ETag:
+              schema:
+                type: string
+          content:
+            text/css:
+              schema:
+                type: string
+        "304":
+          description: 未变化
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/session:
+    post:
+      operationId: createSession
+      tags: [session]
+      summary: 使用 token 登录门户
+      description: |
+        唯一公开写操作。Origin 必须精确等于 public_url 的 origin（协议、主机、端口），不接受缺省或子域来源。
+        token 不存在、已吊销或过期均返回相同的 401。登录限速每分钟 5 次、突发 5 次；默认按 RemoteAddr 分桶（IPv4 单个地址、IPv6 按 /64 前缀），忽略转发头；最多跟踪 1024 个来源桶，满表且无已补满的桶可回收时新来源走共享溢出桶（同速率与突发），不会让全部新来源被拒。
+        配置 auth.trusted_proxies 后，仅可信直接对端可使用 X-Forwarded-For，自右向左跳过可信代理取首个不可信 IP，其左侧由客户端控制的条目不采信也不校验；扫描到的可信段非法、缺失或全部可信时回退 RemoteAddr。不信任其它转发头；仅影响登录限流。
+        https 使用 __Host-sitehub_session，http 使用 sitehub_session；均为 host-only、HttpOnly、SameSite=Strict、Path=/，https 额外 Secure。
+        会话绝对上限 12 小时、空闲上限 2 小时，并受来源 token 到期与吊销约束。不要保留登录 token；CSRF token 仅存内存。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "200":
+          description: 已登录；响应携带 Set-Cookie，Cache-Control 为 no-store。
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/LoginRateLimited"
+        default:
+          $ref: "#/components/responses/Problem"
+    get:
+      operationId: getSession
+      tags: [session]
+      summary: 当前身份（whoami）
+      description: |
+        任何有效 token 均可查询自己的身份，无需 admin scope。Bearer 不读取 cookie，不返回 csrf_token。
+        cookie 认证返回 csrf_token 和会话 expires_at；Bearer expires_at 为来源 token 的到期时间，无到期时间时省略。
+        HEAD 具有同样的认证和响应头，但不返回正文。所有响应均 no-store。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 当前身份
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentSession"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSession
+      tags: [session]
+      summary: 退出当前会话
+      description: |
+        Cookie 认证要求 canonical Origin 与 X-Sitehub-CSRF，删除当前会话并清除 cookie。
+        Bearer 认证不要求 CSRF，只清除客户端 cookie，不读取或删除同时携带的 cookie 身份，不吊销 Bearer token。所有响应均 no-store。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "204":
+          description: 已退出；响应携带过期 Set-Cookie。
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/config:
+    get:
+      operationId: getAdminConfig
+      tags: [admin]
+      summary: 脱敏有效配置与来源报告
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: cfg.Report()，secret 仅报告 configured 与 source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigReport"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/status:
+    get:
+      operationId: getAdminStatus
+      tags: [admin]
+      summary: 实例就绪、处理和搜索内部状态
+      description: 仅 admin。依赖不可用仍返回 200 诊断状态；搜索统计不可用时省略 stats，不伪造零值。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 实例诊断快照
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/admin/backup:
+    get:
+      operationId: downloadBackup
+      tags: [admin]
+      summary: 下载在线一致备份
+      description: 仅admin可用；VACUUM INTO快照及其ready产物/成功内容以tar.gz流式输出，期间物理清理延迟但发布与读取继续。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 完整一致备份；backup.json位于归档末尾。中途失败将中断传输，不返回不完整的成功归档。
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              description: attachment，固定的备份文件名。
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          description: 无法准备一致备份。
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites:
+    get:
+      operationId: listSites
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [sites]
+      summary: 列出全部站点
+      parameters:
+        - name: tag
+          in: query
+          description: 只返回带该标签的站点。
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+      responses:
+        "200":
+          description: 站点列表（按名称排序）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createSite
+      tags: [sites]
+      summary: 登记站点
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSiteRequest"
+      responses:
+        "201":
+          description: 已登记
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/domains:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: listSiteDomains
+      tags: [sites]
+      summary: 列出站点额外域名
+      description: 需要 admin 或 site:<name>:manage；配置来源只读，删除返回 409。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 操作成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteDomainList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "default":
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: addSiteDomain
+      tags: [sites]
+      summary: 绑定额外域名
+      description: 需要 admin 或 site:<name>:manage；配置来源只读，删除返回 409。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddSiteDomainRequest"
+      responses:
+        "201":
+          description: 操作成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteDomain"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "default":
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: removeSiteDomain
+      tags: [sites]
+      summary: 删除 API 来源域名
+      description: 需要 admin 或 site:<name>:manage；配置来源只读，删除返回 409。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          schema:
+            $ref: "#/components/schemas/DomainName"
+      responses:
+        "204":
+          description: 操作成功
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "default":
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/domains/primary:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    put:
+      operationId: setSitePrimaryDomain
+      tags: [sites]
+      summary: 选择规范域名或恢复默认地址
+      description: 需要 admin 或 site:<name>:manage；非空域名必须属于本站（含配置绑定），空字符串恢复默认地址。公开地址与生成 llms 读取即时生效，无需重新索引；producer 原文不改，不重定向其他域名。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSitePrimaryDomainRequest"
+      responses:
+        "204":
+          description: 已设置
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/hosting/allowed:
+    get:
+      operationId: checkHostingAllowed
+      tags: [sites]
+      summary: 按需证书域名许可检查
+      description: 公开且不泄露站点身份。已绑定或合法且存在的默认站点返回 200；未知或非法域名返回 404。响应无正文，Cache-Control 为 no-store；每实例共享限流（每秒 100 次，突发 200 次），不信任转发头。缺失、重复或非法 domain 均为 404。
+      parameters:
+        - name: domain
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 允许
+        "404":
+          description: 不允许（无正文）
+        "429":
+          description: 请求过多（无正文）
+          headers:
+            Retry-After:
+              description: 下次尝试前应等待的秒数。
+              schema:
+                type: integer
+                enum: [1]
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: getSite
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [sites]
+      summary: 站点详情
+      responses:
+        "200":
+          description: 站点
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+    patch:
+      operationId: updateSiteMetadata
+      tags: [sites]
+      summary: 编辑未由当前产物管理的站点元数据
+      description: 需要 admin 或本站 manage。当前公开版本清单中已声明的字段（含空字符串和空数组）由产物管理，请求包含这些字段时原子拒绝并返回 409 field_managed_by_artifact。未声明的 title/description 实际变化且有 current 时重新处理 current。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSiteMetadataRequest"
+      responses:
+        "200":
+          description: 更新后的站点
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSite
+      tags: [sites]
+      summary: 删除站点及其全部版本
+      description: 仅 admin；confirm 必须与站点名一致。配置文件仍声明本站域名时拒绝删除。搜索代次异步退休，备份持有的目录延后删除。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteSiteRequest"
+      responses:
+        "200":
+          description: 已删除，返回清理摘要
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteSiteResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/access:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: getSiteAccess
+      tags: [sites]
+      summary: Enter a private site through a one-use host-bound ticket
+      description: >-
+        校验站点 Host 与站内 return 路径。公开站点直达，未登记站点与私有站点的匿名浏览器访问统一跳往门户登录。
+        访问这两类站点时，无效 Bearer 返回 401，有效身份访问未登记站点返回 404，私有站点授权后跳往绑定 Host 的票据回调。
+        所有响应 no-store、no-referrer。
+        票据经重定向传递，访问日志记录路由模板。
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      parameters:
+        - name: host
+          in: query
+          required: true
+          description: 单个规范化主机名，必须归属本站。
+          schema:
+            type: string
+        - name: return
+          in: query
+          required: true
+          description: 单个以 / 开头的站内路径，可含查询串，最多 8192 个 UTF-8 字节。
+          schema:
+            type: string
+        - name: retry
+          in: query
+          description: 缺省或单个值 1。
+          schema:
+            type: integer
+            enum: [1]
+      responses:
+        "302":
+          description: Continue to the public site, portal login or site callback
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: 身份缺少站点读取权限。Accept 包含 text/html 时返回访问提示页，其他请求返回 Problem。
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+            text/html:
+              schema:
+                type: string
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/source:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: getSiteSource
+      tags: [sites]
+      summary: Manage the configured Git source
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: Current Git source and synchronization status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitSource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+    put:
+      operationId: setSiteSource
+      tags: [sites]
+      summary: Manage the configured Git source
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetSiteSourceRequest"
+      responses:
+        "200":
+          description: Current Git source and synchronization status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitSource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+    delete:
+      operationId: deleteSiteSource
+      tags: [sites]
+      summary: Manage the configured Git source
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "204":
+          description: Git source removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/source:pause:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    post:
+      operationId: pauseSiteSource
+      tags: [sites]
+      summary: Change Git synchronization scheduling
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: Current Git source and synchronization status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitSource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/source:resume:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    post:
+      operationId: resumeSiteSource
+      tags: [sites]
+      summary: Change Git synchronization scheduling
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: Current Git source and synchronization status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GitSource"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/admin:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: getSiteAdmin
+      tags: [sites]
+      summary: 含元数据来源的站点管理详情
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 站点及 metadata_sources
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/releases:
+    get:
+      operationId: listRecentReleases
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [releases]
+      summary: 跨站点最近发布
+      description: 返回全部站点的最近发布，包含所属站点，最新的在前。
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 最近发布列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: listReleases
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [releases]
+      summary: 站点的发布历史
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+      responses:
+        "200":
+          description: 发布列表，最新的在前
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseList"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: uploadRelease
+      tags: [releases]
+      summary: 上传并发布一个版本
+      description: |
+        请求体是站点产物的 tar.gz。服务端流式落盘（超过 `limits.upload_bytes` 立即 413）、安全解包
+        （拒绝绝对路径、`..`、符号链接、硬链接与设备文件；限制文件数与解包总大小）、校验根目录的 `sitehub.json`（可选），
+        计算产物摘要；与当前版本相同时返回 200 `unchanged`，否则写入新版本（201 `created`），`activate=true` 时同时激活。
+        需要作用域 `admin` 或 `site:<site>:publish`。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      parameters:
+        - name: base
+          in: query
+          description: Ready release UUID used to assemble an incremental archive. The archive must contain sitehub.json; .sitehub-delete lists removed base files.
+          schema:
+            type: string
+            format: uuid
+        - name: revision
+          in: query
+          description: 构建来源的 VCS revision。
+          schema:
+            type: string
+            maxLength: 128
+        - name: dirty
+          in: query
+          description: 构建时工作区是否有未提交的改动。
+          schema:
+            type: boolean
+            default: false
+        - name: message
+          in: query
+          description: 发布说明。
+          schema:
+            type: string
+            maxLength: 1024
+        - name: activate
+          in: query
+          description: 上传成功后是否立即激活。
+          schema:
+            type: boolean
+            default: true
+        - name: preview
+          in: query
+          description: Named public preview; requires activate=false and never changes the active release.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 63
+            pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        - name: preview_ttl
+          in: query
+          description: Preview lifetime in seconds; requires preview. Defaults to seven days.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2592000
+      requestBody:
+        required: true
+        content:
+          application/gzip:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: 与当前版本内容相同，未创建新版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReleaseResult"
+        "201":
+          description: 已创建新版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReleaseResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Problem"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases/{release}/files:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - name: release
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: '^(current|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'
+    get:
+      operationId: getReleaseFiles
+      tags: [releases]
+      summary: List a ready release's bounded file snapshot in path order
+      description: Requires admin or site publish scope. Responses support gzip and use private, no-store. Unavailable bases return 409 base_unavailable.
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      parameters:
+        - name: preview
+          in: query
+          description: Resolve current against this preview alias; only accepted with release=current.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 63
+            pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      responses:
+        "200":
+          description: Complete file snapshot, bounded by limits.files
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseFiles"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/previews:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: listPreviews
+      tags: [releases]
+      summary: List unexpired named previews (admin or site publish scope)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: Previews sorted by alias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewList"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/previews/{alias}:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - name: alias
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+    delete:
+      operationId: deletePreview
+      tags: [releases]
+      summary: Delete a named preview (admin or site publish scope)
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "204":
+          description: Preview deleted
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/rollback:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    post:
+      operationId: rollbackSite
+      tags: [releases]
+      summary: 原子回滚到上一个曾激活版本
+      description: 在同一事务内弹出上一个 current，跳过已清理、非 ready 或缺失产物的记录。索引失败不妨碍回滚；历史为空返回 409 rollback_unavailable，expected_current_id 不匹配返回 409 current_release_mismatch。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RollbackSiteRequest"
+      responses:
+        "200":
+          description: 已回滚并重新入队内容处理
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases/diff:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+    get:
+      operationId: diffReleases
+      tags: [releases]
+      summary: 比较本站点两个版本的文件快照
+      description: |
+        需要 admin 或 site:<site>:publish。to 缺省为 active，from 缺省为 to 按 UUIDv7 时间顺序的前一个版本。
+        仅返回新增、删除和内容变化的文件，按 path 升序分页；继续分页时固定响应中的 from/to。
+        offset 最大 1000000；若下一页超出此窗口，truncated 仍为 true，但省略 next_offset。
+        新版本清理后仍可比较已保存快照；旧版本无可恢复快照、无 active 或无前一版本返回 409。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      parameters:
+        - name: from
+          in: query
+          schema: {type: string, format: uuid}
+        - name: to
+          in: query
+          schema: {type: string, format: uuid}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000, default: 100}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, maximum: 1000000, default: 0}
+      responses:
+        "200":
+          description: 有界且按路径稳定排序的文件差异
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseDiff"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases/{releaseId}:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - $ref: "#/components/parameters/ReleaseId"
+    get:
+      operationId: getRelease
+      tags: [releases]
+      summary: 查询本站点单个发布版本与处理状态
+      description: 公开站点正式版本默认匿名可读；私有站点需要本站读取权限，否则404。auth.anonymous_read=false 时门户需要任意有效身份。预览版本始终仅 admin 或本站 publish 身份可读，未提供凭据返回401，作用域不足返回403。本操作不适用「无效门户会话 cookie 回退匿名」的通用例外：携带无效 cookie 等同提供无效凭据，一律401，保证预览版本的 401/403 语义不被过期会话掩盖。
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 发布版本
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases/{releaseId}/activate:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - $ref: "#/components/parameters/ReleaseId"
+    post:
+      operationId: activateRelease
+      tags: [releases]
+      summary: 激活一个版本（回滚）
+      description: 把站点的当前版本指针指向该 release（一次数据库更新），随后重新入队内容处理。需要 `admin` 或 `site:<site>:publish`。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 已激活
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/releases/{releaseId}/reindex:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - $ref: "#/components/parameters/ReleaseId"
+    post:
+      operationId: reindexRelease
+      tags: [releases]
+      summary: 重新处理一个版本的内容与索引
+      description: 把该 release 重新入队内容处理。需要 `admin` 或 `site:<site>:publish`；不改变当前激活版本。
+      parameters:
+        - name: renderer
+          in: query
+          description: 将该版本中未指定渲染器且没有预构建产物的原始 Markdown 分区改用 Go 模板。无符合条件的分区或清单选项冲突时返回 400。覆盖独立于产物保存，后续重建沿用。
+          schema:
+            type: string
+            enum: [go-template]
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "202":
+          description: 已接受重新处理
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Release"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/pages/{path}:
+    parameters:
+      - $ref: "#/components/parameters/SiteName"
+      - name: path
+        in: path
+        required: true
+        description: |
+          相对站点根的页面路径，例如 `guide/intro.md`。服务端以通配路由匹配剩余路径，接受 `/` 或 `%2F`，仅解码一次。
+          映射到 Markdown 文件后，路径最多 1024 个 UTF-8 字节、64 段，每段最多 255 字节；空段、点段、反斜杠、百分号与控制字符等非法路径字符会被拒绝。
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 1024
+    get:
+      operationId: getPage
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [agent]
+      summary: 页面 Markdown
+      description: |
+        公开成功生成代次中该页面去掉外壳后的 Markdown 正文；当前处理未完成或失败时回退到上一成功代次并注明来源。
+        生成地址缺失时读取当前产物同址文件；支持 HEAD、Range 与 ETag 条件请求。
+        Agent 通常直接访问同一内容的站点地址 `<site>.<base>/<页面路径>.md`（托管层生成内容叠加层）。
+      responses:
+        "200":
+          description: Markdown 文本
+          content:
+            text/markdown:
+              schema:
+                type: string
+        "206":
+          description: Markdown 部分文本
+          content:
+            text/markdown:
+              schema:
+                type: string
+            multipart/byteranges:
+              schema:
+                type: string
+        "304":
+          description: 页面内容未变化
+        "412":
+          description: If-Match 前置条件未满足（无正文）
+        "416":
+          description: Range 无法满足，沿用标准文件传输的文本响应；领域与参数错误仍为 problem+json。
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens:
+    get:
+      operationId: listTokens
+      tags: [tokens]
+      summary: 列出 token（不含明文）
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: token 列表
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Problem"
+    post:
+      operationId: createToken
+      tags: [tokens]
+      summary: 签发 token
+      description: 明文只在本响应中出现一次；数据库只保存 SHA-256 与前缀。需要 `admin`。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: 已签发
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedToken"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/tokens/{tokenId}/revoke:
+    parameters:
+      - $ref: "#/components/parameters/TokenId"
+    post:
+      operationId: revokeToken
+      tags: [tokens]
+      summary: 吊销 token
+      description: 吊销后立即失效，记录保留。重复吊销是幂等的。需要 `admin`。
+      security:
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      responses:
+        "200":
+          description: 已吊销
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Token"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/search:
+    get:
+      operationId: searchDocuments
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [search]
+      summary: 跨站点聚合搜索
+      description: 服务端持有 Meilisearch key 并转发查询；Meilisearch 不可用时返回 503 `search_unavailable`。
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: 支持 site/tag/type/kind/section 筛选、双引号短语、-排除词及 in:title；与显式同字段筛选取交集，语法错误返回字段级 400。
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: site
+          in: query
+          description: 可重复选择站点（例如 `site=a&site=b`）；同一字段内为或，不同筛选字段之间为与。
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              $ref: "#/components/schemas/SiteName"
+        - name: tag
+          in: query
+          description: 可重复的项目标签，同字段为或；基于同一公开快照内的站点登记标签解析，并与 site 取交集；未知标签返回空结果。
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+              maxLength: 64
+        - name: section
+          in: query
+          description: 只搜索该 section（站点内的路径前缀，例如 `/storybook/`）。
+          schema:
+            type: string
+            maxLength: 256
+        - name: type
+          in: query
+          description: 可重复选择 section 类型；同一字段内为或，不同筛选字段之间为与，可跨站点只搜 API 文档或组件。
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 5
+            items:
+              $ref: "#/components/schemas/SectionType"
+        - name: kind
+          in: query
+          description: 可重复选择文档粒度；同一字段内为或，不同筛选字段之间为与。
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/DocumentKind"
+        - name: match
+          in: query
+          description: 关键词匹配策略；缺省保持 Meilisearch last 行为。
+          schema:
+            type: string
+            enum: [all, last, frequency]
+        - name: group
+          in: query
+          description: page 在查询期按页面 Markdown 地址去重，分页与估计总数由搜索引擎计算。
+          schema:
+            type: string
+            enum: [page]
+        - name: mode
+          in: query
+          description: 默认 keyword；向量不可用时整体退回关键词并返回安全降级原因。
+          schema:
+            type: string
+            enum: [keyword, hybrid, semantic]
+        - name: ratio
+          in: query
+          description: 仅 hybrid 可用，默认 0.5；显式 0 保留。
+          schema:
+            type: number
+            format: double
+            minimum: 0
+            maximum: 1
+        - $ref: "#/components/parameters/Limit"
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000
+            default: 0
+      responses:
+        "200":
+          description: 搜索结果
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/sites/{site}/related:
+    get:
+      operationId: relatedDocuments
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [search]
+      summary: 读取公开成功文档的相关文档
+      description: 源由站点与逻辑路径确定；缺省候选同源站点，显式 site 可跨站。源不存在返回 404 not_found。向量不可用时返回关键词结果及安全降级原因。
+      parameters:
+        - $ref: "#/components/parameters/SiteName"
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 1024
+        - name: site
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              $ref: "#/components/schemas/SiteName"
+        - name: tag
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            items:
+              type: string
+              minLength: 1
+              maxLength: 64
+        - name: section
+          in: query
+          schema:
+            type: string
+            maxLength: 256
+        - name: type
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/SectionType"
+        - name: kind
+          in: query
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 4
+            items:
+              $ref: "#/components/schemas/DocumentKind"
+        - $ref: "#/components/parameters/Limit"
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000
+            default: 0
+      responses:
+        "200":
+          description: 相关文档及实际检索模式
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelatedResults"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/v1/search/stats:
+    get:
+      operationId: getSearchStats
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [search]
+      summary: 公开成功索引的文档统计
+      description: 只统计已公开的成功生成代次；无成功站点时返回零总数和空数组。Meilisearch 不可用时返回 503 `search_unavailable`，不以零计数代替依赖故障。
+      responses:
+        "200":
+          description: 精确总数、站点计数与站点分区计数
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchStats"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+  /themes/{preset}/fonts/{file}:
+    parameters:
+      - name: preset
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+      - name: file
+        in: path
+        required: true
+        description: 内容哈希加原文件名，由 `/themes.css` 的 `@font-face` 给出，不需要自己拼。
+        schema:
+          type: string
+          maxLength: 128
+    get:
+      operationId: getThemeFont
+      tags: [themes]
+      summary: 主题预设附带的字体
+      description: |
+        woff2 字体。地址含内容哈希，内容变化地址就变，所以返回 `Cache-Control: public, max-age=31536000, immutable`。
+        由手写路由提供（不生成 strict handler），与 `/themes.css` 一样只在门户域名上可用。
+        支持 HEAD、Range 和 `If-None-Match: *` 条件请求。
+      responses:
+        "200":
+          description: woff2 字体
+          content:
+            font/woff2:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: 部分字体数据
+          content:
+            font/woff2:
+              schema:
+                type: string
+                format: binary
+            multipart/byteranges:
+              schema:
+                type: string
+                format: binary
+        "304":
+          description: 字体已存在（无正文）
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "412":
+          description: If-Match 前置条件未满足（无正文）
+        "416":
+          description: Range 无法满足，沿用标准文件传输的文本响应。
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/themes:
+    get:
+      operationId: listThemes
+      security:
+        - {}
+        - bearerAuth: []
+        - sessionCookie: []
+        - httpSessionCookie: []
+      tags: [themes]
+      summary: 主题预设列表与默认值
+      responses:
+        "200":
+          description: 主题预设
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThemeList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    devSessionBearer:
+      type: http
+      scheme: bearer
+      description: 仅本地开发会话的短期控制凭据，不是服务端管理 token。
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: admin token（配置 auth.admin_token_file），或 `sitehub token create` 签发的 site:<name>:publish 发布 token、site:<name>:manage 域名管理 token。
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-sitehub_session
+      description: https 门户会话。非 GET/HEAD 请求必须带 canonical Origin 与 X-Sitehub-CSRF。
+    httpSessionCookie:
+      type: apiKey
+      in: cookie
+      name: sitehub_session
+      description: 仅 public_url 为 http 时使用的 host-only 门户会话；CSRF 规则与 https 相同。
+  parameters:
+    SiteName:
+      name: site
+      in: path
+      required: true
+      description: 站点名（即子域名）。
+      schema:
+        $ref: "#/components/schemas/SiteName"
+    ReleaseId:
+      name: releaseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TokenId:
+      name: tokenId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    Problem:
+      description: 错误（RFC 9457 problem details）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    BadRequest:
+      description: 请求不符合契约（`validation_failed`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: 缺少或无效的 token（`unauthenticated`）
+      headers:
+        WWW-Authenticate:
+          description: Bearer authentication challenge.
+          required: true
+          schema:
+            type: string
+            enum: [Bearer]
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: token 没有所需作用域（`forbidden`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    LoginRateLimited:
+      description: 登录来源 IP 超过限额（rate_limited）。
+      headers:
+        Retry-After:
+          required: true
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: 资源不存在（`not_found`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: 与当前状态冲突（`conflict`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PayloadTooLarge:
+      description: 请求体超过上限（`request_too_large`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ServiceUnavailable:
+      description: 依赖暂时不可用（例如 `search_unavailable`）
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    DevRevisionSubmission:
+      type: object
+      additionalProperties: false
+      required: [protocol_version, session, revision, status]
+      properties:
+        protocol_version: {type: integer, enum: [1]}
+        session: {type: string, minLength: 1, maxLength: 128}
+        revision: {type: integer, format: int64, minimum: 1, maximum: 9007199254740991}
+        status: {type: string, enum: [ready, failed]}
+        result_file: {type: string, maxLength: 4096, description: ready 批次必需，必须位于会话工作根。}
+        digest: {type: string, pattern: '^[a-f0-9]{64}$', description: ready 批次必需。}
+        message: {type: string, maxLength: 4096}
+    DevRevisionState:
+      type: object
+      additionalProperties: false
+      required: [session, revision, status]
+      properties:
+        session: {type: string}
+        revision: {type: integer, format: int64}
+        status: {type: string, enum: [accepted, applied, failed]}
+        digest: {type: string}
+    SessionKind:
+      type: string
+      description: 身份来源；数据库签发的 admin scope token 仍属于 token。
+      enum: [admin, token]
+    SessionPrincipal:
+      type: object
+      required: [name, kind, scopes]
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/SessionKind"
+        scopes:
+          type: array
+          items:
+            type: string
+        token_prefix:
+          type: string
+          description: 仅数据库签发 token 返回；不包含完整凭据或 token ID。
+        expires_at:
+          type: string
+          format: date-time
+          description: 来源身份到期时间；未设置到期时间时省略。
+    CurrentSession:
+      type: object
+      required: [name, kind, scopes]
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: "#/components/schemas/SessionKind"
+        scopes:
+          type: array
+          items:
+            type: string
+        token_prefix:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+          description: cookie 认证为会话到期时间；Bearer 为 token 到期时间，无到期时间时省略。
+        csrf_token:
+          type: string
+          description: 仅 cookie 认证返回，前端只在内存保留。
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          maxLength: 4096
+          writeOnly: true
+          description: admin secret 或签发 token；空值与其它无效凭据统一返回 401。
+    CreatedSession:
+      type: object
+      required: [principal, csrf_token, expires_at]
+      properties:
+        principal:
+          $ref: "#/components/schemas/SessionPrincipal"
+        csrf_token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    DomainName:
+      type: string
+      minLength: 1
+      maxLength: 253
+      description: ASCII DNS hostname，规范化为小写；不含端口、通配符或末尾点，禁止 IP、门户主机和默认站点域名空间。
+    SiteDomain:
+      type: object
+      required: [domain, site, source, created_at, created_by]
+      properties:
+        domain:
+          $ref: "#/components/schemas/DomainName"
+        site:
+          $ref: "#/components/schemas/SiteName"
+        source:
+          type: string
+          enum: [config, api]
+        created_at:
+          type: string
+          format: date-time
+        created_by:
+          type: string
+          description: 创建者显示身份；不包含 token 前缀或 secret。
+    SiteDomainList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SiteDomain"
+    AddSiteDomainRequest:
+      type: object
+      additionalProperties: false
+      required: [domain]
+      properties:
+        domain:
+          $ref: "#/components/schemas/DomainName"
+    SetSitePrimaryDomainRequest:
+      type: object
+      additionalProperties: false
+      required: [domain]
+      properties:
+        domain:
+          type: string
+          maxLength: 253
+          description: 已绑定的额外域名；空字符串恢复默认站点地址。
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+    CheckStatus:
+      type: string
+      description: 单项检查结果。`disabled` 表示该依赖未配置。
+      enum: [ok, failed, disabled]
+    Readiness:
+      type: object
+      required: [status, checks]
+      properties:
+        status:
+          type: string
+          description: "`ok` 全部正常；`degraded` 非关键依赖失败（仍接收流量）；`unavailable` 关键依赖失败（503）。"
+          enum: [ok, degraded, unavailable]
+        checks:
+          type: object
+          required: [database, data_dir, search]
+          properties:
+            database:
+              $ref: "#/components/schemas/CheckStatus"
+            data_dir:
+              $ref: "#/components/schemas/CheckStatus"
+            search:
+              $ref: "#/components/schemas/CheckStatus"
+    ConfigReport:
+      type: object
+      required: [fields, secrets]
+      properties:
+        file:
+          type: string
+        fields:
+          type: array
+          items:
+            type: object
+            required: [key, value, source]
+            properties:
+              key:
+                type: string
+              value:
+                type: string
+              source:
+                type: string
+        secrets:
+          type: array
+          items:
+            type: object
+            required: [key, configured]
+            properties:
+              key:
+                type: string
+              configured:
+                type: boolean
+              source:
+                type: string
+    ProcessingStatus:
+      type: object
+      required: [pending_releases, running_releases, retrying_releases]
+      properties:
+        pending_releases:
+          type: integer
+          format: int64
+          minimum: 0
+        running_releases:
+          type: integer
+          format: int64
+          minimum: 0
+        retrying_releases:
+          type: integer
+          format: int64
+          minimum: 0
+    AdminSearchStatus:
+      type: object
+      required: [status, pending_tasks]
+      properties:
+        status:
+          type: string
+          enum: [disabled, ready, unavailable]
+        pending_tasks:
+          description: 尚未完成的持久搜索任务数，仅计 complete=false。
+          type: integer
+          format: int64
+          minimum: 0
+        stats:
+          $ref: "#/components/schemas/SearchStats"
+    EmbedderStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [disabled, deferred, initializing, ready, failed]
+        error_kind:
+          type: string
+          description: 固定安全错误类别，不含 provider 错误原文。
+        error_reason:
+          type: string
+          description: 固定安全错误原因，不含端点、密钥或 SDK 错误原文。
+    AdminStatus:
+      type: object
+      required: [version, readiness, processing, search, embedder]
+      properties:
+        version:
+          $ref: "#/components/schemas/BuildInfo"
+        readiness:
+          $ref: "#/components/schemas/Readiness"
+        processing:
+          $ref: "#/components/schemas/ProcessingStatus"
+        search:
+          $ref: "#/components/schemas/AdminSearchStatus"
+        embedder:
+          $ref: "#/components/schemas/EmbedderStatus"
+    BuildInfo:
+      type: object
+      required: [version, commit, date]
+      properties:
+        version:
+          type: string
+          description: 发布版本；本地构建为 dev。
+        commit:
+          type: string
+          description: 源码提交；未知为 unknown。
+        date:
+          type: string
+          description: 构建时间（RFC 3339，来自 SOURCE_DATE_EPOCH）；未知为 unknown。
+    SiteName:
+      type: string
+      description: 站点名即子域名；保留名 www、api、mcp、admin、static 不可用。
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+      maxLength: 63
+      examples: [lifeops-dev]
+    SectionType:
+      type: string
+      description: 内容适配器类型（产物根目录 sitehub.json 声明；未声明时整个站点视为 html）。
+      enum: [starlight, storybook, openapi, html, markdown]
+    Section:
+      type: object
+      required: [path, type, title]
+      properties:
+        path:
+          type: string
+          description: 站点内的路径前缀，以 / 开头和结尾。
+          examples: [/storybook/]
+        type:
+          $ref: "#/components/schemas/SectionType"
+        title:
+          type: string
+        description:
+          type: string
+        llms:
+          type: string
+          description: "`generated`（默认，sitehub 生成 section 清单）或 `artifact`（使用产物自带的 llms.txt）。"
+          enum: [generated, artifact]
+        llms_path:
+          type: string
+          pattern: "^/[^/?#][^?#]*$"
+          description: 当前公开读取视图的分区清单 URL 路径，已编码，以 / 开头，不含站点托管前缀、查询或片段；不可作为公开路径时省略，不保证文件存在。
+          examples: [/_root/root/llms.txt, /storybook/llms.txt]
+        search:
+          type: boolean
+          description: 分区是否参与搜索、MCP 搜索及生成的 llms 清单；缺省为 true，false 仍照常发布、托管并列出门户入口。
+        document_count:
+          type: integer
+          minimum: 0
+          description: 成功生成代次的文档数，包含 heading；没有生成统计时缺省。
+    GitSyncStatus:
+      type: object
+      required: [enabled, failures, next_attempt_at]
+      properties:
+        stage:
+          type: string
+          enum: [fetch, preparing, building, validating, publishing]
+          description: Current in-process synchronization stage, visible only for the enabled current source revision; omitted after completion or cancellation. Does not replace last_result.
+        enabled:
+          type: boolean
+        last_synced_sha:
+          type: string
+          pattern: "^[0-9a-f]{40}$"
+        last_sync_at:
+          type: string
+          format: date-time
+        last_result:
+          type: string
+          enum: [ok, unchanged, error]
+        last_error:
+          type: string
+          maxLength: 512
+        failures:
+          type: integer
+          format: int64
+          minimum: 0
+        next_attempt_at:
+          type: string
+          format: date-time
+    GitSource:
+      allOf:
+        - $ref: "#/components/schemas/GitSyncStatus"
+        - type: object
+          required: [site, url, branch, path, created_at, updated_at]
+          properties:
+            site:
+              $ref: "#/components/schemas/SiteName"
+            url:
+              type: string
+              maxLength: 2048
+            branch:
+              type: string
+              maxLength: 255
+            path:
+              type: string
+              maxLength: 1024
+            credential:
+              type: string
+              maxLength: 63
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+    SetSiteSourceRequest:
+      type: object
+      additionalProperties: false
+      required: [url, branch]
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        branch:
+          type: string
+          minLength: 1
+          maxLength: 255
+        path:
+          type: string
+          maxLength: 1024
+          default: .
+        credential:
+          type: string
+          minLength: 1
+          maxLength: 63
+          pattern: "^[a-z][a-z0-9_]{0,62}$"
+        enabled:
+          type: boolean
+          default: true
+    SiteVisibility:
+      type: string
+      enum: [public, private]
+      default: public
+    Site:
+      type: object
+      required: [name, title, description, tags, url, sections, created_at, updated_at]
+      properties:
+        bundled_search_status:
+          type: string
+          description: 内置来源的索引状态；不表示发布状态。
+        bundled_version:
+          type: string
+          description: 只读内置文档的镜像版本；缺省表示普通登记站点。内置文档无数据库 release，索引就绪后可参与跨站搜索；未登记的内置投影 created_at/updated_at 为构建源码时间，已登记站点保留登记时间；sections 来自内置清单。
+        git_sync:
+          description: Synchronization status included only for callers with site manage or admin permission; repository configuration requires the source endpoint.
+          $ref: "#/components/schemas/GitSyncStatus"
+        incremental_upload:
+          type: boolean
+          description: This server supports file snapshots and incremental release uploads.
+        visibility:
+          $ref: "#/components/schemas/SiteVisibility"
+        metadata_sources:
+          $ref: "#/components/schemas/MetadataSources"
+        name:
+          $ref: "#/components/schemas/SiteName"
+        title:
+          type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        url:
+          description: 当前规范站点地址；沿用 public_url 的协议与端口，主域名未设置时使用默认站点地址。
+          type: string
+          format: uri
+        domains:
+          type: array
+          maxItems: 20
+          description: 已绑定额外域名（按名称排序），匿名可读；不包含创建者、时间或来源审计。
+          items:
+            $ref: "#/components/schemas/DomainName"
+        sections:
+          type: array
+          description: 当前激活版本的 sections（来自 sitehub.json）；内置文档取镜像清单，其余没有激活版本时为空数组。仅当前版本最新处理成功且分区 path/type 与成功清单完全一致时附文档统计，其余情况 document_count 缺省。
+          items:
+            $ref: "#/components/schemas/Section"
+        current_release:
+          $ref: "#/components/schemas/Release"
+        content_release_id:
+          type: string
+          format: uuid
+          description: 最近一次作为当前激活版本处理成功的 release ID；尚无成功版本时缺省，当前处理失败回落到原指针，被回滚版本重新处理不推进。
+        content_release:
+          allOf:
+            - $ref: "#/components/schemas/Release"
+          description: 成功内容来源版本，与 content_release_id 一致；index_status 是该 release 最新处理状态，可能为 pending/running/failed，而以下内容统计仍属于其上一成功代次。
+        content_version:
+          type: string
+          description: 已公开成功生成代次的缓存身份；同 UUID 成功重处理也会变化，旧无身份生成物时缺省。
+        content_generated_at:
+          type: string
+          format: date-time
+          description: 成功生成清单中的生成时间；旧无清单生成物时缺省。
+        content_sections:
+          type: array
+          description: 已公开成功生成代次的完整分区和统计，是成功统计的权威来源；与当前 sections 可以不同，旧无生成清单时缺省。
+          items:
+            $ref: "#/components/schemas/Section"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    DeleteSiteRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm]
+      properties:
+        confirm:
+          type: string
+          minLength: 1
+          maxLength: 63
+    DeleteSiteResult:
+      type: object
+      required: [deleted_releases, revoked_tokens, stripped_tokens, retiring_search_generations]
+      properties:
+        deleted_releases:
+          type: integer
+          format: int64
+          minimum: 0
+        revoked_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        stripped_tokens:
+          type: integer
+          format: int64
+          minimum: 0
+        retiring_search_generations:
+          type: integer
+          format: int64
+          minimum: 0
+    SiteList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Site"
+    MetadataSource:
+      type: string
+      enum: [artifact, console]
+    MetadataSources:
+      type: object
+      required: [title, description, tags]
+      properties:
+        title:
+          $ref: "#/components/schemas/MetadataSource"
+        description:
+          $ref: "#/components/schemas/MetadataSource"
+        tags:
+          $ref: "#/components/schemas/MetadataSource"
+    UpdateSiteMetadataRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        visibility:
+          $ref: "#/components/schemas/SiteVisibility"
+        title:
+          type: string
+          maxLength: 200
+          pattern: '^[^\x00-\x1F\x7F-\x9F]*$'
+        description:
+          type: string
+          maxLength: 2000
+          pattern: '^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*$'
+        tags:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+            pattern: '^[^\x00-\x1F\x7F-\x9F]*$'
+    CreateSiteRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:
+          $ref: "#/components/schemas/SiteName"
+        title:
+          type: string
+          maxLength: 200
+          pattern: '^[^\x00-\x1F\x7F-\x9F]*$'
+        description:
+          type: string
+          maxLength: 2000
+          pattern: '^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]*$'
+        tags:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+            pattern: '^[^\x00-\x1F\x7F-\x9F]*$'
+    ReleaseStatus:
+      type: string
+      description: "`ready` 文件就位可激活；`pruned` 已按保留策略删除文件，只保留记录。"
+      enum: [ready, pruned]
+    IndexStatus:
+      type: string
+      description: 内容处理（提取、llms.txt、搜索索引）状态；失败不影响托管。
+      enum: [pending, running, ready, failed]
+    RollbackSiteRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        expected_current_id:
+          type: string
+          format: uuid
+          description: 可选的当前版本前置条件；不匹配时不改变站点。
+    IndexErrorKind:
+      type: string
+      enum: [content, transient]
+      description: 处理错误分类；content 需修正内容或手动重试，transient 将自动退避重试。
+    Release:
+      type: object
+      required:
+        - id
+        - site
+        - status
+        - active
+        - preview_only
+        - artifact_digest
+        - file_count
+        - total_bytes
+        - revision
+        - dirty
+        - message
+        - uploaded_by
+        - index_status
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        site:
+          $ref: "#/components/schemas/SiteName"
+        status:
+          $ref: "#/components/schemas/ReleaseStatus"
+        active:
+          type: boolean
+          description: 是否是站点当前激活的版本。
+        preview_only:
+          type: boolean
+          description: Preview-only releases cannot be activated or rolled back to (409).
+        artifact_digest:
+          type: string
+          description: 产物摘要（sha256:<hex>）。
+          pattern: "^sha256:[0-9a-f]{64}$"
+        file_count:
+          type: integer
+          format: int64
+        total_bytes:
+          type: integer
+          format: int64
+        revision:
+          type: string
+        dirty:
+          type: boolean
+        message:
+          type: string
+        uploaded_by:
+          type: string
+          description: 上传者 token 名称（缺省 token，admin token 为 admin），不公开认证前缀。
+        index_status:
+          $ref: "#/components/schemas/IndexStatus"
+        index_error_kind:
+          $ref: "#/components/schemas/IndexErrorKind"
+        index_error:
+          type: string
+          maxLength: 512
+          description: 内容处理失败的原因；只在 index_status 为 failed 时出现。
+        created_at:
+          type: string
+          format: date-time
+        activated_at:
+          type: string
+          format: date-time
+          description: 最近一次激活时间；从未激活时缺省。
+        indexed_at:
+          type: string
+          format: date-time
+        content_version:
+          type: string
+          description: 本版本最近一次成功处理的代次；首次成功前省略，重建中或失败时可能属于旧成功。
+        content_warnings:
+          type: array
+          maxItems: 1
+          description: 与 content_version 绑定的成功内容警告，不代表当前运行中的候选。
+          items:
+            $ref: "#/components/schemas/PublishWarning"
+    ReleaseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Release"
+    Preview:
+      type: object
+      required: [alias, url, release_id, expires_at, release]
+      properties:
+        alias:
+          type: string
+        url:
+          type: string
+          format: uri
+        release_id:
+          type: string
+          format: uuid
+        expires_at:
+          type: string
+          format: date-time
+        release:
+          $ref: "#/components/schemas/Release"
+    PreviewList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Preview"
+    ReleaseFile:
+      type: object
+      required: [path, size, digest]
+      properties:
+        path: {type: string, maxLength: 1024}
+        size: {type: integer, format: int64, minimum: 0}
+        digest: {type: string, pattern: '^sha256:[0-9a-f]{64}$'}
+    ReleaseFiles:
+      type: object
+      required: [release_id, files]
+      properties:
+        release_id: {type: string, format: uuid}
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReleaseFile"
+    ReleaseTransfer:
+      type: object
+      required: [mode, uploaded_files, uploaded_bytes, reused_files]
+      properties:
+        mode: {type: string, enum: [full, incremental]}
+        uploaded_files: {type: integer, format: int64, minimum: 0}
+        uploaded_bytes: {type: integer, format: int64, minimum: 0}
+        reused_files: {type: integer, format: int64, minimum: 0}
+    UploadReleaseResult:
+      type: object
+      required: [outcome, release]
+      properties:
+        transfer:
+          $ref: "#/components/schemas/ReleaseTransfer"
+        preview:
+          $ref: "#/components/schemas/Preview"
+        outcome:
+          type: string
+          description: "`created` 新建版本；`unchanged` 与当前版本内容相同，返回当前版本。"
+          enum: [created, unchanged]
+        warnings:
+          type: array
+          maxItems: 2
+          description: 已知的构建与成功内容警告；两类可以并存。
+          items:
+            $ref: "#/components/schemas/PublishWarning"
+        release:
+          $ref: "#/components/schemas/Release"
+    PublishWarning:
+      type: object
+      required: [code]
+      description: 服务端严格按 code 构造：non_reproducible_build 必须包含 active_release_id 且不含 diagnostics；markdown_links 必须包含 diagnostics 且不含 active_release_id。
+      properties:
+        code:
+          type: string
+          enum: [non_reproducible_build, markdown_links]
+          description: 构建可复现性或 Markdown 链接诊断；仅提示，不改变发布结果。
+        active_release_id:
+          type: string
+          format: uuid
+          description: 本次上传提交前、同站点当前激活的版本，可用于 release diff。
+        diagnostics:
+          $ref: "#/components/schemas/LinkDiagnostics"
+    LinkDiagnostic:
+      type: object
+      required: [path, target, reason]
+      properties:
+        path: {type: string, maxLength: 1024}
+        target: {type: string, maxLength: 1024}
+        reason: {type: string, enum: [missing, ambiguous, heading, outside_section, unsafe, external_image]}
+        suggestions:
+          type: array
+          maxItems: 10
+          items: {type: string, maxLength: 1024}
+    LinkDiagnostics:
+      type: object
+      required: [total, count_by_reason, details, truncated]
+      description: 成功代次的有界链接诊断，最多100条且JSON不超过64KiB。
+      properties:
+        total: {type: integer, minimum: 0}
+        count_by_reason:
+          type: object
+          additionalProperties: {type: integer, minimum: 0}
+        details:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/LinkDiagnostic"
+        truncated: {type: boolean}
+    FileFingerprint:
+      type: object
+      required: [size, digest]
+      properties:
+        size: {type: integer, format: int64, minimum: 0}
+        digest:
+          type: string
+          pattern: "^sha256:[0-9a-f]{64}$"
+    ReleaseFileChange:
+      type: object
+      required: [path, change]
+      properties:
+        path: {type: string, maxLength: 1024}
+        change: {type: string, enum: [added, removed, modified]}
+        before:
+          $ref: "#/components/schemas/FileFingerprint"
+        after:
+          $ref: "#/components/schemas/FileFingerprint"
+    ReleaseDiff:
+      type: object
+      required: [site, from, to, items, truncated]
+      properties:
+        site:
+          $ref: "#/components/schemas/SiteName"
+        from: {type: string, format: uuid}
+        to: {type: string, format: uuid}
+        items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: "#/components/schemas/ReleaseFileChange"
+        truncated: {type: boolean}
+        next_offset: {type: integer, minimum: 0}
+    Scope:
+      type: string
+      description: token 作用域：admin覆盖全部；全局read仅可读公开站点，site:<name>:read允许读取本站私有内容。本站或通配read/publish/manage均可读私有站点，但publish与manage的写操作仍互不包含。任何有效token天然具有门户公开读取权限；anonymous_read=false要求门户认证，托管由visibility独立控制。站点名写*覆盖以后登记的站点，仍不含admin专属管理。
+      pattern: "^(admin|read|site:(\\*|[a-z0-9]+(-[a-z0-9]+)*):(read|publish|manage))$"
+      maxLength: 76
+      examples: ["site:lifeops-dev:publish"]
+    Token:
+      type: object
+      required: [id, name, prefix, scopes, created_by, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+          description: 明文的前缀，用于识别与日志关联。
+        scopes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Scope"
+        created_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: 过期时间；缺省表示不过期。
+        revoked_at:
+          type: string
+          format: date-time
+          description: 吊销时间；缺省表示有效。
+        last_used_at:
+          type: string
+          format: date-time
+    TokenList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Token"
+    CreateTokenRequest:
+      type: object
+      required: [name, scopes]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          description: 名称将公开显示在发布记录中；不可使用保留身份 admin。
+          minLength: 1
+          maxLength: 100
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/Scope"
+        expires_at:
+          type: string
+          format: date-time
+          description: 过期时间；缺省表示不过期。
+    CreatedToken:
+      type: object
+      required: [token, secret]
+      properties:
+        token:
+          $ref: "#/components/schemas/Token"
+        secret:
+          type: string
+          description: token 明文，只显示这一次。
+    CLIDownloadIndex:
+      type: object
+      required: [version, commit, date, assets]
+      properties:
+        version:
+          type: string
+        commit:
+          type: string
+        date:
+          type: string
+        assets:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            $ref: "#/components/schemas/CLIDownloadAsset"
+    CLIDownloadAsset:
+      type: object
+      required: [os, arch, url, size, sha256]
+      properties:
+        os:
+          type: string
+          enum: [linux, darwin]
+        arch:
+          type: string
+          enum: [amd64, arm64]
+        url:
+          type: string
+          pattern: '^/downloads/cli/sitehub_(linux|darwin)_(amd64|arm64)\.tar\.gz$'
+        size:
+          type: integer
+          format: int64
+          minimum: 1
+        sha256:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+    DocumentKind:
+      type: string
+      description: 索引文档粒度：页面、标题锚点、组件、API 操作。
+      enum: [page, heading, component, operation]
+    SearchHierarchy:
+      type: object
+      description: 层级：lvl0 站点 → lvl1 页面 → lvl2+ 标题。
+      required: [lvl0]
+      properties:
+        lvl0:
+          type: string
+        lvl1:
+          type: string
+        lvl2:
+          type: string
+        lvl3:
+          type: string
+    SearchHit:
+      type: object
+      required: [id, site, site_title, section, section_type, kind, url, path, title, hierarchy, snippet, markdown_url]
+      properties:
+        id:
+          type: string
+          description: 跨发布版本稳定的逻辑文档 ID，不是索引内部的代次记录 ID。
+        site:
+          $ref: "#/components/schemas/SiteName"
+        site_title:
+          type: string
+        section:
+          type: string
+        section_type:
+          $ref: "#/components/schemas/SectionType"
+        kind:
+          $ref: "#/components/schemas/DocumentKind"
+        bundled_version:
+          type: string
+          description: 镜像内置来源版本，与 release_id 排他；内置命中不含 release_id。
+        release_id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          description: 原站地址（含锚点）。
+        path:
+          type: string
+        title:
+          type: string
+        hierarchy:
+          $ref: "#/components/schemas/SearchHierarchy"
+        snippet:
+          type: string
+          description: 高亮片段，命中词以 `<mark>` 包裹，其余内容已转义。
+        markdown_url:
+          type: string
+          format: uri
+          description: 页面 Markdown 地址（getPage）。
+    SearchResults:
+      type: object
+      required: [query, hits, estimated_total, limit, offset, facets]
+      properties:
+        query:
+          type: string
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchHit"
+        estimated_total:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+        offset:
+          type: integer
+        facets:
+          $ref: "#/components/schemas/SearchFacets"
+        mode_used:
+          $ref: "#/components/schemas/SearchModeUsed"
+        degraded_reason:
+          $ref: "#/components/schemas/SearchDegradedReason"
+    RelatedResults:
+      type: object
+      required: [site, path, hits, estimated_total, limit, offset, mode_used]
+      properties:
+        site:
+          $ref: "#/components/schemas/SiteName"
+        path:
+          type: string
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchHit"
+        estimated_total:
+          type: integer
+          format: int64
+        limit:
+          type: integer
+        offset:
+          type: integer
+        mode_used:
+          $ref: "#/components/schemas/SearchModeUsed"
+        degraded_reason:
+          $ref: "#/components/schemas/SearchDegradedReason"
+    SearchModeUsed:
+      type: string
+      enum: [keyword, hybrid, semantic]
+    SearchDegradedReason:
+      type: string
+      enum: [embedder_not_configured, embedder_unavailable, vectors_incomplete, embedding_timeout, semantic_rate_limited, semantic_cooling_down]
+    SearchFacets:
+      type: object
+      description: 析取分面：每个分面的计数保留公开成功代次与其他字段的筛选，但不受自身字段筛选影响；无匹配值时返回空映射。
+      required: [site, section_type, kind]
+      properties:
+        site:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
+        section_type:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
+        kind:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+            minimum: 0
+    SearchStats:
+      type: object
+      required: [total_documents, sites, sections]
+      properties:
+        total_documents:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 全部公开成功代次的精确文档总数。
+        sites:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchSiteStats"
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchSectionStats"
+        embedding:
+          $ref: "#/components/schemas/EmbeddingStats"
+    EmbeddingStats:
+      type: object
+      required: [ready_documents, total_documents, status]
+      properties:
+        ready_documents:
+          type: integer
+          format: int64
+          minimum: 0
+        total_documents:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          type: string
+          enum: [ready, incomplete, unavailable]
+        error_kind:
+          type: string
+          enum: [embedder_unreachable, embedder_authentication, embedder_rate_limited, embedder_failure, embedding_timeout]
+          description: 最近确认的embedding故障类别；不包含凭据或endpoint。
+        error_reason:
+          type: string
+          maxLength: 256
+          description: Meili故障的固定安全原因摘要；不转发provider原始响应。
+    SearchSiteStats:
+      type: object
+      required: [site, document_count]
+      properties:
+        site:
+          $ref: "#/components/schemas/SiteName"
+        document_count:
+          type: integer
+          format: int64
+          minimum: 0
+        embedding:
+          $ref: "#/components/schemas/EmbeddingStats"
+    SearchSectionStats:
+      type: object
+      required: [site, section, document_count]
+      properties:
+        site:
+          $ref: "#/components/schemas/SiteName"
+        section:
+          type: string
+          description: 站点内的 section 路径；与 site 一起确定分区身份。
+        document_count:
+          type: integer
+          format: int64
+          minimum: 0
+    ThemePreset:
+      type: object
+      required: [name, label, builtin]
+      properties:
+        name:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+        label:
+          type: string
+          maxLength: 40
+          description: 显示名（外观菜单使用）；预设文件未提供时等于 name。
+        note:
+          type: string
+          maxLength: 200
+          description: 一句话说明；预设文件未提供时省略。
+        builtin:
+          type: boolean
+    ThemeList:
+      type: object
+      required: [default, presets]
+      properties:
+        default:
+          type: string
+        presets:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThemePreset"
+    ProblemCode:
+      type: string
+      description: |
+        已知的错误码目录。`Problem.code` 是开放集合：v1 内可能新增错误码，客户端遇到未知的 code 时按 HTTP 状态码处理。
+        服务端只能使用这里列出的错误码（Go 常量由此生成）。`not_implemented` 为保留值：501 桩已随契约全量实现移除，当前服务端不会返回该码，客户端不应为它保留分支。
+      enum:
+        - validation_failed
+        - unauthenticated
+        - forbidden
+        - not_found
+        - method_not_allowed
+        - conflict
+        - configured_domain_read_only
+        - field_managed_by_artifact
+        - rollback_unavailable
+        - current_release_mismatch
+        - upload_busy
+        - base_unavailable
+        - rate_limited
+        - backup_in_progress
+        - backup_unavailable
+        - request_too_large
+        - not_implemented
+        - search_unavailable
+        - internal_error
+    FieldError:
+      type: object
+      required: [field, reason]
+      properties:
+        field:
+          type: string
+          description: 出错位置：请求体字段用 JSON Pointer，参数用参数名。
+        reason:
+          type: string
+          description: 原因（面向开发者，不含提交的原值）。
+    Problem:
+      type: object
+      description: |
+        RFC 9457 problem details，是 /api/ 下所有错误响应的唯一格式。
+        任何字段都不包含内部错误文本、SQL、堆栈或 secret；排查时用 request_id 关联服务端日志。
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          description: 统一为 about:blank，具体类型由 code 区分。
+        title:
+          type: string
+          description: 简短英文摘要，同一 code 固定不变。
+        status:
+          type: integer
+          description: HTTP 状态码。
+        code:
+          type: string
+          description: 稳定的 snake_case 错误码，已知取值见 ProblemCode。
+        detail:
+          type: string
+          description: 给人看的说明，客户端不得据此分支。
+        request_id:
+          type: string
+          description: 与 X-Request-Id 响应头及日志中的 request_id 相同。
+        errors:
+          type: array
+          description: 字段级错误，只在 validation_failed 时出现。
+          items:
+            $ref: "#/components/schemas/FieldError"

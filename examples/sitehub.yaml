@@ -1,0 +1,14 @@
+site: demo-docs
+title: Demo Documentation
+description: Multi-section static documentation site exported or published by SiteHub
+tags: [docs]
+sections:
+  - path: /
+    title: Guide
+    type: markdown
+    from: docs
+  - path: /api-docs/
+    title: API Reference
+    type: openapi
+    spec: /api-docs/openapi.yaml
+    from: dist/api-docs

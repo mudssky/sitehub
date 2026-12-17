@@ -1,0 +1,52 @@
+name: Export static site with SiteHub
+description: Download the verified SiteHub CLI binary and export a single sitehub.yaml site for static hosting (e.g. GitHub Pages)
+inputs:
+  version:
+    description: SiteHub release tag (e.g. v0.4.0); empty resolves latest release
+    default: ''
+  file:
+    description: Publish configuration file path
+    default: sitehub.yaml
+  out:
+    description: Output directory for exported static site
+    required: true
+  base-path:
+    description: Deployment sub-path prefix (e.g. /my-repo)
+    default: /
+  site-url:
+    description: Optional canonical public URL for llms.txt absolute links
+    default: ''
+  search-engine:
+    description: Static search engine (auto, pagefind, json, none)
+    default: auto
+  working-directory:
+    description: Working directory in the consuming repository
+    default: .
+runs:
+  using: composite
+  steps:
+    - name: Install verified SiteHub CLI
+      shell: bash
+      env:
+        SITEHUB_VERSION: ${{ inputs.version }}
+        SITEHUB_INSTALL_DIR: ${{ runner.temp }}/sitehub-bin
+      run: |
+        set -euo pipefail
+        sh "${{ github.action_path }}/../../install.sh"
+        printf '%s\n' "$SITEHUB_INSTALL_DIR" >> "$GITHUB_PATH"
+    - name: Export static site
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        EXPORT_FILE: ${{ inputs.file }}
+        EXPORT_OUT: ${{ inputs.out }}
+        EXPORT_BASE_PATH: ${{ inputs.base-path }}
+        EXPORT_SITE_URL: ${{ inputs.site-url }}
+        EXPORT_SEARCH_ENGINE: ${{ inputs.search-engine }}
+      run: |
+        set -euo pipefail
+        args=(export --file "$EXPORT_FILE" --out "$EXPORT_OUT" --base-path "$EXPORT_BASE_PATH" --search-engine "$EXPORT_SEARCH_ENGINE" --force)
+        if [[ -n "$EXPORT_SITE_URL" ]]; then
+          args+=(--site-url "$EXPORT_SITE_URL")
+        fi
+        sitehub "${args[@]}"

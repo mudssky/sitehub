@@ -1,0 +1,64 @@
+name: Publish site with SiteHub
+description: Download the verified SiteHub CLI binary and publish a multi-section site to a SiteHub server
+inputs:
+  version:
+    description: SiteHub release tag (e.g. v0.4.0); empty resolves latest release
+    default: ''
+  server:
+    description: SiteHub management API URL
+    required: true
+  token:
+    description: Site-scoped publish token
+    required: true
+  file:
+    description: Publish configuration relative to working-directory
+    default: sitehub.yaml
+  working-directory:
+    description: Working directory in the consuming repository
+    default: .
+  wait-timeout:
+    description: Maximum content processing wait
+    default: 5m
+outputs:
+  release-id:
+    description: Final observed release ID
+    value: ${{ steps.publish.outputs.release-id }}
+  release-status:
+    description: Final observed release status
+    value: ${{ steps.publish.outputs.release-status }}
+  outcome:
+    description: Upload result (created or unchanged)
+    value: ${{ steps.publish.outputs.outcome }}
+runs:
+  using: composite
+  steps:
+    - name: Install verified SiteHub CLI
+      shell: bash
+      env:
+        SITEHUB_VERSION: ${{ inputs.version }}
+        SITEHUB_INSTALL_DIR: ${{ runner.temp }}/sitehub-bin
+      run: |
+        set -euo pipefail
+        sh "${{ github.action_path }}/../../install.sh"
+        printf '%s\n' "$SITEHUB_INSTALL_DIR" >> "$GITHUB_PATH"
+    - id: publish
+      name: Publish site
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        SITEHUB_SERVER: ${{ inputs.server }}
+        SITEHUB_TOKEN: ${{ inputs.token }}
+        PUBLISH_FILE: ${{ inputs.file }}
+        PUBLISH_WAIT_TIMEOUT: ${{ inputs.wait-timeout }}
+      run: |
+        set -euo pipefail
+        printf '::add-mask::%s\n' "$SITEHUB_TOKEN"
+        unset SITEHUB_TOKEN_FILE
+        out="$(mktemp "$RUNNER_TEMP/sitehub-publish.XXXXXX.json")"
+        trap 'rm -f "$out"' EXIT
+        status=0
+        sitehub publish --file "$PUBLISH_FILE" --wait-timeout "$PUBLISH_WAIT_TIMEOUT" --json-upload-result > "$out" || status=$?
+        if [[ -s "$out" ]]; then
+          jq -er '"release-id=" + (.release.id | strings), "release-status=" + (.release.status | strings), "outcome=" + (.outcome | strings)' "$out" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$status"

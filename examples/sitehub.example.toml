@@ -1,0 +1,127 @@
+# sitehub 服务端配置示例。
+#
+# 来源优先级：内置默认值 < 本文件 < 环境变量 SITEHUB_* < 命令行 flag。
+# 环境变量命名：键 hosting.base_domain 对应 SITEHUB_HOSTING__BASE_DOMAIN（双下划线表示层级）。
+# 文件中的未知键直接报错；secret 的值不能写在这里，只能通过 *_file 路径或环境变量提供：
+#   SITEHUB_MEILISEARCH__API_KEY / SITEHUB_MEILISEARCH__API_KEY_FILE
+#   SITEHUB_AUTH__ADMIN_TOKEN    / SITEHUB_AUTH__ADMIN_TOKEN_FILE
+#   SITEHUB_SEARCH__EMBEDDER__API_KEY / SITEHUB_SEARCH__EMBEDDER__API_KEY_FILE
+# 查看每个键的最终取值与来源：sitehub config show --config <本文件>
+
+# HTTP 监听地址。TLS 由前面的反向代理终结，sitehub 只监听 HTTP。
+listen = ":8080"
+# 数据目录（绝对路径）：sitehub.db 与站点文件都在这里，备份时整体备份。
+data_dir = "/var/lib/sitehub"
+# 门户的对外地址，可与站点域名基准不同；省略时为 https://<base_domain>。例如双域名部署门户可用 docs.example.internal。
+public_url = "https://docs.example.internal"
+
+[log]
+# debug、info、warn、error
+level = "info"
+# json（容器采集）或 text（本地阅读）
+format = "json"
+
+[hosting]
+# domain（默认）按子域名托管；path 用 public_url + /s/<site>/，无需 DNS。
+# path 只托管可信公开站点；同源内容不提供多租户隔离。
+mode = "domain"
+# 站点域名基准，每个站点为 <site>.<base_domain>；门户与 API 使用 public_url 的主机。双域名时可用 site.example.internal。
+base_domain = "docs.example.internal"
+# 带内容哈希的资源路径前缀，响应长缓存。
+immutable_prefixes = ["/_astro/", "/assets/"]
+
+# 额外域名按已登记站点声明（配置来源只读）；空表为默认配置。
+# 初次部署先用空表登记站点，再补配置重启。配置/API合计每站最多20个；与API来源重叠则启动失败。
+# 只填hostname，无端口/尾点/通配符；DNS/TLS与保留Host转发需由部署方配置。
+# 主域名经 site domain primary 选择（含配置绑定）；删除绑定回落默认，无独立primary配置键。
+# 单站环境覆盖：SITEHUB_HOSTING__SITE_DOMAINS__DOCS=guide.example.com,manual.example.com
+# 连字符站点（lifeops-dev）请用本表，或 Compose environment 直接键名；shell 变量赋值不支持连字符。
+[hosting.site_domains]
+# docs = ["guide.example.com", "manual.example.com"]
+
+[limits]
+# 上传压缩包上限（512 MiB）。
+upload_bytes = 536870912
+# 解包后总字节数上限（2 GiB）。
+extracted_bytes = 2147483648
+# 解包后文件数上限。
+files = 50000
+
+[git]
+# 只同步无需构建的 Markdown/HTML 源码；空白名单停用 Git 同步。
+sync_interval = "10m" # 最小 1m。
+timeout = "2m" # 单次拉取总时长，必须为正时长。
+# 精确主机白名单，例如 ["git.example.internal", "git.example.internal:8443"]。
+# DNS 转小写并去单个尾点；裸主机只允许协议默认端口（含显式默认端口），指定端口仅匹配同一有效端口。
+# 允许 ASCII DNS、IPv4 或带方括号的 IPv6；禁止 URL、通配符和凭据。
+allowed_hosts = []
+# 允许 HTTP 的主机必须为规范化后 allowed_hosts 的精确子集。
+allow_http_hosts = []
+# 0 保留为继承标记：调用方分别取 limits.upload_bytes / limits.files；正数可单独限制。
+max_bytes = 0
+max_files = 0
+# 凭据名使用 1–63 位小写字母、数字、下划线，以字母开头，禁止双下划线。
+# 不启用示例凭据，保持默认空配置；用户名可选，token 不能明文写进 TOML。
+# [git.credentials.docs]
+# hosts = ["git.example.internal"] # 必填，必须是 allowed_hosts 的精确子集。
+# sites = ["docs"] # 可选；空列表表示任意站点。
+# allow_http = false # 默认不在 HTTP 发送凭据；仍须允许该HTTP主机。
+# username = "git"
+# token_file = "/run/secrets/sitehub_git_token"
+# 环境变量：SITEHUB_GIT__CREDENTIALS__DOCS__HOSTS（逗号列表）、__SITES、__ALLOW_HTTP、__USERNAME、__TOKEN_FILE。
+# 也可用 SITEHUB_GIT__CREDENTIALS__DOCS__TOKEN 直接给 secret，与 token_file 互斥。
+
+[retention]
+# 每个站点保留的最近版本数；当前激活的版本永不删除。
+releases = 10
+
+[agent]
+# section 级 llms-full.txt（同层全部 Markdown 拼接）的上限（2 MiB）；超过时不生成。
+full_text_max_bytes = 2097152
+
+[meilisearch]
+# 聚合搜索后端；留空表示不启用（搜索 API 返回 503，托管与发布不受影响）。
+url = "http://meilisearch:7700"
+# API key 文件（Docker secret）。也可以用 SITEHUB_MEILISEARCH__API_KEY_FILE 设置。
+# api_key_file = "/run/secrets/meili_master_key"
+
+[search.embedder]
+# 默认关闭；url 留空保持纯关键词搜索。启用需要 meilisearch.url。
+# endpoint 由部署方提供完整 HTTP(S) 地址，不可包含凭据、查询串或片段。
+# Meilisearch 必须能访问此地址；sitehub 不自行调用 embedding 服务。
+source = "rest"
+url = ""
+model = ""
+# 启用时必填，范围 1–65536；关闭时为 0。
+dimensions = 0
+# API key 只能通过 secret 文件或 SITEHUB_SEARCH__EMBEDDER__API_KEY 提供，两者互斥。
+# api_key_file = "/run/secrets/embedding_api_key"
+# 可选层级/正文可能缺省，须有Liquid guard。任何记录都要渲染出非空文本：开启前写入的完成标记也会被嵌入，
+# OpenAI 兼容服务拒绝空字符串，会让整个设置任务失败；标记渲染固定短语，标题与正文都缺时用 path。
+document_template = "{% if doc.recordType == 'document' %}{% if doc.title or doc.content %}{% if doc.title %}{{doc.title}}{% endif %} {% if doc.hierarchy_lvl1 %}{{doc.hierarchy_lvl1}}{% endif %} {% if doc.hierarchy_lvl2 %}{{doc.hierarchy_lvl2}}{% endif %} {% if doc.hierarchy_lvl3 %}{{doc.hierarchy_lvl3}}{% endif %} {% if doc.content %}{{doc.content}}{% endif %}{% else %}{{doc.path}}{% endif %}{% else %}sitehub generation marker{% endif %}"
+# 模板输出的字节上限，范围 1–32768（32 KiB）；修改配置可能触发全部文档重新计费。
+max_bytes = 2000
+
+[auth]
+# 默认允许匿名读取；设为 false 后门户读取 API、MCP 和门户 llms 需要有效 Bearer token 或会话。
+# read token 只授予读取；已有有效 token 天然可读。托管站点 Host、探针与 SPA 静态资源不受影响。
+anonymous_read = true
+# 登录限流信任的代理 CIDR；默认空，只使用直接连接的 RemoteAddr。
+# 例如 ["192.0.2.0/24", "2001:db8::/32"]；只填写实际可信反代的地址段。
+# 也可用 SITEHUB_AUTH__TRUSTED_PROXIES 传入逗号分隔列表。
+# 错将不可信来源列为可信会允许伪造 X-Forwarded-For 绕过登录限流。
+trusted_proxies = []
+# admin token 文件（Docker secret，至少 32 个字符，例如 openssl rand -hex 32 生成）。
+# 也可以用 SITEHUB_AUTH__ADMIN_TOKEN_FILE 设置。
+# admin_token_file = "/run/secrets/sitehub_admin_token"
+
+[themes]
+# 默认主题预设：内置 "ui-kit"，或下面 presets 中的名称。
+default = "ui-kit"
+
+[themes.presets]
+# 预设名 = 预设 JSON 文件的绝对路径。预设文件是一份 ui-kit ThemeTokens（palettes、fonts、radii、controlHeight、typeScale），
+# 可选 label（外观菜单里的显示名）、note（一句话说明）与 fontFaces（woff2 字体，src 为相对预设文件所在目录的路径，
+# 不能用 .. 或符号链接逃逸该目录）。示例见仓库 deploy/themes/duty-desk.json。
+# 启动时全部加载并校验，任何一处不合法都会以配置错误退出，并指出文件与字段；文件需要对运行用户（UID 65532）可读。
+# duty-desk = "/etc/sitehub/themes/duty-desk.json"

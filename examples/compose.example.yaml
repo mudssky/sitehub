@@ -1,0 +1,102 @@
+# sitehub 部署示例：sitehub + Meilisearch。复制到部署目录后按需修改，不要直接用于生产。
+#
+# 准备（在本文件所在目录）：
+#   mkdir -p secrets
+#   openssl rand -hex 32 > secrets/sitehub_admin_token     # admin token，至少 32 个字符
+#   openssl rand -hex 32 > secrets/meili_master_key        # Meilisearch master key
+#   sudo chown 65532:65532 secrets/* && sudo chmod 0400 secrets/*   # sitehub 以 UID 65532 运行
+#   cp sitehub.example.toml sitehub.toml                   # 按实际域名修改 base_domain 与 public_url
+#   chmod 0644 sitehub.toml                                # 不含 secret；容器内 UID 65532 需要能读
+#   SITEHUB_IMAGE=sitehub:local docker compose -f compose.example.yaml up -d
+#
+# 使用版本镜像（推荐，发版与校验见 docs/release.md）：
+#   SITEHUB_IMAGE=<registry>/internal/apps/<owner>/sitehub:v0.1.0 docker compose -f compose.example.yaml up -d
+#
+# 前置：泛域名 DNS（*.docs.example.internal 与 docs.example.internal）指向反向代理，反向代理终结 TLS 后
+# 把这两类 Host 原样转发到 127.0.0.1:8080（保留 Host 头）；sitehub 按 Host 区分门户与站点。
+#
+# 自定义域名在 sitehub.toml 的 [hosting.site_domains] 按已登记站点声明；API 来源不受启动同步影响。
+# 也可通过 SITEHUB_HOSTING__SITE_DOMAINS__DOCS=guide.example.com 覆盖单站列表。
+# 额外域名同样须DNS指向代理、配置证书并保留原Host；本示例不负责DNS/TLS。
+# Caddy ask须访问public_url门户Host的/api/v1/hosting/allowed，不能用错误Host直连上游。
+# 完整按需证书和主域名示例见README；首次登记站点前保持site_domains为空。
+#
+# 资源限制：sitehub 的内存主要由并发上传解包与内容处理决定，Meilisearch 约为索引大小的 1–2 倍；
+# 按实际站点规模观察后再在 deploy.resources 中设置，这里不写死。
+
+name: sitehub
+
+services:
+  sitehub:
+    image: ${SITEHUB_IMAGE:?set SITEHUB_IMAGE, e.g. a released <registry>/internal/apps/<owner>/sitehub:vX.Y.Z or sitehub:local}
+    restart: unless-stopped
+    environment:
+      SITEHUB_CONFIG: /etc/sitehub/sitehub.toml
+      # secret 只通过 *_FILE 提供，值不出现在进程环境与配置文件中。
+      SITEHUB_AUTH__ADMIN_TOKEN_FILE: /run/secrets/sitehub_admin_token
+      SITEHUB_MEILISEARCH__API_KEY_FILE: /run/secrets/meili_master_key
+      # 可选语义搜索：先在 TOML 配置 endpoint/model/dimensions，再按需启用下面三处 secret 声明。
+      # SITEHUB_SEARCH__EMBEDDER__API_KEY_FILE: /run/secrets/embedding_api_key
+    secrets:
+      - sitehub_admin_token
+      - meili_master_key
+      # - embedding_api_key
+    volumes:
+      - ./sitehub.toml:/etc/sitehub/sitehub.toml:ro
+      - sitehub-data:/var/lib/sitehub
+    ports:
+      # 只绑回环地址，由同机反向代理终结 TLS；需要其他地址时改 SITEHUB_BIND。
+      - "${SITEHUB_BIND:-127.0.0.1}:8080:8080"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    # 镜像已声明 HEALTHCHECK（sitehub healthcheck → /readyz）；Meilisearch 不可用只会让 /readyz 报告 degraded。
+    depends_on:
+      meilisearch:
+        condition: service_healthy
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.55.0@sha256:ff546679970126f8822e15d1b6a06bfbff1f2ce2e43f810cfb5258012f92de5c
+    restart: unless-stopped
+    # Meilisearch 只从环境变量读取 master key：入口从 secret 文件读入后再启动，key 不写进 compose 或 .env。
+    entrypoint: ["tini", "--", "/bin/sh", "-c"]
+    command:
+      - 'MEILI_MASTER_KEY="$$(cat /run/secrets/meili_master_key)" exec /bin/meilisearch'
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_DB_PATH: /meili_data/data.ms
+      # 内网embedding服务须按最小范围放行，否则Meili报bad uri: Rejected URI。
+      # 替换为实际provider IPv4/CIDR；不要默认放行所有内网或0.0.0.0/0。
+      # MEILI_EXPERIMENTAL_ALLOWED_IP_NETWORKS: "192.0.2.10/32"
+    secrets:
+      - meili_master_key
+    volumes:
+      - meili-data:/meili_data
+    # 不发布端口：只有 sitehub 经 compose 网络访问，浏览器不直连 Meilisearch。
+    # 镜像以 root 运行；secret 文件属主是 65532，去掉全部能力后只加回读取权限检查的豁免。
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+secrets:
+  sitehub_admin_token:
+    file: ./secrets/sitehub_admin_token
+  meili_master_key:
+    file: ./secrets/meili_master_key
+  # embedding_api_key:
+  #   file: ./secrets/embedding_api_key
+
+volumes:
+  sitehub-data:
+  meili-data:
