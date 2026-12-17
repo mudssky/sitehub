@@ -25,8 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/mudssky/sitehub/main/install.sh | s
 Pin a specific version or install directory:
 
 ```sh
-SITEHUB_VERSION=v0.4.0 SITEHUB_INSTALL_DIR="$HOME/.local/bin" \
-  curl -fsSL https://raw.githubusercontent.com/mudssky/sitehub/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/mudssky/sitehub/main/install.sh \
+  | SITEHUB_VERSION=v0.4.0 SITEHUB_INSTALL_DIR="$HOME/.local/bin" sh
 ```
 
 ### Manual Download
