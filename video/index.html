@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SiteHub · Product Demo Video</title>
+  <style>
+    :root {
+      --bg: #f4f5f7; --surface: #ffffff; --fg: #1f2328; --fg-2: #59636e;
+      --line: #d1d9e0; --primary: #1f6feb;
+      --mono: ui-monospace, "SF Mono", Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.6 var(--sans); }
+    main { max-width: 1020px; margin: 0 auto; padding: 28px 20px 56px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; }
+    .tabs { display: flex; gap: 8px; }
+    .tab { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2); cursor: pointer; font: 600 13px var(--sans); }
+    .tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+    .player-card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 12px 32px rgba(15,23,42,0.06); }
+    video { width: 100%; border-radius: 8px; background: #0e1520; display: block; }
+    .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; font-size: 13px; color: var(--fg-2); }
+    .bar a { color: var(--primary); text-decoration: none; font-weight: 500; }
+    .bar a:hover { text-decoration: underline; }
+    .links { display: flex; flex-wrap: wrap; gap: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1 id="title">SiteHub · Product Demo</h1>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab" id="btn-en">English (01:34)</button>
+        <button type="button" class="tab" id="btn-zh">中文版 (01:28)</button>
+      </div>
+    </header>
+    <section class="player-card">
+      <video id="player" controls playsinline preload="metadata"></video>
+      <div class="bar">
+        <div class="links">
+          <a href="../">← Docs &amp; Live Demo</a>
+          <a href="../_sitehub/search/">Cross-Section Search</a>
+          <a href="https://github.com/mudssky/sitehub">GitHub Repository</a>
+        </div>
+        <div class="links">
+          <a id="dl" href="#" download>Download MP4 (720p)</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const videos = {
+      en: {
+        title: 'SiteHub · Product Demo (English)',
+        src: './sitehub-pv-en-720p.mp4',
+        vtt: './sitehub-pv-en.vtt',
+        label: 'English',
+        dl: 'https://github.com/mudssky/sitehub/releases/download/v0.4.0/sitehub-pv-en-720p.mp4',
+      },
+      zh: {
+        title: 'SiteHub · 产品演示视频（中文版）',
+        src: './sitehub-pv-zh-720p.mp4',
+        vtt: './sitehub-pv-zh.vtt',
+        label: '中文',
+        dl: 'https://github.com/mudssky/sitehub/releases/download/v0.4.0/sitehub-pv-zh-720p.mp4',
+      },
+    };
+    const player = document.getElementById('player');
+    const titleEl = document.getElementById('title');
+    const dlEl = document.getElementById('dl');
+    const btnEn = document.getElementById('btn-en');
+    const btnZh = document.getElementById('btn-zh');
+
+    function select(lang) {
+      const cfg = videos[lang] || videos.en;
+      const active = lang === 'zh' ? 'zh' : 'en';
+      titleEl.textContent = cfg.title;
+      dlEl.href = cfg.dl;
+      btnEn.classList.toggle('active', active === 'en');
+      btnZh.classList.toggle('active', active === 'zh');
+      player.innerHTML = '';
+      player.src = cfg.src;
+      const track = document.createElement('track');
+      track.kind = 'subtitles';
+      track.label = cfg.label;
+      track.srclang = active;
+      track.src = cfg.vtt;
+      player.appendChild(track);
+      const url = new URL(location.href);
+      url.searchParams.set('lang', active);
+      history.replaceState(null, '', url);
+    }
+
+    btnEn.addEventListener('click', () => select('en'));
+    btnZh.addEventListener('click', () => select('zh'));
+    const init = new URLSearchParams(location.search).get('lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+    select(init);
+  </script>
+</body>
+</html>

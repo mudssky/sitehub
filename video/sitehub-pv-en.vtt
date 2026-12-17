@@ -1,0 +1,97 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.264
+Guides. Storybook. OpenAPI.
+
+2
+00:00:02.264 --> 00:00:06.960
+and raw Markdown should not live in four separate silos.
+
+3
+00:00:06.960 --> 00:00:10.113
+SiteHub unites them under one sitehub.yaml —
+
+4
+00:00:10.113 --> 00:00:13.697
+export straight to GitHub Pages with zero backend.
+
+5
+00:00:13.697 --> 00:00:17.280
+or self-host a multi-project portal for your team.
+
+6
+00:00:17.280 --> 00:00:20.480
+No need to rewrite existing docs.
+
+7
+00:00:20.480 --> 00:00:25.013
+Declare each section path and folder once. and Starlight. Storybook.
+
+8
+00:00:25.013 --> 00:00:28.080
+OpenAPI. and Markdown assemble into one site —
+
+9
+00:00:28.080 --> 00:00:31.280
+with search false excluding draft pages cleanly.
+
+10
+00:00:31.280 --> 00:00:34.960
+For a single public project. you do not even need a server.
+
+11
+00:00:34.960 --> 00:00:39.165
+One sitehub export command rewrites sub-path links.
+
+12
+00:00:39.165 --> 00:00:41.473
+adds .nojekyll and 404.html.
+
+13
+00:00:41.473 --> 00:00:45.760
+and produces a static folder ready for GitHub Pages.
+
+14
+00:00:45.760 --> 00:00:46.778
+During export.
+
+15
+00:00:46.778 --> 00:00:52.160
+SiteHub indexes every searchable section into one chunked Pagefind bundle.
+
+16
+00:00:52.160 --> 00:00:57.038
+Hit Alt+K from any page or open the search view to filter guides.
+
+17
+00:00:57.038 --> 00:01:01.840
+components. APIs. and wiki in milliseconds — all in the browser.
+
+18
+00:01:01.840 --> 00:01:07.040
+Copy-pasting web pages into AI chats loses structure and goes stale fast.
+
+19
+00:01:07.040 --> 00:01:13.712
+SiteHub generates three-tier llms.txt indexes and clean per-page Markdown out of the box.
+
+20
+00:01:13.712 --> 00:01:17.760
+so agents follow links straight to the latest content.
+
+21
+00:01:17.760 --> 00:01:19.279
+When your repos grow.
+
+22
+00:01:19.279 --> 00:01:24.561
+switch the same config to sitehub serve for cross-site search. MCP setup.
+
+23
+00:01:24.561 --> 00:01:26.080
+and atomic rollbacks.
+
+24
+00:01:26.080 --> 00:01:32.320
+Run the one-line installer today and ship a searchable static docs site in minutes.
